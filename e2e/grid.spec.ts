@@ -17,7 +17,7 @@ import {
 } from '@valmu/schema';
 import { type IsolatedInstance, SEED_ITEMS, SEED_PEOPLE, SEED_SITE_TASKS, SEED_SITES, SEED_TAGS, SEED_TASKS, SEED_VIEWS, WORKSPACE_NAMES } from '@valmu/testkit';
 import { expect, test } from './fixtures.ts';
-import { audit, lateAnswers, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
+import { audit, closeEditor, lateAnswers, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
 
 const en = MESSAGES.en;
 const fi = MESSAGES.fi;
@@ -474,8 +474,7 @@ test.describe('tags (spec UC24)', () => {
     await expect(page.getByTestId('task-tags-chip').filter({ hasText: 'pikainen' })).toHaveCount(0);
     expect((await tagsOf(instance, w)).tags.length).toBe(before + 1);
     // T-053: the editor is a modal dialog; it closes before the sidebar is used.
-    await page.getByTestId('task-editor-close').click();
-    await expect(page.getByTestId('editor-dialog')).toBeHidden();
+    await closeEditor(page);
     // The sidebar lists the tags; one opens the Tasks screen with its tasks.
     // T-043: the tag list is closed until the user opens it.
     await page.getByTestId('sidebar-tags-toggle').click();

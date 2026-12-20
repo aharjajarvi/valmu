@@ -556,6 +556,7 @@ All money columns are integer cents; all durations integer minutes (3.3).
 Rules:
 - Every binding is **rebindable per user** in Settings. `?` opens a help overlay generated from the same table, in the UI language.
 - **Single-key shortcuts** work only when focus is not in a text field, and can be switched off as a group.
+- **While a dialog is open** it gets every key, and no shortcut of the table runs. The one exception is the task editor dialog: in it, save, save and close, close, undo and redo, and its previous and next task run (`D-093`).
 - No default uses a key the browser reserves and pages can't override (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`, `Ctrl+1…9`, their `Shift` variants, `F11`, `Alt+F4`). A test checks the defaults against this list and for duplicates.
 
 | Scope | Key | Action |

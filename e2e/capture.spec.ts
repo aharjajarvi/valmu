@@ -15,7 +15,7 @@ import {
 } from '@valmu/schema';
 import { type IsolatedInstance, SEED_ITEMS, SEED_PEOPLE, SEED_TASKS, WORKSPACE_NAMES } from '@valmu/testkit';
 import { expect, test } from './fixtures.ts';
-import { audit, lateCloseEvents, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
+import { audit, closeEditor, lateCloseEvents, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
 
 const en = MESSAGES.en;
 const fi = MESSAGES.fi;
@@ -220,8 +220,7 @@ test.describe('C5: the command palette', () => {
     await expect(page.getByTestId('task-editor')).toBeVisible();
     await expect(page.getByTestId('task-editor').getByTestId('task-title')).toHaveValue(SEED_TASKS.trial);
     // T-053: the editor is a modal dialog; the palette opens once it is closed.
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('editor-dialog')).toBeHidden();
+    await closeEditor(page);
 
     await page.keyboard.press('Control+k');
     await page.keyboard.type(SEED_PEOPLE.supplierContact.slice(0, 5));

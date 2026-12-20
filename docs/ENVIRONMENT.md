@@ -81,7 +81,7 @@ Where tests live:
 | Unit | `apps/*/test/unit/`, `packages/*/test/`, `scripts/test/` |
 | API | `apps/*/test/api/` |
 | Migration | [`apps/server/test/migration/`](../apps/server/test/migration/); golden fixtures in `fixtures/v<version>/` there |
-| End-to-end | [`e2e/`](../e2e/); import `test` and `expect` from [`e2e/fixtures.ts`](../e2e/fixtures.ts), never from `@playwright/test` |
+| End-to-end | [`e2e/`](../e2e/); import `test` and `expect` from [`e2e/fixtures.ts`](../e2e/fixtures.ts), never from `@playwright/test`. The task editor is a modal dialog (`D-093`): a test that uses the page behind it closes it first with `closeEditor(page)` of [`e2e/shell-helpers.ts`](../e2e/shell-helpers.ts) |
 | Screenshot baselines | `e2e/<spec>.ts-snapshots/`, one set per environment: `-chromium-win32.png` (Windows: the development PC and the GitHub runner) and `-chromium-linux-docker.png` (inside the check image of § Package, on the development PC and in CI). On Linux outside the check image the screenshot tests skip (`D-082`). The Windows shell images are 1280 × 897 as of 2026-11-15 (`T-045`) |
 
 **Screenshot baselines** (spec § 12.8). After a change that alters a screen on purpose, run

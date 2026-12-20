@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { type Note, NoteListResponse, SeriesListResponse, type Task, TaskListResponse, TaskResponse, TreeResponse } from '@valmu/schema';
 import { type IsolatedInstance, SEED_ITEMS, SEED_MEETINGS, SEED_NOTES, SEED_TASKS, WORKSPACE_NAMES } from '@valmu/testkit';
 import { expect, test } from './fixtures.ts';
-import { audit, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
+import { audit, closeEditor, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
 
 const { fi, en } = MESSAGES;
 
@@ -130,7 +130,7 @@ test.describe('UC23 the History panel', () => {
     await expect(newest).toHaveText(fiText);
     // T-053: the editor is a modal dialog, so the language is switched with it closed, and it opens again.
     const switchTo = async (language: 'en' | 'fi') => {
-      await page.getByTestId('task-editor-close').click();
+      await closeEditor(page);
       await setLanguage(page, language);
       await openTask(page, 'päivitetty');
       await panel.getByTestId('history-toggle').click();

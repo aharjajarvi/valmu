@@ -6,7 +6,7 @@ import { calendarDateIn, type Task, TaskResponse, TreeResponse } from '@valmu/sc
 import { type IsolatedInstance, SEED_ITEMS, SEED_TASKS, WORKSPACE_NAMES } from '@valmu/testkit';
 import { dueDateFor } from '../apps/web/src/tasks/logic.ts';
 import { expect, test } from './fixtures.ts';
-import { audit, lateAnswers, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
+import { audit, closeEditor, lateAnswers, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
 
 const en = MESSAGES.en;
 const [SAFETY, SENSORS, DOCS, PROTOCOL] = SEED_TASKS.trialSubtasks;
@@ -414,8 +414,7 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(result.lowContrast, `${scheme}: low contrast`).toEqual([]);
     expect(result.hardCoded, `${scheme}: colours outside the tokens`).toEqual([]);
 
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('editor-dialog')).toBeHidden();
+    await closeEditor(page);
     await row(page, SEED_TASKS.trial).getByTestId('task-row-status').click();
     // T-015: the second click waits for the first change, or it is sent on the old version (409).
     await expect(row(page, SEED_TASKS.trial)).toHaveAttribute('data-status', 'doing');

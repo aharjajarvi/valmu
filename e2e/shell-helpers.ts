@@ -47,6 +47,15 @@ export async function audit(page: Page): Promise<ColourAudit> {
  * Chooses a language with the language button of the top bar (T-043): `fi`, `en`, or `''` for the
  * browser's language, and waits until the button states the choice.
  */
+/**
+ * Closes the task editor dialog with its ✕ and waits until it is gone. The dialog is modal (T-053,
+ * `D-093`): the page behind it, the sidebar and the palette wait until it is closed.
+ */
+export async function closeEditor(page: Page): Promise<void> {
+  await page.getByTestId('editor-dialog').getByTestId('task-editor-close').click();
+  await expect(page.getByTestId('editor-dialog')).toBeHidden();
+}
+
 export async function setLanguage(page: Page, language: string): Promise<void> {
   const choice = language === '' ? 'auto' : language;
   await page.getByTestId('top-bar').getByTestId('language-button').click();

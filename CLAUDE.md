@@ -12,6 +12,18 @@ documentation update protocol. This file adds only the parts specific to Claude 
   ``unexpected EOF while looking for matching `''``. The error is the tool's wrapper, not your
   quoting (seen in this repository on 2026-11-12). Write a file with the Write tool, or split the command.
 - **`cd` in a Bash command can move the session's working directory.** Use absolute paths or `git -C <path>`.
+- **Edit several files with a Node script, not a PowerShell loop.** In PowerShell 5.1 `@(@('a', 'b'))` is
+  flattened to `@('a', 'b')`, so a list of one replacement pair becomes two strings, and `$pair[0]`,
+  `$pair[1]` are single letters. A script built that way swapped every `t` for `h` in four test files
+  (seen on 2026-12-20). A `.mjs` file in the scratchpad, run from the repository root, with a check that
+  each text is found once, is safe.
+- **Read text files as UTF-8 in PowerShell:** `Get-Content -Encoding UTF8`, or
+  `[IO.File]::ReadAllText($p, [Text.UTF8Encoding]::new($false))`. Without it PowerShell 5.1 reads the
+  files of this repository (UTF-8 without a byte-order mark) as ANSI: `§` shows as `Â§`, and text
+  written back is damaged.
+- **Commit with a message file:** write the message with the Write tool and run `git commit -F <file>`.
+  A PowerShell here-string piped to `git commit -F -` does not reach git; git reads the message as a
+  path (seen on 2026-12-20).
 - **Plan before non-trivial edits.** Most work here touches the schema, a migration and a test
   together; changing one without the others is the main failure mode.
 - [`.claude/settings.json`](.claude/settings.json) is the shared allow-list. If you want anything

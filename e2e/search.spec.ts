@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 import type { IsolatedInstance } from '@valmu/testkit';
 import { SEED_ITEMS, SEED_NOTES, SEED_TASKS } from '@valmu/testkit';
 import { expect, test } from './fixtures.ts';
-import { audit, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
+import { audit, closeEditor, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
 
 const en = MESSAGES.en;
 
@@ -59,8 +59,7 @@ test.describe('C3: the Search screen finds a task, a note and a project, filters
     expect(first).not.toBeNull();
     await expect(page.getByTestId('search-screen')).toBeVisible();
     // T-053: the editor is a modal dialog; it closes before the filters are used.
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('editor-dialog')).toBeHidden();
+    await closeEditor(page);
 
     // A project opens its page.
     await page.getByTestId('search-filter').filter({ hasText: en['search.filter.projects'] }).click();

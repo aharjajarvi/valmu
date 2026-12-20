@@ -9,7 +9,7 @@ import type { Locator, Page } from '@playwright/test';
 import { SitesResponse, type Task, TaskListResponse, TreeResponse, WorkspaceListResponse, WorkspaceResponse } from '@valmu/schema';
 import { type IsolatedInstance, SEED_ITEMS, SEED_LOCATIONS, SEED_SITE_TASKS, SEED_SITES, SEED_TASKS, WORKSPACE_NAMES } from '@valmu/testkit';
 import { expect, test } from './fixtures.ts';
-import { audit, lateAnswers, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
+import { audit, closeEditor, lateAnswers, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
 
 const en = MESSAGES.en;
 
@@ -162,8 +162,7 @@ test.describe('the site of a task and of a project', () => {
     await expect(row.getByTestId('task-row-presence')).toHaveText(en['site.presenceMark']);
     expect((await tasksIn(instance, s.w, s.covec)).find((t) => t.title === SEED_TASKS.waiting)).toMatchObject({ needsPresence: true });
     // T-053: the editor is a modal dialog; it closes before the tree is used.
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('editor-dialog')).toBeHidden();
+    await closeEditor(page);
 
     // An archived site stays on the task that has it, marked, and is not offered elsewhere.
     await page.getByTestId('tree').getByTestId('tree-item').filter({ hasText: SEED_ITEMS.energy }).click();
@@ -171,8 +170,7 @@ test.describe('the site of a task and of a project', () => {
     await openEditor(page, SEED_SITE_TASKS.onArchived);
     await expect(editor.getByTestId('task-site-option')).toHaveText([SEED_SITES.main, SEED_SITES.second, SEED_SITES.similar, `${SEED_SITES.archived} (archived)`]);
     await expect(editor.getByTestId('task-site-option').last()).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('editor-dialog')).toBeHidden();
+    await closeEditor(page);
     await openEditor(page, SEED_SITE_TASKS.readings);
     await expect(editor.getByTestId('task-site-option')).toHaveText([SEED_SITES.main, SEED_SITES.second, SEED_SITES.similar]);
   });
