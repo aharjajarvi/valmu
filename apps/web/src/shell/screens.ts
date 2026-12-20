@@ -25,6 +25,11 @@ export interface ScreenDef {
   nav: boolean;
   /** Id of the "go to" action in the shortcut table, if the screen has one. */
   shortcut?: string;
+  /**
+   * Ids of other actions in the shortcut table that only the screen's feature does (T-051: the timer
+   * of the time journal). Like `shortcut`, they are not active while the screen is not built.
+   */
+  actions?: readonly string[];
   /** The optional features the screen belongs to; it is shown while at least one is on. */
   features?: readonly FeatureKey[];
   /**
@@ -54,7 +59,7 @@ export const SCREENS: readonly ScreenDef[] = [
   { id: 'trash', path: '/trash', label: msg('nav.trash'), built: true, nav: false, shortcut: 'goto.trash' },
   { id: 'settings', path: '/settings', label: msg('nav.settings'), built: true, nav: false },
   { id: 'gantt', path: '/gantt', label: msg('nav.gantt'), built: false, nav: false, features: ['schedule'] },
-  { id: 'time', path: '/time', label: msg('nav.time'), built: false, nav: false, shortcut: 'goto.time', features: ['time-journal'] },
+  { id: 'time', path: '/time', label: msg('nav.time'), built: false, nav: false, shortcut: 'goto.time', actions: ['global.timer'], features: ['time-journal'] },
   { id: 'ideas', path: '/ideas', label: msg('nav.ideas'), built: false, nav: false, features: ['ideas', 'investment-plan'] },
   { id: 'proposals', path: '/proposals', label: msg('nav.proposals'), built: false, nav: false },
   { id: 'summary', path: '/summary', label: msg('nav.summary'), built: false, nav: false, shortcut: 'goto.summary', features: ['reminders'] },
@@ -63,5 +68,8 @@ export const SCREENS: readonly ScreenDef[] = [
 /** The screens of the main navigation, in order. */
 export const NAV_SCREENS: readonly ScreenDef[] = SCREENS.filter((s) => s.built && s.nav);
 
-/** The "go to" shortcuts of screens that are not built: not active and not in the help overlay (T-043 C5). */
-export const INACTIVE_SHORTCUTS: ReadonlySet<string> = new Set(SCREENS.flatMap((s) => (!s.built && s.shortcut ? [s.shortcut] : [])));
+/**
+ * The "go to" shortcuts and the other actions of screens that are not built: not active, not in the
+ * help overlay and not in Settings → Shortcuts (T-043 C5, T-051 C1).
+ */
+export const INACTIVE_SHORTCUTS: ReadonlySet<string> = new Set(SCREENS.flatMap((s) => (s.built ? [] : [...(s.shortcut ? [s.shortcut] : []), ...(s.actions ?? [])])));

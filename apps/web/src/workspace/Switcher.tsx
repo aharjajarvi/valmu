@@ -5,6 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { WorkspaceSummary } from '@valmu/schema';
+import { ChevronDown } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { useI18n } from '../i18n/context.tsx';
 import { settingsPath } from '../settings/sections.ts';
@@ -91,9 +92,8 @@ export function WorkspaceSwitcher({ children }: { children?: ReactNode }) {
             {active.settings.name}
           </span>
         )}
-        <span aria-hidden="true" className="text-muted">
-          ▾
-        </span>
+        {/* T-051: an icon, not a text character. */}
+        <ChevronDown aria-hidden="true" data-testid="workspace-switcher-arrow" size={14} className="flex-none text-muted" />
       </button>
       {open ? (
         <div id={menuId} data-testid="workspace-menu" className="absolute left-0 top-full z-30 mt-1 w-72 rounded-md border border-line bg-surface p-1 shadow-lg">

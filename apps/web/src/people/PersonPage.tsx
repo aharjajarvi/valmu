@@ -11,7 +11,6 @@ import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Button } from '../components/ui/button.tsx';
 import { Dialog } from '../components/ui/dialog.tsx';
 import { useI18n } from '../i18n/context.tsx';
-import { cn } from '../lib/utils.ts';
 import { fieldClass } from '../tasks/fields.tsx';
 import { errorMessage } from '../tasks/TaskEditor.tsx';
 import { usePeople, usePeopleWrites, usePersonTasks } from './data.ts';
@@ -19,15 +18,6 @@ import { draftOf, ORGANIZATION_KIND_LABELS, organizationPath, PersonFields, type
 import { TaskLinks } from './TaskPeople.tsx';
 
 const linkClass = 'font-medium text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
-
-function BackLink() {
-  const { t } = useI18n();
-  return (
-    <Link to="/people" data-testid="people-back" className={cn(linkClass, 'text-[13px]')}>
-      {t('person.back')}
-    </Link>
-  );
-}
 
 /** "Move to trash?" with Cancel first. */
 function TrashConfirm({ open, name, onCancel, onConfirm, testId }: { open: boolean; name: string; onCancel(): void; onConfirm(): void; testId: string }) {
@@ -164,7 +154,6 @@ export function PersonPage() {
     <div data-testid="person-page" data-person-id={person.id} className="flex flex-col gap-4">
       {/* T-044: People & organizations › name. */}
       <PagePath parts={[{ label: t('nav.people'), to: '/people' }, { label: person.name }]} nav="people" />
-      <BackLink />
       <div className="flex flex-wrap items-baseline gap-2">
         <h1 data-testid="person-heading" className="text-xl font-bold">
           {person.name}
@@ -305,7 +294,6 @@ export function OrganizationPage() {
   return (
     <div data-testid="organization-page" className="flex flex-col gap-4">
       <PagePath parts={[{ label: t('nav.people'), to: '/people' }, { label: organization.name }]} nav="people" />
-      <BackLink />
       <h1 data-testid="organization-heading" className="text-xl font-bold">
         {organization.name}
       </h1>
