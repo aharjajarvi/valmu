@@ -8,7 +8,6 @@
 | ID | Title | Status | Priority | Spec | Blocked by |
 |---|---|---|---|---|---|
 | [`T-032`](tasks/T-032.md) | Script the MVP acceptance day as an end-to-end scenario | review | must | § 13, § 12.5 | — |
-| [`T-056`](tasks/T-056.md) | The HTTP crash test kills the server after a fixed wait, not after confirmed writes | in-progress | should | § 12.4 | — |
 | [`T-055`](tasks/T-055.md) | The storeUpload unit test waits a fixed 20 ms for the temporary file | todo | should | § 12 | — |
 | [`T-050`](tasks/T-050.md) | Close two test gaps: the site visit link check and the changed fields of the tag dialog | todo | should | UC6, UC24 | — |
 | [`T-049`](tasks/T-049.md) | Find why the single-instance test saw the first log file grow | todo | should | § 3 | — |
@@ -18,6 +17,7 @@
 | [`T-024`](tasks/T-024.md) | Add the asset hierarchy | todo | should | UC10, § 5 | `T-013` |
 | [`T-051`](tasks/T-051.md) | Tidy three leftovers of the GUI overhaul | todo | later | § 6, § 6.1, UC30 | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |
+| [`T-056`](tasks/T-056.md) | The HTTP crash test kills the server after a fixed wait, not after confirmed writes | done | should | § 12.4 | — |
 | [`T-053`](tasks/T-053.md) | Edit a task in a centred dialog that steps through the list, instead of the side panel | done | later | § 6, UC25 | `Q-26`, `T-042` |
 | [`T-018`](tasks/T-018.md) | Package and release: Windows and Linux packages, Docker image, release routine | done | must | § 3.2, § 12.6, § 12.7, § 12.8 | `T-003` |
 | [`T-052`](tasks/T-052.md) | Run the Docker check on the development PC and take Linux screenshots only there | done | should | § 12.8 | — |
