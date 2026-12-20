@@ -66,6 +66,61 @@ async function workspaces(i: IsolatedInstance) {
   return WorkspaceListResponse.parse((await call(i, 'GET', '/api/workspaces')).body).workspaces;
 }
 
+/** How long a round of the HTTP crash test waits for its confirmed writes before it fails (T-056). */
+const CONFIRM_LIMIT_MS = 20_000;
+
+/**
+ * One round of the HTTP crash test (T-056): ten writers send tasks until the server is killed. The
+ * kill comes at once when this round has `3 + 2n` writes answered 201, not after a fixed time: on a
+ * slow machine the round lasts longer and still ends with confirmed writes and others in flight.
+ * `sendDelayMs` makes each writer wait before every write; the ten writers then send together, so
+ * the kill comes after `3 + n` answers, inside that first batch of ten, while the rest are in flight.
+ * Every write answered 201 goes into `acknowledged`.
+ */
+async function crashRound(
+  i: IsolatedInstance,
+  tasksPath: string,
+  inboxId: string,
+  n: number,
+  acknowledged: Set<string>,
+  sendDelayMs: number,
+): Promise<{ firstMs: number; killMs: number; confirmed: number; inFlight: number }> {
+  const wanted = sendDelayMs > 0 ? 3 + n : 3 + 2 * n;
+  const started = Date.now();
+  let alive = true;
+  let confirmed = 0;
+  let inFlight = 0;
+  let firstMs = -1;
+  let atKill = { killMs: -1, inFlight: 0 };
+  const kill = (): void => {
+    if (!alive) return;
+    alive = false;
+    atKill = { killMs: Date.now() - started, inFlight };
+    i.process.kill('SIGKILL');
+  };
+  const writers = Array.from({ length: 10 }, async (_, k) => {
+    for (let m = 0; alive; m++) {
+      if (sendDelayMs > 0) await new Promise((r) => setTimeout(r, sendDelayMs));
+      if (!alive) return;
+      inFlight++;
+      const res = await call<{ task: { id: string } }>(i, 'POST', tasksPath, { containerId: inboxId, title: `http ${n}.${k}.${m}` }).catch(() => null);
+      inFlight--;
+      if (res?.status !== 201) return;
+      acknowledged.add(res.body.task.id);
+      confirmed++;
+      if (firstMs < 0) firstMs = Date.now() - started;
+      if (confirmed >= wanted) kill();
+    }
+  });
+  const limit = setTimeout(kill, CONFIRM_LIMIT_MS);
+  await Promise.all(writers);
+  clearTimeout(limit);
+  // Writers that stopped on a refusal leave the server running; it goes down before the round is judged.
+  kill();
+  expect(confirmed, `round ${n}: writes answered 201 within ${CONFIRM_LIMIT_MS} ms`).toBeGreaterThanOrEqual(wanted);
+  return { firstMs, killMs: atKill.killMs, confirmed, inFlight: atKill.inFlight };
+}
+
 describe('§ 12.4 Backup under load: a backup taken while a script writes continuously passes integrity_check and the invariants (C1)', () => {
   it('five backups during continuous writes; each decrypted copy is clean and holds a consistent state', { timeout: 120_000 }, async () => {
     const i = await start({});
@@ -323,6 +378,7 @@ describe('§ 12.4 Crash during writes: killed mid-write several hundred times; a
     const dataDir = temp('valmu-test-');
     seedDataDirectory(dataDir, { seed: 1, clock: DEFAULT_TEST_CLOCK, workspaces: 1 });
     const acknowledged = new Set<string>();
+    const rounds: string[] = [];
     for (let n = 0; n < 5; n++) {
       const i = await startIsolatedInstance({ dataDir });
       const [w] = await workspaces(i);
@@ -332,21 +388,15 @@ describe('§ 12.4 Crash during writes: killed mid-write several hundred times; a
       expect(check.violations).toEqual([]);
       const ids = (await call<{ tasks: { id: string }[] }>(i, 'GET', `/api/w/${w.id}/tasks?containerId=${tree.inbox.id}`)).body.tasks.map((t) => t.id);
       expect([...acknowledged].filter((id) => !ids.includes(id))).toEqual([]);
-      // Ten writers at once; the server is killed while they still send.
-      let alive = true;
-      const writers = Array.from({ length: 10 }, async (_, k) => {
-        for (let m = 0; alive; m++) {
-          const res = await call<{ task: { id: string } }>(i, 'POST', `/api/w/${w.id}/tasks`, { containerId: tree.inbox.id, title: `http ${n}.${k}.${m}` }).catch(() => null);
-          if (res?.status === 201) acknowledged.add(res.body.task.id);
-          else return;
-        }
-      });
-      await new Promise((r) => setTimeout(r, 150 + n * 50));
-      i.process.kill('SIGKILL');
-      alive = false;
-      await Promise.all(writers);
+      // Every second round each write is sent 300 ms late: fewer writes in the same time, as on a slow runner (T-056 C1).
+      const round = await crashRound(i, `/api/w/${w.id}/tasks`, tree.inbox.id, n, acknowledged, n % 2 === 1 ? 300 : 0);
+      rounds.push(`round ${n}: first 201 after ${round.firstMs} ms, killed after ${round.killMs} ms with ${round.confirmed} confirmed and ${round.inFlight} in flight${n % 2 === 1 ? ' (writes sent 300 ms late)' : ''}`);
+      // T-056 trap T2: the kill lands while writes are still in flight.
+      expect(round.inFlight, `round ${n}: requests in flight at the kill`).toBeGreaterThan(0);
       await i.stop();
     }
+    // The timings, for the task log (T-056 C2).
+    process.stdout.write(`http crash test:\n  ${rounds.join('\n  ')}\n`);
     expect(acknowledged.size).toBeGreaterThan(10);
     const i = await start({ dataDir });
     const [w] = await workspaces(i);

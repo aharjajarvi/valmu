@@ -8,6 +8,7 @@
 | ID | Title | Status | Priority | Spec | Blocked by |
 |---|---|---|---|---|---|
 | [`T-032`](tasks/T-032.md) | Script the MVP acceptance day as an end-to-end scenario | review | must | § 13, § 12.5 | — |
+| [`T-056`](tasks/T-056.md) | The HTTP crash test kills the server after a fixed wait, not after confirmed writes | in-progress | should | § 12.4 | — |
 | [`T-055`](tasks/T-055.md) | The storeUpload unit test waits a fixed 20 ms for the temporary file | todo | should | § 12 | — |
 | [`T-050`](tasks/T-050.md) | Close two test gaps: the site visit link check and the changed fields of the tag dialog | todo | should | UC6, UC24 | — |
 | [`T-049`](tasks/T-049.md) | Find why the single-instance test saw the first log file grow | todo | should | § 3 | — |

@@ -7,6 +7,7 @@
 
 ## 2026-12-20
 
+- New task `T-056`: the HTTP crash test of `durability.test.ts` failed on the Windows runner in `ci` run 50622579811 (`expected 5 to be greater than 10`). It killed the server after a fixed 150 to 350 ms; it now kills each round once the round has its own confirmed writes, two rounds send their writes 300 ms late, and each round prints its times. No app code changed.
 - `T-053` is `done`: the owner tested the Linux package built from `75b6d30` (L5). `CLAUDE.md` gets three PowerShell notes; the end-to-end tests close the editor dialog with one helper, `closeEditor`; spec § 6.1 says which shortcuts run while a dialog is open. No app code changed.
 - A task is edited in a centred dialog instead of the side panel, and the content column always has the full width (`T-053`, `D-093`, `Q-26` answered). The dialog steps to the previous and next task of the list, the grid or the calendar day (`j` `k` `↑` `↓` outside text fields, `Alt+PageUp` `Alt+PageDown`, two buttons) and shows the position. A click on the background, `Esc`, `Ctrl+Enter` and ✕ save and close; a save error keeps it open. Inside the dialog the shortcut table runs save, close, undo and redo. `T-053` is in `review`: the owner's look on the wide screen is left.
 - The test build 0.0.0 is a GitHub pre-release with the Windows zip, the Linux tarball and the Docker image attached, made by hand from the artefacts of `release` run 50606872237 (`D-092`). `README.md` links to the Releases page. No code changed.
