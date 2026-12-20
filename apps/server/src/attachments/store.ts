@@ -10,6 +10,7 @@
 // like the real-data guard of D-041) and refuses anything that is not inside the folder where it
 // belongs: the attachment folder for a copy, the folder of its file root for a reference.
 import { createHash, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import {
   closeSync,
   createWriteStream,
@@ -123,6 +124,10 @@ export async function storeUpload(folder: string, body: ReadableStream<Uint8Arra
     });
   const close = () => new Promise<void>((resolve, reject) => out.end((err?: Error | null) => (err ? reject(err) : resolve())));
   try {
+    // The temporary file exists before the first byte of the body is read (T-055). Without this wait
+    // a body that fails early is answered before the open has made the file, and the file the open
+    // makes afterwards is left behind.
+    await once(out, 'ready');
     if (body) {
       const reader = body.getReader();
       for (;;) {
