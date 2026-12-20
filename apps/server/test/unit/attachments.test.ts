@@ -3,16 +3,47 @@
 // refused upload leaves nothing; the type comes from the table and the first bytes, never from the
 // client; inline display is for the fixed image types only. Files are written only into a temporary
 // folder of this test, removed afterwards.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contentDisposition, contentHeaders, detectType, isRunnable, isRunnableContent } from '../../src/attachments/content-types.ts';
 import { fileStream, storeUpload, UPLOAD_PREFIX } from '../../src/attachments/store.ts';
 
+// T-055: the open of a write stream's file can be made late, and a test can wait until the next open
+// has finished. Only `createWriteStream` changes; every other function is the real one.
+const lateOpen = vi.hoisted(() => {
+  const waiting: (() => void)[] = [];
+  return {
+    delayMs: 0,
+    /** Resolves when the next open of a write stream's file has finished. */
+    next: () => new Promise<void>((resolve) => waiting.push(resolve)),
+    finished: () => {
+      for (const resolve of waiting.splice(0)) resolve();
+    },
+  };
+});
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  const open = (...args: unknown[]) => {
+    const callback = args.pop() as (...result: unknown[]) => void;
+    const run = () =>
+      (actual.open as (...a: unknown[]) => void)(...args, (...result: unknown[]) => {
+        callback(...result);
+        lateOpen.finished();
+      });
+    if (lateOpen.delayMs > 0) setTimeout(run, lateOpen.delayMs);
+    else run();
+  };
+  const createWriteStream: typeof actual.createWriteStream = (file, options) =>
+    actual.createWriteStream(file, { ...(typeof options === 'string' ? { encoding: options } : options), fs: { ...actual, open } });
+  return { ...actual, default: { ...actual, createWriteStream }, createWriteStream };
+});
+
 const folders: string[] = [];
 afterEach(() => {
+  lateOpen.delayMs = 0;
   for (const f of folders.splice(0)) rmSync(f, { recursive: true, force: true });
 });
 
@@ -24,29 +55,55 @@ function folder(): string {
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-/** A body whose chunks the test hands over one by one. */
+/**
+ * A body whose chunks the test hands over one by one. `asked(n)` resolves when the reader has asked
+ * for a chunk for the n-th time and found none waiting (T-055): `storeUpload` asks for the next chunk
+ * only after the last one is written, so no test waits for a fixed time.
+ */
 function controlledBody() {
   let controller!: ReadableStreamDefaultController<Uint8Array>;
-  const stream = new ReadableStream<Uint8Array>({
-    start(c) {
-      controller = c;
+  let asks = 0;
+  const waiting: { n: number; resolve: () => void }[] = [];
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      start(c) {
+        controller = c;
+      },
+      pull() {
+        asks += 1;
+        for (const w of waiting.filter((w) => w.n <= asks)) {
+          waiting.splice(waiting.indexOf(w), 1);
+          w.resolve();
+        }
+      },
     },
-  });
-  return { stream, push: (b: Buffer) => controller.enqueue(new Uint8Array(b)), end: () => controller.close(), fail: () => controller.error(new Error('yhteys katkesi')) };
+    // `pull` runs only when the reader waits for a chunk, never to fill a queue ahead.
+    { highWaterMark: 0 },
+  );
+  return {
+    stream,
+    asked: (n: number) => (asks >= n ? Promise.resolve() : new Promise<void>((resolve) => waiting.push({ n, resolve }))),
+    push: (b: Buffer) => controller.enqueue(new Uint8Array(b)),
+    end: () => controller.close(),
+    fail: () => controller.error(new Error('yhteys katkesi')),
+  };
 }
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
-
 describe('storeUpload: a temporary name first, then the SHA-256', () => {
-  it('while the body is still arriving only a temporary file exists; when it ends, the file has its hash as its name', async () => {
+  // 200 ms: T-055 C1, the open of the temporary file is late, as on a loaded machine.
+  it.each([0, 200])('while the body is still arriving only a temporary file exists; when it ends, the file has its hash as its name (open %i ms late)', async (delayMs) => {
+    lateOpen.delayMs = delayMs;
     const dir = folder();
     const body = controlledBody();
     const stored = storeUpload(dir, body.stream, 1000, 16);
+    await body.asked(1);
     body.push(PNG.subarray(0, 30));
-    await tick();
+    // The second ask comes after the first 30 bytes are written.
+    await body.asked(2);
     const during = readdirSync(dir);
     expect(during).toHaveLength(1);
     expect(during[0]).toMatch(new RegExp(`^\\${UPLOAD_PREFIX}[0-9a-f]{24}\\.tmp$`));
+    expect(statSync(path.join(dir, during[0] ?? '')).size).toBe(30);
     body.push(PNG.subarray(30));
     body.end();
     const result = await stored;
@@ -68,8 +125,11 @@ describe('storeUpload: a temporary name first, then the SHA-256', () => {
     const dir = folder();
     const broken = controlledBody();
     const failing = storeUpload(dir, broken.stream, 1000, 16);
+    await broken.asked(1);
     broken.push(Buffer.alloc(100, 1));
-    await tick();
+    // The first 100 bytes are written: there is a temporary file to remove.
+    await broken.asked(2);
+    expect(readdirSync(dir)).toHaveLength(1);
     broken.fail();
     await expect(failing).rejects.toThrow();
     expect(readdirSync(dir)).toEqual([]);
@@ -81,6 +141,19 @@ describe('storeUpload: a temporary name first, then the SHA-256', () => {
     await expect(refused).rejects.toMatchObject({ code: 'file-too-large' });
     expect(readdirSync(dir)).toEqual([]);
     expect(existsSync(path.join(dir, createHash('sha256').update(Buffer.alloc(100, 2)).digest('hex')))).toBe(false);
+  });
+
+  it('a body that fails before the temporary file is open leaves no file either (T-055)', async () => {
+    lateOpen.delayMs = 200;
+    const dir = folder();
+    const broken = controlledBody();
+    const opened = lateOpen.next();
+    const failing = storeUpload(dir, broken.stream, 1000, 16);
+    broken.fail();
+    await expect(failing).rejects.toThrow();
+    // The late open has made its file by now; the upload must have removed it.
+    await opened;
+    expect(readdirSync(dir)).toEqual([]);
   });
 });
 
