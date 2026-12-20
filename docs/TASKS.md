@@ -9,7 +9,6 @@
 |---|---|---|---|---|---|
 | [`T-032`](tasks/T-032.md) | Script the MVP acceptance day as an end-to-end scenario | review | must | § 13, § 12.5 | — |
 | [`T-057`](tasks/T-057.md) | Expand the README and add screenshots of the main screens | todo | should | — | — |
-| [`T-049`](tasks/T-049.md) | Find why the single-instance test saw the first log file grow | todo | should | § 3 | — |
 | [`T-041`](tasks/T-041.md) | Create tasks from the open action items of a note or meeting | todo | should | UC31, § 6 | — |
 | [`T-040`](tasks/T-040.md) | Show the Notes and Meetings chips of the tree's type filter | todo | should | UC30 | — |
 | [`T-025`](tasks/T-025.md) | Add deadline reminders and the daily summary | todo | should | UC27, § 3.2 | `T-011` |
@@ -20,6 +19,7 @@
 | [`T-053`](tasks/T-053.md) | Edit a task in a centred dialog that steps through the list, instead of the side panel | done | later | § 6, UC25 | `Q-26`, `T-042` |
 | [`T-051`](tasks/T-051.md) | Tidy three leftovers of the GUI overhaul | done | later | § 6, § 6.1, UC30 | — |
 | [`T-050`](tasks/T-050.md) | Close two test gaps: the site visit link check and the changed fields of the tag dialog | done | should | UC6, UC24 | — |
+| [`T-049`](tasks/T-049.md) | Find why the single-instance test saw the first log file grow | done | should | § 3 | — |
 | [`T-018`](tasks/T-018.md) | Package and release: Windows and Linux packages, Docker image, release routine | done | must | § 3.2, § 12.6, § 12.7, § 12.8 | `T-003` |
 | [`T-052`](tasks/T-052.md) | Run the Docker check on the development PC and take Linux screenshots only there | done | should | § 12.8 | — |
 | [`T-046`](tasks/T-046.md) | Add icons to item types, tabs and row actions, and make the project header compact | done | must | § 6, § 6.2, UC30 | `T-043`, `T-044`, `T-045` |
