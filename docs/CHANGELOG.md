@@ -7,6 +7,7 @@
 
 ## 2026-12-20
 
+- New task `T-057` (`should`): the README gets screenshots of the main screens, taken by a script from a made-up English demo workspace, a feature list and the install steps of each package. No code changed.
 - `T-056` is `done`: `ci` run 50632009348 passed every job and kept the suite logs as `check-logs-<os>-<part>`. On the Windows runner the HTTP crash test's first write after a start is answered in 31 to 58 ms (L6). No code changed.
 - New task `T-056`: the HTTP crash test of `durability.test.ts` failed on the Windows runner in `ci` run 50622579811 (`expected 5 to be greater than 10`). It killed the server after a fixed 150 to 350 ms; it now kills each round once the round has its own confirmed writes, two rounds send their writes 300 ms late, and each round prints its times. No app code changed.
 - `T-053` is `done`: the owner tested the Linux package built from `75b6d30` (L5). `CLAUDE.md` gets three PowerShell notes; the end-to-end tests close the editor dialog with one helper, `closeEditor`; spec § 6.1 says which shortcuts run while a dialog is open. No app code changed.
