@@ -3,7 +3,8 @@ import { translate } from '@valmu/i18n';
 import { describe, expect, it } from 'vitest';
 import { isReserved, isSingleKey, type KeyLike, RESERVED_STROKES, strokeFromEvent, strokeParts } from '../../src/shortcuts/keys.ts';
 import { indexAfterMoves } from '../../src/shortcuts/list-moves.ts';
-import { checkRebind, effectiveBindings, findConflicts, SHORTCUTS } from '../../src/shortcuts/table.ts';
+import { INACTIVE_SHORTCUTS, SCREENS } from '../../src/shell/screens.ts';
+import { checkRebind, effectiveBindings, findConflicts, SHORTCUTS, SHORTCUTS_BY_ID } from '../../src/shortcuts/table.ts';
 
 const key = (k: Partial<KeyLike> & { key: string }): KeyLike => ({
   code: '',
@@ -12,6 +13,23 @@ const key = (k: Partial<KeyLike> & { key: string }): KeyLike => ({
   shiftKey: false,
   metaKey: false,
   ...k,
+});
+
+describe('T-043 C5, T-051 C1: the shortcuts of screens that are not built', () => {
+  it('are the "go to" key and the other actions of each such screen, and each is a row of the table', () => {
+    const notBuilt = SCREENS.filter((s) => !s.built);
+    const expected = notBuilt.flatMap((s) => [...(s.shortcut ? [s.shortcut] : []), ...(s.actions ?? [])]);
+    expect([...INACTIVE_SHORTCUTS].sort()).toEqual([...expected].sort());
+    for (const id of INACTIVE_SHORTCUTS) expect(SHORTCUTS_BY_ID.has(id), id).toBe(true);
+    for (const s of SCREENS.filter((x) => x.built)) for (const id of [s.shortcut, ...(s.actions ?? [])]) if (id) expect(INACTIVE_SHORTCUTS.has(id), id).toBe(false);
+  });
+
+  it('hide the timer (Alt+Shift+T) while the time journal is not built', () => {
+    expect(SCREENS.find((s) => s.id === 'time')?.built).toBe(false);
+    expect(SHORTCUTS_BY_ID.get('global.timer')?.defaults).toEqual(['Alt+Shift+T']);
+    expect(INACTIVE_SHORTCUTS.has('global.timer')).toBe(true);
+    expect(INACTIVE_SHORTCUTS.has('goto.time')).toBe(true);
+  });
 });
 
 describe('§ 6.1 the default bindings', () => {

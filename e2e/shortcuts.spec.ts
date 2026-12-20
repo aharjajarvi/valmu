@@ -38,6 +38,35 @@ test('T-009 C4: ? opens the help overlay with every binding in the UI language; 
   await expect(dialog).toBeHidden();
 });
 
+test('T-051 C1: while the time journal is not built, Alt+Shift+T does nothing and neither the help overlay nor Settings lists the timer', async ({ page, instance }) => {
+  await openApp(page, instance, '/');
+  const timer = en['shortcuts.action.timer'];
+  const dialog = await openHelp(page);
+  await expect(dialog.getByTestId('shortcut-global.help')).toBeVisible();
+  await expect(dialog.getByTestId('shortcut-global.timer')).toHaveCount(0);
+  await expect(dialog).not.toContainText(timer);
+  await expect(dialog).not.toContainText('Alt+Shift+T');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // The key reaches the page untouched: no handler, no default prevented, nothing opens or moves.
+  await page.evaluate(() => {
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyT' && e.altKey && e.shiftKey) document.body.dataset['t051Prevented'] = String(e.defaultPrevented);
+    });
+  });
+  await page.keyboard.press('Alt+Shift+T');
+  await expect(page.locator('body')).toHaveAttribute('data-t051-prevented', 'false');
+  expect(path(page)).toBe('/');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await openApp(page, instance, '/settings/shortcuts');
+  const section = page.getByTestId('settings-shortcuts');
+  await expect(section.getByTestId('shortcut-global.help')).toBeVisible();
+  await expect(section.getByTestId('shortcut-global.timer')).toHaveCount(0);
+  await expect(section).not.toContainText(timer);
+});
+
 test('T-009 C4: the help overlay opens from the top bar button too', async ({ page, instance }) => {
   await openApp(page, instance, '/');
   await page.getByTestId('top-bar').getByTestId('open-shortcuts').click();
