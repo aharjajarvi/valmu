@@ -7,6 +7,7 @@
 
 ## 2026-12-20
 
+- `T-050` is `done`: with `sites` off the Overview has no site visit link, and with `sites` on it has one; the test checks both instead of a navigation entry that no longer exists. A new test holds the tag write answers and checks that the edit dialog sends only the fields changed since it opened (L2–L5). No app code changed.
 - `T-055` is `done`: `storeUpload` waits until its temporary file is open before it reads the body. The test failed under load because the file was opened late, and an upload that failed before the open could leave a `.upload-*.tmp` file until the next start; neither happens now. The test waits for the reader of the body instead of a fixed 20 ms, and a new test covers a body that fails before the open (L2–L4).
 - New task `T-057` (`should`): the README gets screenshots of the main screens, taken by a script from a made-up English demo workspace, a feature list and the install steps of each package. No code changed.
 - `T-056` is `done`: `ci` run 50632009348 passed every job and kept the suite logs as `check-logs-<os>-<part>`. On the Windows runner the HTTP crash test's first write after a start is answered in 31 to 58 ms (L6). No code changed.
