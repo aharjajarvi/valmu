@@ -8,11 +8,11 @@
 | ID | Title | Status | Priority | Spec | Blocked by |
 |---|---|---|---|---|---|
 | [`T-032`](tasks/T-032.md) | Script the MVP acceptance day as an end-to-end scenario | review | must | § 13, § 12.5 | — |
-| [`T-057`](tasks/T-057.md) | Expand the README and add screenshots of the main screens | todo | should | — | — |
 | [`T-041`](tasks/T-041.md) | Create tasks from the open action items of a note or meeting | todo | should | UC31, § 6 | — |
 | [`T-040`](tasks/T-040.md) | Show the Notes and Meetings chips of the tree's type filter | todo | should | UC30 | — |
 | [`T-025`](tasks/T-025.md) | Add deadline reminders and the daily summary | todo | should | UC27, § 3.2 | `T-011` |
 | [`T-024`](tasks/T-024.md) | Add the asset hierarchy | todo | should | UC10, § 5 | `T-013` |
+| [`T-057`](tasks/T-057.md) | Expand the README and add screenshots of the main screens | review | should | — | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |
 | [`T-056`](tasks/T-056.md) | The HTTP crash test kills the server after a fixed wait, not after confirmed writes | done | should | § 12.4 | — |
 | [`T-055`](tasks/T-055.md) | The storeUpload unit test waits a fixed 20 ms for the temporary file | done | should | § 12 | — |
