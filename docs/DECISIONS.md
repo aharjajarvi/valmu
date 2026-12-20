@@ -98,6 +98,7 @@
 | D-089 | In the public repository, `release` keeps uploading its packages as workflow artefacts (`T-042`) | 2026-12-16 |
 | D-090 | Every example in the spec, the mockup, the seed and the test samples is invented (`T-042`) | 2026-12-16 |
 | D-091 | The owner is named by the GitHub account name `aharjajarvi`, not by the full name (`T-042`) | 2026-12-20 |
+| D-092 | The test build 0.0.0 is a GitHub pre-release, made by hand from the artefacts of the `release` run (`T-018`) | 2026-12-20 |
 
 ---
 
@@ -1472,3 +1473,12 @@ Shell conventions:
 **Why:** the owner asked for it on 2026-12-20, after the repository became public.
 **History:** the owner chose to rewrite the history ("Yes, rewrite history"): `main` is one commit again, made from the tree with this change, and pushed with force. The three commits pushed before it are no longer in the history of `main` (`T-042` L29). GitHub still showed them to anyone who asked for them by hash, so the owner chose to delete the repository on GitHub and create it again with that one commit ("Yes, recreate it", `T-042` L31).
 **Changes:** `README.md`; spec header and § 15; task `T-042`.
+
+### D-092 — The test build 0.0.0 is a GitHub pre-release, made by hand (`T-018`)
+
+2026-12-20 · accepted · aharjajarvi
+
+**Decision:** the tag `v0.0.0` has a GitHub release, marked as a pre-release, with the Windows zip, the Linux tarball, the Docker image and the two checksum files attached. The files are the artefacts of `release` run 50606872237, downloaded, checked against their `SHA256SUMS` files and uploaded unchanged with `gh release create` (`ENVIRONMENT.md` § Package). `release.yml` itself still publishes nothing (`D-084`, `D-089`): it keeps `permissions: contents: read`, and a GitHub release is made by hand.
+**Why:** the owner asked for it on 2026-12-20: "Create a real GitHub release with the files attached". Workflow artefacts need a signed-in GitHub user and are deleted after 90 days; the files of a release do not. It is a pre-release because the acceptance day by hand (`T-032`) is open and the release routine of spec § 12.6 has not been done for it; marking it was the agent's choice, and `gh release edit v0.0.0 --prerelease=false` changes it.
+**Not decided:** whether `release.yml` should make the GitHub release itself; the version number of the first release that is not a test build.
+**Changes:** `ENVIRONMENT.md` § Package; `README.md`; task `T-018`.

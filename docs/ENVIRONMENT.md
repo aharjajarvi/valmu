@@ -380,6 +380,7 @@ The server variables (§ Server environment variables) apply as well; the launch
 |---|---|---|
 | Show the steps | `npm run release -- --version <x.y.z> --plan` | The steps and the owner checklist |
 | Prepare a release | `npm run release -- --version <x.y.z>` | It checks the tree, the version and the tag; writes the golden fixture and stops if it is missing; runs `npm ci`, `check`, `package` and `test:package`; writes `dist/release/<version>/` (`SHA256SUMS`, `release-notes.md` with every migration and its checksum, `checklist.md`). It tags, pushes and uploads nothing |
+| Publish the artefacts of a `release` run as a GitHub release (`D-092`) | `gh run download <run id> -n valmu-windows -n valmu-linux -D <new empty folder>`; in each folder `sha256sum -c SHA256SUMS-<platform>`; then `gh release create v<x.y.z> --verify-tag --title <title> --notes-file <file> <the five files>` (`--prerelease` for a test build) | Each checksum `OK`; `gh release view v<x.y.z> --json assets` lists the five files with the same SHA-256 |
 
 CI: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs every suite and the packaged-build test on Windows and Linux,
 every suite in the Debian container, and the image test. [`.github/workflows/release.yml`](../.github/workflows/release.yml)

@@ -7,6 +7,7 @@
 
 ## 2026-12-20
 
+- The test build 0.0.0 is a GitHub pre-release with the Windows zip, the Linux tarball and the Docker image attached, made by hand from the artefacts of `release` run 50606872237 (`D-092`). `README.md` links to the Releases page. No code changed.
 - `T-018` is `done`: `release` run 50606872237 built the Windows zip, the Linux tarball and the Docker image from the test tag `v0.0.0` after every suite job had passed. Nothing is published. No code changed.
 - `ci` run 50604372195 passed every job on `cfd2050`, the one commit of the repository created again (`T-042` L32). No code changed.
 - The repository on GitHub is deleted and created again with one commit (`D-091`, `T-042` L31): the commit hashes and CI runs cited before this entry do not exist in it. The app does not change.
