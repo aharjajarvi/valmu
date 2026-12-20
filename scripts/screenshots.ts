@@ -4,13 +4,20 @@
 // Chromium: English, light theme, one window size. The images are written to docs/images/.
 //
 // Options:
-//   --check     compare the new images byte for byte with docs/images/ instead of writing them there;
-//               exit 1 when one differs or is missing (T-057 C2: "running the script again gives the same
-//               screens")
+//   --check     compare the new images with docs/images/ instead of writing them there; exit 1 when one is
+//               another screen or is missing (T-057 C2: "running the script again gives the same screens")
 //   --out <dir> write the images into <dir> instead of docs/images/
 //
 // The images are first taken into test-results/screenshots/; they are copied to docs/images/ (or <dir>)
 // only when every guard passed, so a failed run leaves the committed images as they are.
+//
+// Two images are the same screen when at most SAME_SCREEN.pixels pixels differ, each by at most
+// SAME_SCREEN.delta in any colour channel. Chromium does not draw every page load alike to the byte: a
+// rounded corner (of the tasks grid, of the meeting's attendee field and editor) comes out in one of two
+// anti-aliased forms, up to 22 pixels that differ by 1 (T-057 L10), also with --disable-gpu,
+// --disable-gpu-rasterization and --num-raster-threads=1. A changed screen differs by far more: the new
+// switcher arrow of T-051, about 4 100 pixels by up to 169. A new image that is the same screen as the one
+// there is not copied, so a run changes docs/images/ only where a screen changed.
 //
 // Guards, each of which stops the script with exit code 1:
 // - the demo texts contain no name of the test seed (`SEED_*`, `WORKSPACE_NAMES` of the test kit);
@@ -47,6 +54,8 @@ const IMAGES = path.join(REPO_ROOT, 'docs', 'images');
 const STAGE_DIR = path.join(REPO_ROOT, 'test-results', 'screenshots');
 const VIEWPORT = { width: 1440, height: 900 };
 const MAX_BYTES = 300 * 1024;
+/** The most pixels, and the largest colour-channel difference, by which two images of the same screen may differ. */
+const SAME_SCREEN = { pixels: 500, delta: 2 };
 /** How long a screen may take to show its data. */
 const READY_MS = 20_000;
 
@@ -56,6 +65,54 @@ function option(name: string): string | undefined {
 }
 
 class GuardError extends Error {}
+
+interface ImageDiff {
+  /** Different width or height. */
+  size: boolean;
+  /** Pixels that differ in any channel. */
+  pixels: number;
+  /** The largest difference of one channel. */
+  delta: number;
+}
+
+/** Compares two PNG files pixel by pixel in the browser (no PNG decoder in the dependencies). */
+async function compareImages(page: Page, a: Buffer, b: Buffer): Promise<ImageDiff> {
+  return page.evaluate(
+    async (pngs) => {
+      // A loop, not a named helper: tsx would wrap a named function in `__name`, which the page lacks.
+      const images: ImageData[] = [];
+      for (const base64 of pngs) {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('no 2D canvas');
+        ctx.drawImage(bitmap, 0, 0);
+        images.push(ctx.getImageData(0, 0, bitmap.width, bitmap.height));
+      }
+      const [x, y] = images;
+      if (!x || !y) throw new Error('two images expected');
+      if (x.width !== y.width || x.height !== y.height) return { size: true, pixels: 0, delta: 0 };
+      let pixels = 0;
+      let delta = 0;
+      for (let i = 0; i < x.data.length; i += 4) {
+        let d = 0;
+        for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs((x.data[i + c] ?? 0) - (y.data[i + c] ?? 0)));
+        if (d > 0) pixels++;
+        delta = Math.max(delta, d);
+      }
+      return { size: false, pixels, delta };
+    },
+    [a.toString('base64'), b.toString('base64')] as const,
+  );
+}
+
+function sameScreen(d: ImageDiff): boolean {
+  return !d.size && d.pixels <= SAME_SCREEN.pixels && d.delta <= SAME_SCREEN.delta;
+}
+
+function diffText(d: ImageDiff): string {
+  return d.size ? 'another size' : d.pixels === 0 ? 'equal' : `${d.pixels} pixels differ, by at most ${d.delta}`;
+}
 
 /** Every text of the test seed's name exports: `SEED_*` and `WORKSPACE_NAMES`, nested values included. */
 function seedNames(): string[] {
@@ -265,23 +322,35 @@ async function main(): Promise<number> {
     if (problems.length > 0) throw new GuardError(problems.join('\n'));
     console.log(`screenshots: ${SCREENS.length} images taken\n  ${sizes.join('\n  ')}`);
 
-    if (!check) {
-      mkdirSync(out, { recursive: true });
-      for (const screen of SCREENS) copyFileSync(path.join(STAGE_DIR, `${screen.name}.png`), path.join(out, `${screen.name}.png`));
-      console.log(`screenshots: written to ${path.relative(REPO_ROOT, out)}`);
-    } else {
-      const differ: string[] = [];
-      for (const screen of SCREENS) {
-        const name = `${screen.name}.png`;
-        const committed = path.join(IMAGES, name);
-        if (!existsSync(committed)) differ.push(`${name}: not in docs/images`);
-        else if (!readFileSync(committed).equals(readFileSync(path.join(STAGE_DIR, name)))) differ.push(`${name}: differs from docs/images/${name}`);
+    // Each new image against the one in the target folder (docs/images/ for --check).
+    const target = check ? IMAGES : out;
+    const comparePage = await browser.newPage();
+    const changed: string[] = [];
+    const lines: string[] = [];
+    for (const screen of SCREENS) {
+      const name = `${screen.name}.png`;
+      const there = path.join(target, name);
+      if (!existsSync(there)) {
+        changed.push(name);
+        lines.push(`${name}: new`);
+        continue;
       }
-      if (differ.length > 0) {
-        console.error(`screenshots check: FAILED\n  ${differ.join('\n  ')}\nThe new images are in ${path.relative(REPO_ROOT, STAGE_DIR)}.`);
+      const d = await compareImages(comparePage, readFileSync(there), readFileSync(path.join(STAGE_DIR, name)));
+      if (!sameScreen(d)) changed.push(name);
+      lines.push(`${name}: ${diffText(d)}${sameScreen(d) ? '' : ', another screen'}`);
+    }
+    await comparePage.close();
+    const where = path.relative(REPO_ROOT, target);
+    if (check) {
+      if (changed.length > 0) {
+        console.error(`screenshots check: FAILED against ${where}\n  ${lines.join('\n  ')}\nThe new images are in ${path.relative(REPO_ROOT, STAGE_DIR)}.`);
         return 1;
       }
-      console.log('screenshots check: the images equal docs/images byte for byte');
+      console.log(`screenshots check: every image is the same screen as in ${where}\n  ${lines.join('\n  ')}`);
+    } else {
+      mkdirSync(out, { recursive: true });
+      for (const name of changed) copyFileSync(path.join(STAGE_DIR, name), path.join(out, name));
+      console.log(`screenshots: ${changed.length} of ${SCREENS.length} written to ${where}\n  ${lines.join('\n  ')}`);
     }
     return 0;
   } finally {
