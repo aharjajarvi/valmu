@@ -161,6 +161,9 @@ test.describe('the site of a task and of a project', () => {
     await expect(row.getByTestId('task-row-site')).toContainText('+kl');
     await expect(row.getByTestId('task-row-presence')).toHaveText(en['site.presenceMark']);
     expect((await tasksIn(instance, s.w, s.covec)).find((t) => t.title === SEED_TASKS.waiting)).toMatchObject({ needsPresence: true });
+    // T-053: the editor is a modal dialog; it closes before the tree is used.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
 
     // An archived site stays on the task that has it, marked, and is not offered elsewhere.
     await page.getByTestId('tree').getByTestId('tree-item').filter({ hasText: SEED_ITEMS.energy }).click();
@@ -168,6 +171,8 @@ test.describe('the site of a task and of a project', () => {
     await openEditor(page, SEED_SITE_TASKS.onArchived);
     await expect(editor.getByTestId('task-site-option')).toHaveText([SEED_SITES.main, SEED_SITES.second, SEED_SITES.similar, `${SEED_SITES.archived} (archived)`]);
     await expect(editor.getByTestId('task-site-option').last()).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     await openEditor(page, SEED_SITE_TASKS.readings);
     await expect(editor.getByTestId('task-site-option')).toHaveText([SEED_SITES.main, SEED_SITES.second, SEED_SITES.similar]);
   });
@@ -197,7 +202,7 @@ test.describe('the site of a task and of a project', () => {
     await page.getByTestId('item-site').selectOption({ label: SEED_SITES.second });
     await expect(page.getByTestId('item-site')).toHaveValue((await sites(instance, s.w)).sites[1]?.id ?? '');
     await list.getByTestId('task-new').click();
-    // T-045: the new task is created in the create dialog; then it is opened in the side panel.
+    // T-045: the new task is created in the create dialog; then it is opened in the editor dialog.
     await page.getByTestId('task-create-dialog').getByTestId('task-title').fill('Uusi oletuksella');
     await page.getByTestId('task-create-dialog').getByTestId('task-create').click();
     await expect(page.getByTestId('task-create-dialog')).toBeHidden();

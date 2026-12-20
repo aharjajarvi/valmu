@@ -50,7 +50,7 @@ test.describe('C3: the Search screen finds a task, a note and a project, filters
     await expect(result(page, SEED_TASKS.install)).toBeVisible();
     await expect(result(page, SEED_NOTES.install)).toHaveCount(0);
 
-    // Enter opens the highlighted result: a task opens in the editor beside the results.
+    // Enter opens the highlighted result: a task opens in the editor dialog over the results.
     await expect(page.getByTestId('search-input')).toBeFocused();
     const first = await results(page).first().getAttribute('data-id');
     await page.getByTestId('search-input').press('Enter');
@@ -58,6 +58,9 @@ test.describe('C3: the Search screen finds a task, a note and a project, filters
     await expect(page.getByTestId('task-editor').getByRole('textbox', { name: en['task.field.title'] })).toHaveValue(SEED_TASKS.install);
     expect(first).not.toBeNull();
     await expect(page.getByTestId('search-screen')).toBeVisible();
+    // T-053: the editor is a modal dialog; it closes before the filters are used.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
 
     // A project opens its page.
     await page.getByTestId('search-filter').filter({ hasText: en['search.filter.projects'] }).click();

@@ -98,6 +98,10 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: 'editor.toggleMarkdown', scope: 'editor', defaults: ['Ctrl+Alt+M'], label: msg('shortcuts.action.toggleMarkdown') },
   { id: 'editor.saveClose', scope: 'editor', defaults: ['Ctrl+Enter'], label: msg('shortcuts.action.saveClose') },
   { id: 'editor.save', scope: 'editor', defaults: ['Ctrl+S'], label: msg('shortcuts.action.save') },
+  // T-053 (`D-093`): the previous and next task of the list in the editor dialog, also from a text
+  // field; outside a text field `k` `↑` and `j` `↓` (the list's own keys) do the same.
+  { id: 'editor.prevTask', scope: 'editor', defaults: ['Alt+PageUp'], label: msg('shortcuts.action.prevTask') },
+  { id: 'editor.nextTask', scope: 'editor', defaults: ['Alt+PageDown'], label: msg('shortcuts.action.nextTask') },
 
   { id: 'meeting.discussed', scope: 'meeting', defaults: ['d'], label: msg('shortcuts.action.discussed') },
   { id: 'meeting.carriedOver', scope: 'meeting', defaults: ['c'], label: msg('shortcuts.action.carriedOver') },

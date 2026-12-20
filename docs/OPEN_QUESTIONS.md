@@ -6,12 +6,7 @@
 
 ## Open
 
-### Q-26 — Where is the task editor panel on a wide window, and how wide is it?
-
-- **Asked:** 2026-11-16, by agent, for `T-053`
-- **Why it matters:** on a wide window an empty band is on the right of the panel (`T-032` F17); each fix changes the shell in a different way
-- **Options:** A the panel at the right edge of the window, the content takes the rest / B the whole shell has a maximum width and is centred / C the panel is a drawer over the right part of the content / D the panel grows to about 640 px with short fields in two columns. A and D can be combined. For and against: [`T-053`](tasks/T-053.md) Design § Options
-- **Default until answered:** the layout of `D-074` stays (content at most 1 200 px, panel 440 px); blocks `T-053`
+None.
 
 ## Answered
 
@@ -42,4 +37,5 @@
 | Q-23 | Do journal pages and the meeting series page get a print layout? | No | `D-066` | 2026-11-14 |
 | Q-24 | May the Notes and Meetings chips of the tree's type filter change the shell screenshot? | Yes, in the follow-up task `T-040` | `D-066` | 2026-11-14 |
 | Q-25 | Which task builds "Create tasks from open action items" on the note and meeting pages? | The new task `T-041` | `D-066` | 2026-11-14 |
+| Q-26 | Where is the task editor panel on a wide window, and how wide is it? | Option E of `T-053`: no panel; a centred edit dialog that steps through the list | `D-093` | 2026-12-20 |
 | — | The ten questions of the specification draft, and two follow-ups | See the decisions | `D-001`–`D-010` | 2026-11-12 |

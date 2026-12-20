@@ -524,7 +524,7 @@ All money columns are integer cents; all durations integer minutes (3.3).
 | **Breadcrumb** | Above the content of every page (`D-074`): a back button, then the path from the screen to the open item (for a note of a project: Projects › folders › project › Notes and meetings › note). Each part is a link. Back returns to the page and tab the user came from; with no earlier page in the app it opens the part before the last. In the sidebar a project or area stays marked while one of its notes, log entries or meetings is open. |
 | **Empty states** | A screen, tab or list with nothing in it says what belongs there and where its items come from, and has its create button where one exists. A screen that is not built in this version has no navigation entry; its address shows that the feature is not in this version (`D-074`). |
 | **Capture line** | Always visible, in the top bar. Typing `#` or `%` lists matching projects or tags and `Tab` takes the first; the parsed result is shown as chips before saving. On a project, note or meeting page the project defaults to that item's project. |
-| **Task editor** (side panel) | Opens from any task title, without leaving the list. Title, type-to-search project picker, one-click status, priority, due date (today, tomorrow, Fri, Mon, +1 wk, none, or a date) and site, owner, waiting on, tags, subtasks, notes. Editing saves every change at once. While the panel is open the content column is at most 1 200 px wide and the panel is directly beside it, not at the screen edge. A new task (`N`, or "New" in the top bar) is created in a centred dialog with the same fields: `Enter` creates it, with "create and add another" (`D-074`). Priority and status can also be changed with one click in the list row. |
+| **Task editor** (dialog) | Opens from any task title in a centred dialog over the list, without leaving it; the content keeps its full width (`D-093`). Title, type-to-search project picker, one-click status, priority, due date (today, tomorrow, Fri, Mon, +1 wk, none, or a date) and site, owner, waiting on, tags, subtasks, notes. Editing saves every change at once. Opened from a list, the grid or the calendar, it steps to the previous and next task of that list and shows the position ("3 / 24"); the list marks the open row, and after closing the focus is on the row of the last task shown. A click on the background, `Esc`, `Ctrl+Enter` and ✕ save what is pending and close it; there is no Cancel. While a save error is shown, the background and `Esc` leave it open. A new task (`N`, or "New" in the top bar) is created in a centred dialog with the same fields: `Enter` creates it, with "create and add another" (`D-074`). Priority and status can also be changed with one click in the list row. |
 | **Create dialogs** | A project, area, note, meeting or folder is created in a centred dialog, opened from "New" in the top bar or from a "+" of the tree (`D-074`). The dialog takes its defaults from the open page: on a project or area page a new task, note or meeting belongs to that item, and a new project, area or folder goes to that item's folder. |
 | **Overview** | Widgets from UC18, each a saved view. Counters, Next 5, waiting on others (longest first), and the project table with attention, by-folder and by-urgency views (UC30). Today's date and ISO week are on the heading line. The heading of the widget "On site, per site" opens the Site visit screen. With reminders on, a second tab holds the Daily summary. |
 | **Projects** | Opened from the heading of the sidebar's "Projects" section or `g p`. Every project and area in one list; the folders and their order. When their features are built: a timeline view (the Gantt of all projects) and the tabs Ideas and Investment plan. |
@@ -567,7 +567,7 @@ Rules:
 | | `Alt+Shift+1…9` | Switch workspace |
 | | `Alt+Shift+T` | Start / stop timer |
 | | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo last action |
-| | `Esc` | Close dialog, panel or palette |
+| | `Esc` | Close dialog or palette |
 | Go to (`g` then a key) | `g o` · `g t` · `g c` · `g j` | Overview · Tasks · Calendar · Journal (today) |
 | | `g p` · `g m` · `g h` · `g i` | Projects · Meetings · Time journal · Inbox |
 | | `g s` · `g r` | Daily summary · Trash |
@@ -589,6 +589,7 @@ Rules:
 | | `Ctrl+Alt+M` | Toggle formatted / raw Markdown |
 | | `Ctrl+Enter` | Save and close |
 | | `Ctrl+S` | Save now (browser "save page" is suppressed) |
+| | `↑` `↓` or `j` `k` outside a text field; `Alt+PageUp` `Alt+PageDown` | Previous / next task of the list in the task editor (`D-093`) |
 | Meeting | `d` / `c` on a topic | Discussed / carried over |
 
 ### 6.2 Appearance and language
@@ -622,7 +623,7 @@ The agreed UI direction is **"Option A refined"**: left sidebar, always-visible 
 - **Where:** an interactive mockup on a private design canvas, <https://claude.ai/artifact/FBmioDX6fDxJy8jC79p2wE>, first board. A copy of its source is in [`design/mockups/OptionA2.dc.html`](../design/mockups/OptionA2.dc.html); that file is a record and only runs on the canvas.
 - **State recorded:** canvas version 7, 12.11.2026 (version 5 with the app renamed).
 - **What it settles:** layout and density; sidebar structure (UC30); capture line with suggestions and chips; the task editor panel and one-click list edits; Overview counters and project table; folder tree with type filter and roll-up badges; note and meeting page, linking and "turn into project" (UC31); tasks grouped and filtered by site (UC32); tags as chips and filters; workspace accent colours in light and dark.
-- **Changed after the mockup (`D-074`):** the workspace switcher, the capture line, search, theme, language and Settings are in a top bar; the navigation is short and has icons; every page has a breadcrumb with a back button; items are created in centred dialogs; item types, tabs and row actions have icons. Section 6 states these; the mockup shows the earlier shell.
+- **Changed after the mockup (`D-074`):** the workspace switcher, the capture line, search, theme, language and Settings are in a top bar; the navigation is short and has icons; every page has a breadcrumb with a back button; items are created in centred dialogs; item types, tabs and row actions have icons. A task is edited in a centred dialog, not in the mockup's side panel (`D-093`). Section 6 states these; the mockup shows the earlier shell.
 - **What it does not settle:** calendar, Gantt, meeting series and agenda, journal, trash, history and diff, settings, mobile layouts, Finnish UI strings, and drag-and-drop. Those follow the same visual language but are not drawn.
 - **Simplifications in the mockup that are not requirements:** the formatted note view is read-only (the real editor is editable in both modes, section 9); attention thresholds are fixed; all projects, budgets, customers and notes are invented sample data; nothing is saved.
 - Where the mockup and this specification disagree, the specification wins, and the difference is corrected in whichever is wrong.
@@ -924,7 +925,7 @@ Each release produces this list as an **owner confirmation checklist** with the 
 - Meetings + MeetingSeries + agenda backlog (UC5)
 - Overview with rule-based Next 5 and site widgets
 - Folder tree with type filter, pins, attention signals and roll-up badges; Overview project table (UC30)
-- Task editor side panel and one-click list edits (section 6)
+- Task editor dialog and one-click list edits (section 6)
 - Top bar, short navigation with icons, breadcrumb with back, create dialogs, empty states and icons (section 6, `D-074`)
 - Settings in sections, grouped by what a setting applies to (section 6, `D-076`)
 - Standalone and linked notes and meetings, note ↔ meeting and project ↔ area switches, turn into project, action items to tasks (UC31)

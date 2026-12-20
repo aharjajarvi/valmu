@@ -7,6 +7,7 @@
 
 ## 2026-12-20
 
+- A task is edited in a centred dialog instead of the side panel, and the content column always has the full width (`T-053`, `D-093`, `Q-26` answered). The dialog steps to the previous and next task of the list, the grid or the calendar day (`j` `k` `↑` `↓` outside text fields, `Alt+PageUp` `Alt+PageDown`, two buttons) and shows the position. A click on the background, `Esc`, `Ctrl+Enter` and ✕ save and close; a save error keeps it open. Inside the dialog the shortcut table runs save, close, undo and redo. `T-053` is in `review`: the owner's look on the wide screen is left.
 - The test build 0.0.0 is a GitHub pre-release with the Windows zip, the Linux tarball and the Docker image attached, made by hand from the artefacts of `release` run 50606872237 (`D-092`). `README.md` links to the Releases page. No code changed.
 - `T-018` is `done`: `release` run 50606872237 built the Windows zip, the Linux tarball and the Docker image from the test tag `v0.0.0` after every suite job had passed. Nothing is published. No code changed.
 - `ci` run 50604372195 passed every job on `cfd2050`, the one commit of the repository created again (`T-042` L32). No code changed.

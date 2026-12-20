@@ -1,7 +1,7 @@
 // The Trash screen (task T-026; spec UC28, § 6 "Trash", § 6.1 `g r`): the deleted items of the active
 // workspace with type, title, where they were, who deleted them and when; a filter by type and a
 // search by title; restore, with the choice of UC28 when the item's place is in the trash; and a
-// read-only view of a deleted task (the task editor in the side panel shows a task in the trash
+// read-only view of a deleted task (the task editor in the editor dialog shows a task in the trash
 // read-only) or project or area (its page says it is in the trash). Purge is v0.2; the version
 // history panel is T-027.
 import { EmptyState } from '../components/EmptyState.tsx';
@@ -14,7 +14,7 @@ import { Dialog } from '../components/ui/dialog.tsx';
 import { itemPath } from '../containers/labels.tsx';
 import { useI18n } from '../i18n/context.tsx';
 import { cn } from '../lib/utils.ts';
-import { useSidePanel } from '../shell/side-panel.tsx';
+import { useEditorDialog } from '../shell/editor-dialog.tsx';
 import { useShortcut } from '../shortcuts/engine.tsx';
 import { type Direction, indexAfterMoves, useListMoves } from '../shortcuts/list-moves.ts';
 import { fieldClass } from '../tasks/fields.tsx';
@@ -138,9 +138,9 @@ function viewPath(item: TrashItem): string {
   return itemPath({ id: item.id, kind: item.type === 'area' ? 'area' : 'project' });
 }
 
-/** Whether the keyboard focus is in the side panel: the list's single keys then belong to it. */
-function focusInPanel(): boolean {
-  return document.activeElement?.closest('[data-testid="side-panel"]') != null;
+/** Whether the keyboard focus is in the editor dialog: the list's single keys then belong to it. */
+function focusInEditor(): boolean {
+  return document.activeElement?.closest('[data-testid="editor-dialog"]') != null;
 }
 
 function Row({
@@ -274,7 +274,7 @@ export function TrashScreen() {
   const { features } = useActiveWorkspace().settings;
   const restore = useRestore();
   const editor = useTaskEditor();
-  const { close } = useSidePanel();
+  const { close } = useEditorDialog();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [asking, setAsking] = useState<TrashItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -328,7 +328,7 @@ export function TrashScreen() {
   };
 
   const onList = (handler: () => void) => () => {
-    if (!focusInPanel()) handler();
+    if (!focusInEditor()) handler();
   };
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   useShortcut('list.down', onList(() => move(1)));

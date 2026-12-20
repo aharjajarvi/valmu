@@ -5,7 +5,7 @@ import type { MessageKey } from '@valmu/i18n';
 import { calendarDateIn, type Task } from '@valmu/schema';
 import { useI18n } from '../i18n/context.tsx';
 import { useEffect, useRef } from 'react';
-import { useSidePanel } from '../shell/side-panel.tsx';
+import { useEditorDialog } from '../shell/editor-dialog.tsx';
 import { STATUS_SYMBOLS, TASK_STATUS_LABELS, useDateLabel } from '../tasks/fields.tsx';
 import { useTaskEditor } from '../tasks/TaskEditor.tsx';
 import { useActiveWorkspace } from '../workspace/active.ts';
@@ -25,9 +25,9 @@ export function WaitingLabel({ task }: { task: Pick<Task, 'waitingPersonId' | 'w
   );
 }
 
-/** Closes the side panel when the list that opened the editor goes away (as the task list does, T-011). */
+/** Closes the editor dialog when the list that opened the editor goes away (as the task list does, T-011). */
 export function useCloseEditorOnLeave(): () => void {
-  const { close } = useSidePanel();
+  const { close } = useEditorDialog();
   const opened = useRef(false);
   useEffect(
     () => () => {

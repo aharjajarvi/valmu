@@ -45,9 +45,9 @@ test('T-009 C1: the shell regions are addressable by role and test ID', async ({
   await expect(page.getByTestId('capture-line')).toBeVisible();
   await expect(page.getByRole('main')).toBeVisible();
   await expect(page.getByTestId('content')).toBeVisible();
-  // The side panel is in the page and hidden while it has no content.
-  await expect(page.getByTestId('side-panel')).toBeAttached();
-  await expect(page.getByTestId('side-panel')).toBeHidden();
+  // The editor dialog is in the page and hidden while it has no content (T-053).
+  await expect(page.getByTestId('editor-dialog')).toBeAttached();
+  await expect(page.getByTestId('editor-dialog')).toBeHidden();
   for (const slot of ['needs-attention', 'pinned', 'folder-tree', 'tags']) {
     await expect(page.getByTestId('sidebar').getByTestId(slot)).toBeAttached();
   }

@@ -1,7 +1,7 @@
 // The Search screen (task T-028; spec § 6 "Search: full-text search across everything, with type
 // filters", § 6.1 `/`): one text field, filter buttons by type, and the ranked results of the active
 // workspace with the matches marked. `↑` `↓` move in the results while the field has the focus, and
-// `Enter` or a click opens the highlighted result: a task opens in the editor panel beside the
+// `Enter` or a click opens the highlighted result: a task opens in the editor dialog over the
 // results, every other item on its page. The last text of each workspace is kept while the app is
 // open, so coming back to the screen shows the same results.
 import { EmptyState } from '../components/EmptyState.tsx';

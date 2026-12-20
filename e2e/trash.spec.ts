@@ -79,13 +79,13 @@ test.describe('C4: a task is deleted and restored with the keyboard, and its his
     await expect(row.getByTestId('trash-row-origin')).toHaveText('In Inbox');
     await expect(row.getByTestId('trash-row-deleted')).toContainText('by Åsa Öhman');
 
-    // ↓ until the row is selected; Enter shows the task read-only in the side panel.
+    // ↓ until the row is selected; Enter shows the task read-only in the editor dialog.
     const ids = await trashRows(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-id')));
     for (let i = 0; i <= ids.indexOf(rowId); i++) await page.keyboard.press('ArrowDown');
     await expect(row).toHaveAttribute('data-selected', 'true');
     await expect(row).toBeFocused();
     await page.keyboard.press('Enter');
-    const panel = page.getByTestId('side-panel');
+    const panel = page.getByTestId('editor-dialog');
     await expect(panel).toContainText(en['task.editor.inTrash']);
     await expect(panel.getByTestId('task-title')).toHaveValue(SEED_TASKS.order);
     await expect(panel.getByTestId('task-title')).not.toBeEditable();

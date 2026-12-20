@@ -1,5 +1,5 @@
 // Opening the target of a link chip (task T-015): a project or area page, a note or journal page, a
-// person or organization page, or a task in the side-panel editor.
+// person or organization page, or a task in the editor dialog.
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import { useTaskEditor } from '../tasks/TaskEditor.tsx';

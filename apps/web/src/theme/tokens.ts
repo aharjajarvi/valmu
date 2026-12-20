@@ -24,6 +24,8 @@ export const BASE_TOKENS = {
     // T-028: the background of a matched range in a search result; text on it is `fg`, in bold.
     mark: '#FFE08A',
     backdrop: '#14181F99',
+    // T-053 (`D-093`): the lighter background of the task editor dialog, so the list stays readable behind it.
+    'backdrop-light': '#14181F40',
     // Code highlighting of the editor (T-015, spec § 6.2 "code highlighting"); text on canvas, surface and surface-2.
     'code-keyword': '#8A2BB0',
     'code-string': '#17663A',
@@ -51,6 +53,7 @@ export const BASE_TOKENS = {
     'warn-bg': '#33290F',
     mark: '#5C4A0E',
     backdrop: '#000000B3',
+    'backdrop-light': '#00000073',
     'code-keyword': '#D7A6FF',
     'code-string': '#7EDC9E',
     'code-number': '#F2B866',

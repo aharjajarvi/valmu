@@ -72,6 +72,9 @@ test.describe('T-022 O4: the template editor on areas and projects', () => {
     await expect(task).toHaveCount(1);
     await task.getByTestId('task-row-title').click();
     await expect(page.getByTestId('task-occurrence')).toHaveText('Occurrence of a recurring task on 10 Feb 2026');
+    // T-053: the editor is a modal dialog; it closes before the page is used again.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
 
     // A raw rule the subset does not have cannot be saved.
     await page.getByTestId('template-add').click();

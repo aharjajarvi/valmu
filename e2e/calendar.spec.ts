@@ -96,10 +96,10 @@ for (const language of ['en', 'fi'] as const) {
   });
 }
 
-test('C4: a click on a task opens it in the side panel; Esc closes it; a change shows at once', async ({ page, instance }) => {
+test('C4: a click on a task opens it in the editor dialog; Esc closes it; a change shows at once', async ({ page, instance }) => {
   await openCalendar(page, instance);
   await tasksOn(page, '2026-01-30').click();
-  const editor = page.getByTestId('side-panel').getByTestId('task-editor');
+  const editor = page.getByTestId('editor-dialog').getByTestId('task-editor');
   await expect(editor).toBeVisible();
   await expect(editor.getByTestId('task-title')).toHaveValue(SEED_TASKS.install);
   await expect(day(page, '2026-01-30')).toHaveAttribute('data-selected', 'true');
@@ -107,7 +107,7 @@ test('C4: a click on a task opens it in the side panel; Esc closes it; a change 
   await editor.getByTestId('task-title').fill('Asennus, muutettu');
   await expect(tasksOn(page, '2026-01-30')).toHaveText(['Asennus, muutettu']);
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('side-panel')).toBeHidden();
+  await expect(page.getByTestId('editor-dialog')).toBeHidden();
 });
 
 test('C4 and § 6.1: the keyboard moves by day, week and month, switches the view and opens a task with Enter', async ({ page, instance }) => {
@@ -117,13 +117,13 @@ test('C4 and § 6.1: the keyboard moves by day, week and month, switches the vie
   await expect(screen(page)).toHaveAttribute('data-selected', '2026-01-16');
   await expect(day(page, '2026-01-16')).toBeFocused();
   await page.keyboard.press('Enter');
-  const editor = page.getByTestId('side-panel').getByTestId('task-editor');
+  const editor = page.getByTestId('editor-dialog').getByTestId('task-editor');
   await expect(editor.getByTestId('task-title')).toHaveValue(SEED_TASKS.call);
   // While the editor has the focus, the arrow keys are the editor's.
   await page.keyboard.press('ArrowLeft');
   await expect(screen(page)).toHaveAttribute('data-selected', '2026-01-16');
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('side-panel')).toBeHidden();
+  await expect(page.getByTestId('editor-dialog')).toBeHidden();
 
   await page.keyboard.press('ArrowDown');
   await expect(screen(page)).toHaveAttribute('data-selected', '2026-01-23');

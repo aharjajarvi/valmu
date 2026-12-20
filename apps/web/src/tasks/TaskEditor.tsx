@@ -1,7 +1,8 @@
-// The task editor in the side panel (task T-011; spec § 6 Task editor, § 6.1 Editor shortcuts,
-// UC25, UC23). It opens from a task title without leaving the list. Editing saves every
-// change at once: one-click fields at once, the title and the text 400 ms after the last key.
-// T-045 (`D-074`): a new task is created in a centred dialog (`N`, "New" → task), not in the panel;
+// The task editor (task T-011; spec § 6 Task editor, § 6.1 Editor shortcuts, UC25, UC23). It opens
+// from a task title without leaving the list. Editing saves every change at once: one-click fields at
+// once, the title and the text 400 ms after the last key. T-053 (`D-093`): it is in the editor dialog,
+// and steps to the previous and next task of the list it was opened from.
+// T-045 (`D-074`): a new task is created in a centred dialog (`N`, "New" → task), not in the editor dialog;
 // the dialog's form is TaskCreateForm below, with the field components of the editor. `Enter`
 // creates the task; with "create and add another" the form stays open for the next one.
 // A save based on an outdated version is refused by the server (409 `version-conflict`); the editor
@@ -9,13 +10,16 @@
 // user chooses (C6).
 import { type MessageKey, msg } from '@valmu/i18n';
 import { calendarDateIn, type OpenSubtaskChoice, type Task, TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } from '@valmu/schema';
-import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Button } from '../components/ui/button.tsx';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Button, IconButton } from '../components/ui/button.tsx';
 import { useI18n } from '../i18n/context.tsx';
 import { cn } from '../lib/utils.ts';
 import { useCreateDialog } from '../create/context.ts';
-import { useSidePanel } from '../shell/side-panel.tsx';
-import { useShortcut } from '../shortcuts/engine.tsx';
+import { useSettings } from '../settings/context.tsx';
+import { useEditorDialog } from '../shell/editor-dialog.tsx';
+import { useBindings, useShortcut } from '../shortcuts/engine.tsx';
+import { isSingleKey, isTypingTarget, strokeFromEvent } from '../shortcuts/keys.ts';
 import { HistoryPanel } from '../history/HistoryPanel.tsx';
 import { TaskBodyField } from '../notes/TaskBodyField.tsx';
 import { CustomFieldsSection } from '../custom-fields/ItemFields.tsx';
@@ -135,15 +139,28 @@ function DueField({ value, onChange, autoFocus, disabled }: { value: string | nu
   );
 }
 
-/** Opens the editor of a task in the side panel, and the dialog of a new task (T-045). */
+/**
+ * The list a task was opened from (T-053, `D-093`): the editor steps through it. `ids` is read at
+ * each step, so a list that changed meanwhile is followed.
+ */
+export interface EditorList {
+  /** The task IDs of the list in the order shown. */
+  ids(): readonly string[];
+  /** The editor shows this task now: the list marks its row. */
+  onShow?(taskId: string): void;
+  /** The editor closed on this task: the list puts the focus on its row. */
+  onClose?(taskId: string): void;
+}
+
+/** Opens the editor of a task in the editor dialog, and the dialog of a new task (T-045). */
 export function useTaskEditor() {
-  const panel = useSidePanel();
-  const { open, close } = panel;
+  const { open, close } = useEditorDialog();
   const { openCreate } = useCreateDialog();
   return useMemo(
     () => ({
-      openEdit: (taskId: string, focus: EditorFocus = 'title') => open(<TaskEditor key={`edit-${taskId}-${Date.now()}`} taskId={taskId} focus={focus} />),
-      // T-045 C5: the side panel stays closed while a task is created.
+      openEdit: (taskId: string, focus: EditorFocus = 'title', list?: EditorList) =>
+        open(<TaskEditor key={`edit-${taskId}-${Date.now()}`} taskId={taskId} focus={focus} list={list} />),
+      // T-045 C5: the editor stays closed while a task is created.
       openCreate: (containerId: string, parentTaskId: string | null = null) => openCreate({ kind: 'task', containerId, parentTaskId }),
       close,
     }),
@@ -151,13 +168,80 @@ export function useTaskEditor() {
   );
 }
 
-export function TaskEditor({ taskId: initial, focus = 'title' }: { taskId: string; focus?: EditorFocus }) {
+export function TaskEditor({ taskId: initial, focus = 'title', list }: { taskId: string; focus?: EditorFocus; list?: EditorList | undefined }) {
   const { t } = useI18n();
+  const { close, titleId, isHeld } = useEditorDialog();
+  const bindings = useBindings();
+  const { settings } = useSettings();
   const [taskId, setTaskId] = useState(initial);
+  // The field the form opens on: the one asked for, and none after a step, so that `j` `k` go on stepping.
+  const [formFocus, setFormFocus] = useState<EditorFocus | null>(focus);
+  const shown = useRef(taskId);
+  shown.current = taskId;
+  const header = useRef<HTMLDivElement>(null);
+  const listRef = useRef(list);
+
+  // The list puts the focus back on the row of the last task shown (C2).
+  useEffect(
+    () => () => {
+      listRef.current?.onClose?.(shown.current);
+    },
+    [],
+  );
+
+  const ids = list?.ids() ?? [];
+  const index = ids.indexOf(taskId);
+  const prevId = index > 0 ? ids[index - 1] : undefined;
+  const nextId = index >= 0 ? ids[index + 1] : undefined;
+
+  const step = (direction: -1 | 1) => {
+    // While a save error is shown the dialog stays on this task (`D-093`).
+    if (!list || isHeld()) return;
+    const now = list.ids();
+    const at = now.indexOf(shown.current);
+    const target = at >= 0 ? now[at + direction] : undefined;
+    if (!target) return;
+    setFormFocus(null);
+    setTaskId(target);
+    list.onShow?.(target);
+    // The focused field goes away with the old form; the header keeps the keys in the dialog.
+    requestAnimationFrame(() => header.current?.focus());
+  };
+  useShortcut('editor.prevTask', () => step(-1), list !== undefined);
+  useShortcut('editor.nextTask', () => step(1), list !== undefined);
+
+  // `k` `↑` and `j` `↓`, the list's own keys, outside a text field (spec § 6.1 single keys).
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!list || e.defaultPrevented || isTypingTarget(e.target)) return;
+    // A key of a question asked over the editor (UC25, the stale edit) is that question's.
+    if (e.target instanceof Element && e.target.closest('dialog') !== e.currentTarget.closest('dialog')) return;
+    const stroke = strokeFromEvent(e.nativeEvent);
+    if (!stroke || (!settings.singleKeyShortcuts && isSingleKey(stroke))) return;
+    const direction = (bindings['list.down'] ?? []).includes(stroke) ? 1 : (bindings['list.up'] ?? []).includes(stroke) ? -1 : 0;
+    if (direction === 0) return;
+    e.preventDefault();
+    step(direction);
+  };
+
   return (
-    <div data-testid="task-editor" data-mode="edit" className="flex flex-col gap-3 p-3.5">
-      <h2 className="text-base font-semibold">{t('task.editor.title')}</h2>
-      <EditForm key={taskId} taskId={taskId} focus={focus} onOpenTask={setTaskId} />
+    // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the editor's own buttons and fields bubble here; this element is not a control
+    <div data-testid="task-editor" data-mode="edit" className="flex flex-col gap-3 p-3.5" onKeyDown={onKeyDown}>
+      <div ref={header} tabIndex={-1} data-testid="task-editor-header" className="flex items-center gap-1.5 outline-none">
+        <h2 id={titleId} className="text-base font-semibold">
+          {t('task.editor.title')}
+        </h2>
+        {list && index >= 0 ? (
+          <>
+            <span data-testid="task-editor-position" className="text-[13px] text-muted">
+              {t('task.editor.position', { index: index + 1, count: ids.length })}
+            </span>
+            <IconButton label={t('task.editor.previous')} icon={ChevronUp} data-testid="task-editor-prev" disabled={prevId === undefined} onClick={() => step(-1)} />
+            <IconButton label={t('task.editor.next')} icon={ChevronDown} data-testid="task-editor-next" disabled={nextId === undefined} onClick={() => step(1)} />
+          </>
+        ) : null}
+        <IconButton label={t('task.editor.close')} icon={X} data-testid="task-editor-close" className="ml-auto" onClick={close} />
+      </div>
+      <EditForm key={taskId} taskId={taskId} focus={formFocus} onOpenTask={setTaskId} />
     </div>
   );
 }
@@ -265,9 +349,9 @@ export function TaskCreateForm({ target, onCreated, onCancel }: { target: Extrac
   );
 }
 
-function EditForm({ taskId, focus, onOpenTask }: { taskId: string; focus: EditorFocus; onOpenTask(taskId: string): void }) {
+function EditForm({ taskId, focus, onOpenTask }: { taskId: string; focus: EditorFocus | null; onOpenTask(taskId: string): void }) {
   const { t } = useI18n();
-  const { close } = useSidePanel();
+  const { close, hold } = useEditorDialog();
   const { task: server, isError } = useTask(taskId);
   const { tasks } = useTasks(server?.containerId ?? null);
   const writes = useTaskWrites();
@@ -336,13 +420,20 @@ function EditForm({ taskId, focus, onOpenTask }: { taskId: string; focus: Editor
     if (Object.keys(pending.current).length > 0) await flush();
   }, [taskId, writes]);
 
-  // Unsaved text is saved when the panel closes.
+  // Unsaved text is saved when the dialog closes or steps to another task.
   useEffect(
     () => () => {
       void flush();
     },
     [flush],
   );
+
+  // T-053 C3: while a save error is shown, the background and `Esc` leave the dialog open, and the
+  // dialog does not step away; ✕ still closes it.
+  useEffect(() => {
+    hold(error !== null);
+    return () => hold(false);
+  }, [error, hold]);
 
   const change = (patch: Record<string, unknown>, delay: number) => {
     pending.current = { ...pending.current, ...patch };
@@ -440,7 +531,8 @@ function EditForm({ taskId, focus, onOpenTask }: { taskId: string; focus: Editor
             if (e.target.value.trim() !== '') change({ title: e.target.value }, TEXT_SAVE_DELAY_MS);
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            // Enter saves at once; Ctrl+Enter is "save and close" of the shortcut table (T-053 C3).
+            if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
               e.preventDefault();
               void flush();
             }

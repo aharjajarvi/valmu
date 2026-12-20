@@ -134,7 +134,7 @@ test.describe('C4: status and priority change with one click in the list; the pa
   });
 });
 
-test.describe('C5: a task is created in the create dialog and edited in the side panel without leaving the list, using the keyboard only', () => {
+test.describe('C5: a task is created in the create dialog and edited in the editor dialog without leaving the list, using the keyboard only', () => {
   test('g i, n, Enter, edit, Ctrl+Enter, ↑, 1, d, t with a quick choice, Delete; "create and add another"', async ({ page, instance }) => {
     await openApp(page, instance);
     await page.keyboard.press('g');
@@ -143,17 +143,17 @@ test.describe('C5: a task is created in the create dialog and edited in the side
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(en['nav.inbox']);
     await expect(rowTitles(page)).toHaveText([SEED_TASKS.call, SEED_TASKS.order, SEED_TASKS.report]);
 
-    // n opens the create dialog (T-045), with the focus in the title; Enter creates; the side panel stays closed.
+    // n opens the create dialog (T-045), with the focus in the title; Enter creates; the editor dialog stays closed.
     await page.keyboard.press('n');
     const dialog = page.getByTestId('task-create-dialog');
     await expect(dialog.getByTestId('task-title')).toBeFocused();
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     await page.keyboard.type('Tilaa palkit åäö');
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
     await expect(rowTitles(page)).toHaveText([SEED_TASKS.call, SEED_TASKS.order, SEED_TASKS.report, 'Tilaa palkit åäö']);
     await expect(page).toHaveURL(/\/inbox$/);
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
 
     // Every change is saved at once: the title, then the notes. Enter on the new row opens the editor.
     await page.keyboard.press('ArrowUp');
@@ -167,7 +167,7 @@ test.describe('C5: a task is created in the create dialog and edited in the side
     await tabTo(page, 'task-body');
     await page.keyboard.type('Pituus 6 m.');
     await page.keyboard.press('Control+Enter');
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     await expect.poll(async () => (await apiTask(instance, 'Tilaa palkit åäö 🔩')).bodyMd).toBe('Pituus 6 m.');
 
     // The list shortcuts on the selected row (still the new task, opened with Enter above).
@@ -187,7 +187,7 @@ test.describe('C5: a task is created in the create dialog and edited in the side
     const week = dueDateFor('week', calendarDateIn(new Date(), 'Europe/Helsinki'));
     await expect.poll(async () => (await apiTask(instance, 'Tilaa palkit åäö 🔩')).dueDate).toBe(week);
     await page.keyboard.press('Escape');
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
 
     // "Create and add another": the dialog stays open for the next task.
     await page.keyboard.press('n');
@@ -402,10 +402,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await openApp(page, instance);
     await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
     await openProjectTasks(page, SEED_ITEMS.covec);
+    // T-053: the editor is a modal dialog, so a row is selected before it opens; the open row is marked.
+    await row(page, SENSORS).click({ position: { x: 2, y: 2 } });
     await row(page, SEED_TASKS.install).getByTestId('task-row-title').click();
     // T-015: the text is shown in the formatted view of the editor.
     await expect(page.getByTestId('task-body')).toContainText('Työvaiheet');
-    await row(page, SENSORS).click({ position: { x: 2, y: 2 } });
     await page.mouse.move(0, 0);
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     const result = await audit(page);
@@ -413,6 +414,8 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(result.lowContrast, `${scheme}: low contrast`).toEqual([]);
     expect(result.hardCoded, `${scheme}: colours outside the tokens`).toEqual([]);
 
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     await row(page, SEED_TASKS.trial).getByTestId('task-row-status').click();
     // T-015: the second click waits for the first change, or it is sent on the old version (409).
     await expect(row(page, SEED_TASKS.trial)).toHaveAttribute('data-status', 'doing');

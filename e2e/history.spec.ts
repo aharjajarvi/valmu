@@ -56,7 +56,7 @@ async function patchTask(instance: IsolatedInstance, s: Seeded, task: Task, patc
   return TaskResponse.parse(await res.json()).task;
 }
 
-/** Opens a task of the project page in the editor of the side panel. */
+/** Opens a task of the project page in the editor dialog. */
 async function openTask(page: Page, title: string): Promise<void> {
   await page.getByTestId('item-tab-tasks').click();
   await page.getByTestId('task-row').filter({ hasText: title }).getByTestId('task-row-title').first().click();
@@ -81,7 +81,7 @@ test.describe('UC23 the History panel', () => {
     const meetingId = series.find((x) => x.name === SEED_MEETINGS.series)?.latestMeeting?.id;
     if (!meetingId) throw new Error('no seeded meeting');
 
-    // The project page, then the task editor in the side panel of the same page.
+    // The project page, then the task editor dialog over the same page.
     await openApp(page, instance, `/projects/${s.covec}`);
     await expect(page.getByTestId('history-panel')).toHaveAttribute('data-entity', 'container');
     await openHistory(page);
@@ -89,7 +89,7 @@ test.describe('UC23 the History panel', () => {
     await expect(versions(page).last().getByTestId('history-summary')).toHaveText(en['history.summary.create']);
 
     await openTask(page, SEED_TASKS.install);
-    const editorPanel = page.getByTestId('side-panel').getByTestId('history-panel');
+    const editorPanel = page.getByTestId('editor-dialog').getByTestId('history-panel');
     await expect(editorPanel).toHaveAttribute('data-item-id', install.id);
     await editorPanel.getByTestId('history-toggle').click();
     // "Created in the Inbox and moved here": a create and at least the move.
@@ -122,16 +122,23 @@ test.describe('UC23 the History panel', () => {
     await patchTask(instance, s, task, { title: 'Odottaa hyväksyntää – päivitetty', dueDate: '2026-02-02' });
     await openApp(page, instance, `/projects/${s.covec}`, 'fi');
     await openTask(page, 'päivitetty');
-    const panel = page.getByTestId('side-panel').getByTestId('history-panel');
+    const panel = page.getByTestId('editor-dialog').getByTestId('history-panel');
     await panel.getByTestId('history-toggle').click();
     const newest = panel.getByTestId('history-version').first().getByTestId('history-summary');
     const fiText = fi['history.summary.changed'].replace('{fields}', `${fi['history.field.title'].toLowerCase()}, ${fi['history.field.dueDate'].toLowerCase()}`);
     const enText = en['history.summary.changed'].replace('{fields}', `${en['history.field.title'].toLowerCase()}, ${en['history.field.dueDate'].toLowerCase()}`);
     await expect(newest).toHaveText(fiText);
-    await setLanguage(page, 'en');
+    // T-053: the editor is a modal dialog, so the language is switched with it closed, and it opens again.
+    const switchTo = async (language: 'en' | 'fi') => {
+      await page.getByTestId('task-editor-close').click();
+      await setLanguage(page, language);
+      await openTask(page, 'päivitetty');
+      await panel.getByTestId('history-toggle').click();
+    };
+    await switchTo('en');
     await expect(newest).toHaveText(enText);
     await expect(panel.getByTestId('history-toggle')).toHaveText(new RegExp(en['history.title']));
-    await setLanguage(page, 'fi');
+    await switchTo('fi');
     await expect(newest).toHaveText(fiText);
   });
 
@@ -142,7 +149,7 @@ test.describe('UC23 the History panel', () => {
     await patchTask(instance, s, first, { bodyMd: 'Kompressori pysähtyi\n| a | b |\n|---|---|\n| 1 | 3 |', priority: 1 });
     await openApp(page, instance, `/projects/${s.covec}`);
     await openTask(page, SEED_TASKS.waiting);
-    const panel = page.getByTestId('side-panel').getByTestId('history-panel');
+    const panel = page.getByTestId('editor-dialog').getByTestId('history-panel');
     await panel.getByTestId('history-toggle').click();
     const detail = panel.getByTestId('history-detail');
     const newest = await versions(page).first().getAttribute('data-version-no');
@@ -177,7 +184,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await openApp(page, instance, `/projects/${s.covec}`);
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
       await openTask(page, SEED_TASKS.waiting);
-      const panel = page.getByTestId('side-panel').getByTestId('history-panel');
+      const panel = page.getByTestId('editor-dialog').getByTestId('history-panel');
       await panel.getByTestId('history-toggle').click();
       for (const mode of ['inline', 'side'] as const) {
         await panel.getByTestId(`history-mode-${mode}`).check();

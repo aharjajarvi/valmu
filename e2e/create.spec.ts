@@ -3,12 +3,12 @@
 // Tehdas › Linjat, two levels deep (packages/testkit/src/seed.ts).
 //
 // Traps of the task file: T1 opens "New" on that project and checks the folder and the project of each
-// created item; T2 checks that the side panel is hidden from `n` until the task exists; T3 checks the
-// focus in the project dialog opened from "New" and from a folder's "+"; T4 measures the two edges at
-// three window widths.
+// created item; T2 checks that the task editor is hidden from `n` until the task exists; T3 checks the
+// focus in the project dialog opened from "New" and from a folder's "+". T4 belonged to C6, which the
+// editor dialog of T-053 replaces (`D-093`).
 import type { Locator, Page } from '@playwright/test';
 import { type Folder, TreeResponse, WorkspaceResponse } from '@valmu/schema';
-import { type IsolatedInstance, SEED_FOLDERS, SEED_ITEMS, SEED_TASKS, WORKSPACE_NAMES } from '@valmu/testkit';
+import { type IsolatedInstance, SEED_FOLDERS, SEED_ITEMS, WORKSPACE_NAMES } from '@valmu/testkit';
 import { expect, test } from './fixtures.ts';
 import { MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
 
@@ -376,7 +376,7 @@ test.describe('C4: a "+" in the heading "Projects" and on each folder row; no cr
 });
 
 test.describe('C5: n and "New" → task open the new-task dialog with the fields of the task editor', () => {
-  test('trap T2: the side panel stays hidden from n until the task exists; "create and add another" keeps the project', async ({ page, instance }) => {
+  test('trap T2: the task editor stays hidden from n until the task exists; "create and add another" keeps the project', async ({ page, instance }) => {
     const s = await seeded(instance);
     await openApp(page, instance, '/inbox');
     await expect(page.getByTestId('task-row-title').first()).toBeVisible();
@@ -384,7 +384,7 @@ test.describe('C5: n and "New" → task open the new-task dialog with the fields
     await page.keyboard.press('n');
     const dialog = taskDialog(page);
     await expect(dialog.getByTestId('task-title')).toBeFocused();
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     // The fields of the editor: title, project picker, priority, due date with its quick choices.
     for (const id of ['task-title', 'task-container-picker', 'task-priority-1', 'task-priority-none', 'task-due-today', 'task-due-date', 'task-add-another']) {
       await expect(dialog.getByTestId(id)).toBeVisible();
@@ -401,7 +401,7 @@ test.describe('C5: n and "New" → task open the new-task dialog with the fields
     await dialog.getByTestId('task-title').press('Enter');
     await expect(dialog.getByTestId('task-created')).toHaveText('Created: Ensimmäinen');
     await expect.poll(async () => (await taskTitled(instance, s, 'Ensimmäinen'))?.containerId).toBe(s.covec);
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId('task-title')).toBeFocused();
     await expect(dialog.getByTestId('task-container-picker')).toHaveValue(SEED_ITEMS.covec);
@@ -411,46 +411,21 @@ test.describe('C5: n and "New" → task open the new-task dialog with the fields
     await expect.poll(async () => (await taskTitled(instance, s, 'Toinen'))?.containerId).toBe(s.covec);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
 
-    // "New" → task: the same dialog; Enter creates, the dialog closes and no panel opens.
+    // "New" → task: the same dialog; Enter creates, the dialog closes and no editor opens.
     await openNew(page, 'task');
     await expect(dialog.getByTestId('task-title')).toBeFocused();
     await page.keyboard.type('Uudesta valikosta');
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
     await expect.poll(async () => (await taskTitled(instance, s, 'Uudesta valikosta'))?.containerId).toBe(s.inbox);
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     await expect(page.getByTestId('task-row-title').filter({ hasText: 'Uudesta valikosta' })).toBeVisible();
     await expect(page.getByTestId('new-button')).toBeFocused();
   });
 });
 
-test.describe('C6: the side panel is 440 px wide and beside a content column of at most 1 200 px', () => {
-  test('trap T4: the edges at window widths 1 280, 1 920 and 2 560; the full width with the panel closed', async ({ page, instance }) => {
-    await openApp(page, instance, '/inbox');
-    const column = page.getByTestId('content-column');
-    const panel = page.getByTestId('side-panel');
-    for (const width of [1280, 1920, 2560]) {
-      await page.setViewportSize({ width, height: 900 });
-      await expect(panel).toBeHidden();
-      const full = await page.evaluate(() => document.documentElement.clientWidth);
-      await expect.poll(async () => {
-        const box = await column.boundingBox();
-        return box ? Math.round(box.x + box.width) : 0;
-      }).toBe(full);
+// C6 of T-045 (the side panel beside a content column of at most 1 200 px) is replaced by the editor
+// dialog of T-053 (`D-093`); its widths are measured in editor-dialog.spec.ts.
 
-      await page.getByTestId('task-row-title').filter({ hasText: SEED_TASKS.call }).click();
-      await expect(panel).toBeVisible();
-      const p = await panel.boundingBox();
-      const c = await column.boundingBox();
-      if (!p || !c) throw new Error('no box');
-      expect(Math.round(p.width), `panel width at ${width}`).toBe(440);
-      expect(Math.round(c.width), `column width at ${width}`).toBeLessThanOrEqual(1200);
-      expect(Math.round(p.x), `panel's left edge at the column's right edge at ${width}`).toBe(Math.round(c.x + c.width));
-      if (width >= 1920) expect(Math.round(c.width)).toBe(1200);
-      await page.keyboard.press('Escape');
-      await expect(panel).toBeHidden();
-    }
-  });
-});

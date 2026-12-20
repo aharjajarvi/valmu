@@ -1,7 +1,7 @@
 // The dense task list of a project, an area or the Inbox (task T-011; spec § 6 "Priority and status
 // can also be changed with one click in the list row", UC25, § 6.1 list shortcuts). Tree view and
 // flat view; another order than the manual one only changes how the rows are shown, never the
-// stored order (C3). The editor opens in the side panel without leaving the list.
+// stored order (C3). The editor opens in the editor dialog without leaving the list.
 import type { MessageKey } from '@valmu/i18n';
 import type { DependencyState, OpenSubtaskChoice, Site, Task, TaskPriority, TaskStatus } from '@valmu/schema';
 import type { ReactNode } from 'react';
@@ -17,7 +17,7 @@ import { Button } from '../components/ui/button.tsx';
 import { useI18n } from '../i18n/context.tsx';
 import { cn } from '../lib/utils.ts';
 import { focusCaptureLine } from '../shell/focus.ts';
-import { useSidePanel } from '../shell/side-panel.tsx';
+import { useEditorDialog } from '../shell/editor-dialog.tsx';
 import { useShortcut } from '../shortcuts/engine.tsx';
 import { type Direction, indexAfterMoves, useListMoves } from '../shortcuts/list-moves.ts';
 import { ApiFailure, useTaskRowWrites, useTasks, useTaskWrites } from './data.ts';
@@ -119,14 +119,14 @@ export function useStatusWrite(run: RunAction, known: readonly Task[] | undefine
   return { setStatus, prompt };
 }
 
-/** Whether the keyboard focus is in the side panel: the list's single keys then belong to the editor. */
-function focusInPanel(): boolean {
-  return document.activeElement?.closest('[data-testid="side-panel"]') != null;
+/** Whether the keyboard focus is in the editor dialog: the list's single keys then belong to the editor. */
+function focusInEditor(): boolean {
+  return document.activeElement?.closest('[data-testid="editor-dialog"]') != null;
 }
 
-/** Closes the side panel when the list that opened the editor goes away (another page or workspace). */
+/** Closes the editor dialog when the list that opened the editor goes away (another page or workspace). */
 function useCloseEditorOnLeave(): () => void {
-  const { close } = useSidePanel();
+  const { close } = useEditorDialog();
   const opened = useRef(false);
   useEffect(
     () => () => {
@@ -295,10 +295,23 @@ export function TaskList({ containerId, empty = 'container' }: { containerId: st
     setSelectedId(id);
     if (focus && id) requestAnimationFrame(() => rowElements.current.get(id)?.focus());
   };
+  // T-053 (`D-093`): the editor dialog steps through the rows as shown, marks the open row and,
+  // when it closes, puts the focus on the row of the last task it showed.
+  const rowsNow = useRef(rows);
+  rowsNow.current = rows;
   const openEdit = (task: Task, focus?: EditorFocus) => {
     setSelectedId(task.id);
     opened();
-    editor.openEdit(task.id, focus);
+    editor.openEdit(task.id, focus, {
+      ids: () => rowsNow.current.map((r) => r.task.id),
+      onShow: (id) => {
+        setSelectedId(id);
+        rowElements.current.get(id)?.scrollIntoView({ block: 'nearest' });
+      },
+      onClose: (id) => {
+        if (rowsNow.current.some((r) => r.task.id === id)) select(id, true);
+      },
+    });
   };
   const openCreate = (parentTaskId: string | null = null) => {
     opened();
@@ -333,7 +346,7 @@ export function TaskList({ containerId, empty = 'container' }: { containerId: st
 
   // The list shortcuts of spec § 6.1. Not here: x and Shift+↑/↓ (bulk selection is the Tasks screen's grid, T-019).
   const onList = (handler: () => void) => () => {
-    if (!focusInPanel()) handler();
+    if (!focusInEditor()) handler();
   };
   const withSelected = (handler: (task: Task) => void) =>
     onList(() => {

@@ -93,7 +93,7 @@ export function PersonPicker({
       const first = matches[0];
       if (first) choose(first.target);
     } else if (e.key === 'Escape' && query !== null) {
-      // The first Esc closes the list; the next one closes the panel.
+      // The first Esc closes the list; the next one closes the editor dialog.
       e.stopPropagation();
       setQuery(null);
     }

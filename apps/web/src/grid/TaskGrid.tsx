@@ -106,8 +106,12 @@ export interface TaskGridHandle {
   /** Starts editing the title of the focused row. */
   editTitle(): void;
   clearSelection(): void;
-  /** Puts the keyboard focus back on the cell that had it (after the editor panel closed). */
+  /** Puts the keyboard focus back on the cell that had it (after the editor dialog closed). */
   restoreFocus(): void;
+  /** T-053: the IDs of the task rows in the order shown (group headers are passed over). */
+  taskIds(): string[];
+  /** T-053: makes the row of this task the focused row and scrolls it into view; the DOM focus follows at `restoreFocus`. */
+  focusTask(taskId: string): void;
 }
 
 export interface TaskGridProps {
@@ -443,6 +447,27 @@ export const TaskGrid = forwardRef<TaskGridHandle, TaskGridProps>(function TaskG
       const grid = api.current;
       const cell = grid?.getFocusedCell();
       if (grid && cell) grid.setFocusedCell(cell.rowIndex, cell.column);
+    },
+    taskIds: () => {
+      const grid = api.current;
+      const ids: string[] = [];
+      if (!grid) return ids;
+      for (let i = 0; i < grid.getDisplayedRowCount(); i++) {
+        const row = grid.getDisplayedRowAtIndex(i)?.data;
+        if (row?.kind === 'task') ids.push(row.task.id);
+      }
+      return ids;
+    },
+    focusTask: (taskId) => {
+      const grid = api.current;
+      if (!grid) return;
+      for (let i = 0; i < grid.getDisplayedRowCount(); i++) {
+        const row = grid.getDisplayedRowAtIndex(i)?.data;
+        if (row?.kind === 'task' && row.task.id === taskId) {
+          focusRow(i);
+          return;
+        }
+      }
     },
   }));
 

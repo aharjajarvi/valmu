@@ -18,15 +18,34 @@ export interface DialogProps {
   labelledBy: string;
   /** Called on `Esc` before the dialog closes; call `preventDefault()` to keep it open. */
   onCancel?(e: SyntheticEvent<HTMLDialogElement>): void;
+  /**
+   * Called on a click on the background outside the dialog's box (T-053). A press that starts inside
+   * the box and ends outside it (selecting text) is not such a click. Without it the background does nothing.
+   */
+  onBackdropClick?(): void;
+  /**
+   * The shortcut-table actions that run while this dialog is open (`data-shortcuts`, read by the
+   * shortcut engine, `D-093`). Without it the dialog gets every key and no shortcut runs.
+   */
+  shortcuts?: readonly string[];
   className?: string;
   testId?: string;
   children: ReactNode;
 }
 
-export function Dialog({ open, onClose, labelledBy, onCancel, className, testId, children }: DialogProps) {
+/** Whether a pointer event is outside the box of the dialog it was sent to: on its background. */
+function outsideBox(e: { clientX: number; clientY: number; target: EventTarget; currentTarget: HTMLDialogElement }): boolean {
+  if (e.target !== e.currentTarget) return false;
+  const r = e.currentTarget.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+}
+
+export function Dialog({ open, onClose, labelledBy, onCancel, onBackdropClick, shortcuts, className, testId, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   // What the parent wants now, read by the event handlers.
   const wanted = useRef(open);
+  // Whether the pointer went down on the background: a click counts only when it also ends there.
+  const downOutside = useRef(false);
 
   useEffect(() => {
     wanted.current = open;
@@ -43,10 +62,20 @@ export function Dialog({ open, onClose, labelledBy, onCancel, className, testId,
   };
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: a click on the background is a pointer-only way to close; `Esc` is the keyboard's (the `cancel` event)
     <dialog
       ref={ref}
       aria-labelledby={labelledBy}
       data-testid={testId}
+      data-shortcuts={shortcuts ? shortcuts.join(' ') : undefined}
+      onPointerDown={(e) => {
+        downOutside.current = outsideBox(e);
+      }}
+      onClick={(e) => {
+        const outside = downOutside.current && outsideBox(e);
+        downOutside.current = false;
+        if (outside) onBackdropClick?.();
+      }}
       onClose={(e) => {
         // A late event of an earlier close: the dialog is open again, or the parent closed it.
         if (e.currentTarget.open) return;

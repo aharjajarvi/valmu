@@ -285,7 +285,7 @@ test.describe('C6: keyboard-only run of the task grid (spec § 12.5 "End-to-end"
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('task-editor').getByTestId('task-edit-form')).toHaveAttribute('data-task-id', id);
     await page.keyboard.press('Escape');
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     // Esc closed the editor, and the keyboard is back on the row it was opened from.
     await expect.poll(focusedRowId).toBe(id);
 
@@ -305,7 +305,7 @@ test.describe('C6: keyboard-only run of the task grid (spec § 12.5 "End-to-end"
     // The first Esc closes the picker's list, the second the editor.
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await expect(page.getByTestId('side-panel')).toBeHidden();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     await expect.poll(focusedRowId).toBe(ids[0]);
 
     // `e` edits the title in place; Enter saves it.
@@ -473,6 +473,9 @@ test.describe('tags (spec UC24)', () => {
     await page.getByTestId('task-tags-chip').filter({ hasText: 'pikainen' }).getByTestId('task-tags-chip-remove').click();
     await expect(page.getByTestId('task-tags-chip').filter({ hasText: 'pikainen' })).toHaveCount(0);
     expect((await tagsOf(instance, w)).tags.length).toBe(before + 1);
+    // T-053: the editor is a modal dialog; it closes before the sidebar is used.
+    await page.getByTestId('task-editor-close').click();
+    await expect(page.getByTestId('editor-dialog')).toBeHidden();
     // The sidebar lists the tags; one opens the Tasks screen with its tasks.
     // T-043: the tag list is closed until the user opens it.
     await page.getByTestId('sidebar-tags-toggle').click();

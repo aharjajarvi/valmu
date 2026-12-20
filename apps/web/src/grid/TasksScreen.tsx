@@ -17,7 +17,7 @@ import { useCustomFields, useCustomFieldValues } from '../custom-fields/data.ts'
 import { useI18n } from '../i18n/context.tsx';
 import { usePeople } from '../people/data.ts';
 import { useRowWrites } from '../lib/row-writes.ts';
-import { useSidePanel } from '../shell/side-panel.tsx';
+import { useEditorDialog } from '../shell/editor-dialog.tsx';
 import { PagePath } from '../shell/breadcrumb.tsx';
 import { useShortcut } from '../shortcuts/engine.tsx';
 import { useSites } from '../sites/data.ts';
@@ -38,9 +38,9 @@ import { columnsOf, type GridContext, gridRows, sameDefinition, storedColumns } 
 import { TaskGrid, type TaskGridHandle } from './TaskGrid.tsx';
 import { useViewName, ViewBar, viewPath } from './ViewBar.tsx';
 
-/** Whether the keyboard focus is in the side panel: the grid's single keys then belong to the editor. */
-function focusInPanel(): boolean {
-  return document.activeElement?.closest('[data-testid="side-panel"]') != null;
+/** Whether the keyboard focus is in the editor dialog: the grid's single keys then belong to the editor. */
+function focusInEditor(): boolean {
+  return document.activeElement?.closest('[data-testid="editor-dialog"]') != null;
 }
 
 /** Whether the focus is in the grid, or nowhere (the page after `g t`): then `↑ ↓ j k` move in the grid. */
@@ -86,7 +86,7 @@ export function TasksScreen() {
   }, [taskValues]);
   const today = useToday();
   const taskEditor = useTaskEditor();
-  const { close, content } = useSidePanel();
+  const { close, content } = useEditorDialog();
   // The editor that this screen opened closes when the screen goes away (another screen or workspace), as in T-011's list.
   const opened = useRef(false);
   useEffect(
@@ -95,15 +95,18 @@ export function TasksScreen() {
     },
     [close],
   );
-  // Esc closes the editor that the grid opened, and the keyboard is back on the grid's row (spec § 6.1).
-  const hadPanel = useRef(false);
+  // Esc closes the editor that the grid opened, and the keyboard is back on the grid's row (spec § 6.1):
+  // the row of the last task the dialog showed (T-053). The dialog gives the focus back to the cell
+  // it was opened from first, so this waits for the next frame.
+  const hadEditor = useRef(false);
   useEffect(() => {
     const open = content !== null;
-    if (hadPanel.current && !open && opened.current) {
-      const el = document.activeElement;
-      if (el === null || el === document.body) grid.current?.restoreFocus();
+    if (hadEditor.current && !open && opened.current) {
+      requestAnimationFrame(() => {
+        if (focusInGridOrNowhere()) grid.current?.restoreFocus();
+      });
     }
-    hadPanel.current = open;
+    hadEditor.current = open;
   }, [content]);
   const editor = useMemo(
     () => ({
@@ -230,16 +233,21 @@ export function TasksScreen() {
 
   const focused = () => grid.current?.focusedTask() ?? null;
   const inGrid = (handler: (task: Task) => void) => () => {
-    if (focusInPanel()) return;
+    if (focusInEditor()) return;
     const task = focused();
     if (task) handler(task);
   };
-  const open = useCallback((task: Task, focus?: Parameters<typeof editor.openEdit>[1]) => editor.openEdit(task.id, focus), [editor]);
+  // T-053 (`D-093`): the editor dialog steps through the task rows as shown and moves the grid's focused row with it.
+  const open = useCallback(
+    (task: Task, focus?: Parameters<typeof editor.openEdit>[1]) =>
+      editor.openEdit(task.id, focus, { ids: () => grid.current?.taskIds() ?? [], onShow: (id) => grid.current?.focusTask(id) }),
+    [editor],
+  );
   useShortcut('list.down', () => {
-    if (!focusInPanel() && focusInGridOrNowhere()) grid.current?.moveFocus(1);
+    if (!focusInEditor() && focusInGridOrNowhere()) grid.current?.moveFocus(1);
   });
   useShortcut('list.up', () => {
-    if (!focusInPanel() && focusInGridOrNowhere()) grid.current?.moveFocus(-1);
+    if (!focusInEditor() && focusInGridOrNowhere()) grid.current?.moveFocus(-1);
   });
   useShortcut('list.extendDown', () => grid.current?.moveFocus(1, true), gridFocused);
   useShortcut('list.extendUp', () => grid.current?.moveFocus(-1, true), gridFocused);

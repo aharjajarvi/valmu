@@ -1,6 +1,7 @@
 // Dispatches key presses to actions of the shortcut table. A component handles an action with
 // `useShortcut(id, handler)`; an action without a handler does nothing and its keys reach the
-// browser unchanged. While a modal dialog is open the dialog gets every key.
+// browser unchanged. While a modal dialog is open the dialog gets every key, except the actions
+// that every open dialog names in its `data-shortcuts` (the editor dialog, `D-093`).
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { useSettings } from '../settings/context.tsx';
 import { isSingleKey, isTypingTarget, strokeFromEvent } from './keys.ts';
@@ -29,9 +30,21 @@ export function ShortcutProvider({ children }: { children: ReactNode }) {
       if (timer) clearTimeout(timer);
     };
 
-    const lookup = (candidate: string, typing: boolean): { match?: string; prefix: boolean } => {
+    /**
+     * The actions allowed now: all (null) while no modal dialog is open, otherwise those that every
+     * open dialog names in `data-shortcuts`; a dialog without the attribute allows none.
+     */
+    const allowedNow = (): ReadonlySet<string> | null => {
+      const named = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]'), (d) => (d.dataset.shortcuts ?? '').split(' ').filter(Boolean));
+      const [first, ...others] = named;
+      if (first === undefined) return null;
+      return new Set(first.filter((id) => others.every((ids) => ids.includes(id))));
+    };
+
+    const lookup = (candidate: string, typing: boolean, allowed: ReadonlySet<string> | null): { match?: string; prefix: boolean } => {
       let prefix = false;
       for (const [id, sequences] of Object.entries(bindings)) {
+        if (allowed && !allowed.has(id)) continue;
         if (!handlers.current.get(id)?.length) continue;
         if (typing && SHORTCUTS_BY_ID.get(id)?.notWhileTyping) continue;
         for (const sequence of sequences) {
@@ -45,17 +58,18 @@ export function ShortcutProvider({ children }: { children: ReactNode }) {
 
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.defaultPrevented || e.isComposing) return;
-      if (document.querySelector('dialog[open]')) {
+      const allowed = allowedNow();
+      if (allowed && allowed.size === 0) {
         reset();
         return;
       }
       const stroke = strokeFromEvent(e);
       if (!stroke) return;
       const typing = isTypingTarget(e.target);
-      let found = lookup(pending ? `${pending} ${stroke}` : stroke, typing);
+      let found = lookup(pending ? `${pending} ${stroke}` : stroke, typing, allowed);
       if (!found.match && !found.prefix && pending) {
         reset();
-        found = lookup(stroke, typing);
+        found = lookup(stroke, typing, allowed);
       }
       if (found.match) {
         e.preventDefault();

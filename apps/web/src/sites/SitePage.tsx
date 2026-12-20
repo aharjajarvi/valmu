@@ -18,7 +18,7 @@ import { useTree } from '../containers/data.ts';
 import { useI18n } from '../i18n/context.tsx';
 import { settingsPath } from '../settings/sections.ts';
 import { FeatureOff } from '../shell/EmptyScreen.tsx';
-import { useSidePanel } from '../shell/side-panel.tsx';
+import { useEditorDialog } from '../shell/editor-dialog.tsx';
 import { useShortcut } from '../shortcuts/engine.tsx';
 import { type Direction, indexAfterMoves, useListMoves } from '../shortcuts/list-moves.ts';
 import { useDateLabel } from '../tasks/fields.tsx';
@@ -36,7 +36,7 @@ export function SitePage() {
   const { data, isError } = useSiteTasks(siteId);
   const { tree } = useTree();
   const editor = useTaskEditor();
-  const { close } = useSidePanel();
+  const { close } = useEditorDialog();
   const dateLabel = useDateLabel();
   const enabled = useSitesEnabled();
   const opened = useRef(false);

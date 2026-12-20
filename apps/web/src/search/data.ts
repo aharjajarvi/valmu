@@ -40,7 +40,7 @@ export function useSearchResults(workspaceId: string, q: string, types: readonly
   return { data: text === '' ? undefined : query.data, isError: query.isError, isFetching: query.isFetching };
 }
 
-/** The route of a result's page; a task opens in the editor panel instead (null here). */
+/** The route of a result's page; a task opens in the editor dialog instead (null here). */
 export function pathOf(open: SearchOpen): string | null {
   switch (open.page) {
     case 'task':

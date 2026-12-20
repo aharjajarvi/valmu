@@ -1,7 +1,7 @@
 // The calendar (task T-030; spec UC21, § 6 Calendar, § 6.1 `g c`, § 6.2). The MVP step: the due
 // dates of tasks in a month view and a week view, both with ISO week numbers and the week starting
 // on Monday in both languages. Everything on it comes from the tasks; it has no entries of its own.
-// A click on a task, or `Enter`, opens the task editor of T-011 in the side panel. Not here (v0.2):
+// A click on a task, or `Enter`, opens the task editor of T-011 in the editor dialog. Not here (v0.2):
 // the agenda view, start dates and the other item types, drag to reschedule, capture on a day,
 // filters and the `.ics` export.
 //
@@ -15,7 +15,7 @@ import { Button } from '../components/ui/button.tsx';
 import { useTree } from '../containers/data.ts';
 import { useI18n } from '../i18n/context.tsx';
 import { cn } from '../lib/utils.ts';
-import { useSidePanel } from '../shell/side-panel.tsx';
+import { useEditorDialog } from '../shell/editor-dialog.tsx';
 import { useShortcut } from '../shortcuts/engine.tsx';
 import { STATUS_SYMBOLS, TASK_STATUS_LABELS } from '../tasks/fields.tsx';
 import { useTaskEditor } from '../tasks/TaskEditor.tsx';
@@ -57,9 +57,9 @@ const MONTHS: readonly MessageKey[] = [
 ];
 const VIEW_LABELS: Readonly<Record<CalendarView, MessageKey>> = { month: msg('calendar.view.month'), week: msg('calendar.view.week') };
 
-/** Whether the keyboard focus is in the side panel: the calendar's keys then belong to the editor. */
-function focusInPanel(): boolean {
-  return document.activeElement?.closest('[data-testid="side-panel"]') != null;
+/** Whether the keyboard focus is in the editor dialog: the calendar's keys then belong to the editor. */
+function focusInEditor(): boolean {
+  return document.activeElement?.closest('[data-testid="editor-dialog"]') != null;
 }
 
 /** A calendar date in the UI language's format, formatted in UTC so that no time zone moves it. */
@@ -250,7 +250,7 @@ export function CalendarScreen() {
   const dateLabel = useCalendarDateLabel();
   const { tree } = useTree();
   const editor = useTaskEditor();
-  const { close } = useSidePanel();
+  const { close } = useEditorDialog();
   const opened = useRef(false);
   const cells = useRef(new Map<string, HTMLTableCellElement>());
 
@@ -277,9 +277,13 @@ export function CalendarScreen() {
     else if (focus) focusPending.current = date;
     setSelected(date);
   };
+  // T-053 (`D-093`): the editor dialog steps through the tasks of the task's day.
+  const byDateNow = useRef(byDate);
+  byDateNow.current = byDate;
   const open = (task: Task) => {
     opened.current = true;
-    editor.openEdit(task.id);
+    const day = task.dueDate;
+    editor.openEdit(task.id, 'title', { ids: () => (day ? (byDateNow.current.get(day) ?? []).map((x) => x.id) : []) });
   };
   const placeOf = (task: Task): string => {
     if (tree && task.containerId === tree.inbox.id) return t('nav.inbox');
@@ -288,7 +292,7 @@ export function CalendarScreen() {
 
   // The keys of the calendar (spec § 6.1 via the shortcut table): not while the editor has the focus.
   const onKey = (handler: () => void) => () => {
-    if (!focusInPanel()) handler();
+    if (!focusInEditor()) handler();
   };
   const move = (m: CalendarMove) => onKey(() => select(moveSelected(selected, m), true));
   useShortcut('calendar.prevDay', move('prevDay'));

@@ -99,6 +99,7 @@
 | D-090 | Every example in the spec, the mockup, the seed and the test samples is invented (`T-042`) | 2026-12-16 |
 | D-091 | The owner is named by the GitHub account name `aharjajarvi`, not by the full name (`T-042`) | 2026-12-20 |
 | D-092 | The test build 0.0.0 is a GitHub pre-release, made by hand from the artefacts of the `release` run (`T-018`) | 2026-12-20 |
+| D-093 | A task is edited in a centred dialog that steps through the list, not in a side panel (`T-053`, `Q-26`) | 2026-12-20 |
 
 ---
 
@@ -1482,3 +1483,11 @@ Shell conventions:
 **Why:** the owner asked for it on 2026-12-20: "Create a real GitHub release with the files attached". Workflow artefacts need a signed-in GitHub user and are deleted after 90 days; the files of a release do not. It is a pre-release because the acceptance day by hand (`T-032`) is open and the release routine of spec § 12.6 has not been done for it; marking it was the agent's choice, and `gh release edit v0.0.0 --prerelease=false` changes it.
 **Not decided:** whether `release.yml` should make the GitHub release itself; the version number of the first release that is not a test build.
 **Changes:** `ENVIRONMENT.md` § Package; `README.md`; task `T-018`.
+
+### D-093 — A task is edited in a centred dialog that steps through the list, not in a side panel (`T-053`, `Q-26`)
+
+2026-12-20 · accepted · aharjajarvi
+
+**Decision:** option E of `T-053` § Options. There is no side panel: a task opens in a centred modal dialog, and the content column has no 1 200 px limit. This replaces the row "Editing a task" and the first "Alternatives not taken" of `D-074`. The behaviour is the table of `T-053` § Option E in detail: stepping with `j`, `k`, `↑`, `↓` outside text fields and with two arrow buttons, a position "3 / 24", closing with a click on the background, `Esc`, `Ctrl+Enter` or ✕ after saving what is pending, no Cancel, nothing closes it by the background or `Esc` while a save error is shown, and the focus back on the row of the last task shown. Inside the dialog the shortcut table runs only the actions the dialog names (`data-shortcuts`): save, save and close, close, undo and redo.
+**Why:** the owner chose it on 2026-12-20 ("Do T-053 with option E now"), after asking that a click on the background closes and saves "since changing task currently also saves changes". The panel left an empty band on a wide window (`T-032` F17). Stepping inside the dialog keeps what the panel gave: going through a list with the task open.
+**Changes:** spec § 6, § 6.1 (two new rows `editor.prevTask` and `editor.nextTask`, `Alt+PageUp` and `Alt+PageDown`), § 6.3, § 13; `AGENTS.md` § 1; `OPEN_QUESTIONS.md` (`Q-26` answered); task `T-053`.
