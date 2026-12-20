@@ -14,11 +14,11 @@
 | [`T-040`](tasks/T-040.md) | Show the Notes and Meetings chips of the tree's type filter | todo | should | UC30 | — |
 | [`T-025`](tasks/T-025.md) | Add deadline reminders and the daily summary | todo | should | UC27, § 3.2 | `T-011` |
 | [`T-024`](tasks/T-024.md) | Add the asset hierarchy | todo | should | UC10, § 5 | `T-013` |
-| [`T-051`](tasks/T-051.md) | Tidy three leftovers of the GUI overhaul | todo | later | § 6, § 6.1, UC30 | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |
 | [`T-056`](tasks/T-056.md) | The HTTP crash test kills the server after a fixed wait, not after confirmed writes | done | should | § 12.4 | — |
 | [`T-055`](tasks/T-055.md) | The storeUpload unit test waits a fixed 20 ms for the temporary file | done | should | § 12 | — |
 | [`T-053`](tasks/T-053.md) | Edit a task in a centred dialog that steps through the list, instead of the side panel | done | later | § 6, UC25 | `Q-26`, `T-042` |
+| [`T-051`](tasks/T-051.md) | Tidy three leftovers of the GUI overhaul | done | later | § 6, § 6.1, UC30 | — |
 | [`T-050`](tasks/T-050.md) | Close two test gaps: the site visit link check and the changed fields of the tag dialog | done | should | UC6, UC24 | — |
 | [`T-018`](tasks/T-018.md) | Package and release: Windows and Linux packages, Docker image, release routine | done | must | § 3.2, § 12.6, § 12.7, § 12.8 | `T-003` |
 | [`T-052`](tasks/T-052.md) | Run the Docker check on the development PC and take Linux screenshots only there | done | should | § 12.8 | — |
