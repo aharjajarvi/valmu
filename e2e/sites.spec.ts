@@ -335,6 +335,11 @@ test.describe('feature toggles: sites off (spec § 3.1 "A disabled feature disap
     // T-037 O6: a site's page, read while the feature is on.
     const mainId = (await sites(instance, s.w)).sites.find((x) => x.name === SEED_SITES.main)?.id;
     if (!mainId) throw new Error('seed: site');
+    // T-050 C1, trap T1: with the feature on, the Sites widget of the Overview links to Site visit
+    // (since T-043 its only link); the same check with the feature off follows.
+    await openApp(page, instance, '/');
+    await expect(page.getByTestId('overview-counters')).toBeVisible();
+    await expect(page.getByTestId('overview-sites').getByTestId('overview-sites-open')).toHaveAttribute('href', '/site-visit');
     const current = WorkspaceResponse.parse(await (await instance.api(`/api/w/${s.w}/settings`)).json()).workspace.settings;
     const features = (current?.features ?? []).filter((f) => f !== 'sites');
     const res = await instance.api(`/api/w/${s.w}/settings`, {
@@ -346,8 +351,13 @@ test.describe('feature toggles: sites off (spec § 3.1 "A disabled feature disap
     const main = (await (await instance.api(`/api/w/${s.w}/sites/all`)).json()) as { error: string };
     expect(main.error).toBe('feature-disabled');
 
+    // T-050 C1: the Overview has its data and no Sites widget, so no link to Site visit.
+    await openApp(page, instance, '/');
+    await expect(page.getByTestId('overview-counters')).toBeVisible();
+    await expect(page.getByTestId('overview-sites')).toHaveCount(0);
+    await expect(page.getByTestId('overview-sites-open')).toHaveCount(0);
+
     await openApp(page, instance, `/projects/${s.covec}`);
-    await expect(page.getByTestId('nav-site-visit')).toHaveCount(0);
     await expect(page.getByTestId('item-site')).toHaveCount(0);
     await page.getByTestId('item-tab-tasks').click();
     await expect(page.getByTestId('task-site-controls')).toHaveCount(0);
