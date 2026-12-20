@@ -55,6 +55,18 @@ test('T-009 C1: the shell regions are addressable by role and test ID', async ({
   await expect(page.getByTestId('product-name')).toHaveText('Valmu');
 });
 
+test('T-051 C3: the arrow of the workspace switcher is an icon, not a text character', async ({ page, instance }) => {
+  await openApp(page, instance, '/');
+  const button = page.getByTestId('workspace-switcher-button');
+  const arrow = button.getByTestId('workspace-switcher-arrow');
+  await expect(arrow).toBeVisible();
+  expect(await arrow.evaluate((el) => el.tagName.toLowerCase())).toBe('svg');
+  await expect(arrow).toHaveAttribute('aria-hidden', 'true');
+  // The button's only text is the workspace's name.
+  await expect(button).toHaveText(WORKSPACE_NAMES[0] ?? '');
+  expect(await button.textContent()).toBe(WORKSPACE_NAMES[0] ?? '');
+});
+
 test('T-043 C1: on every screen the top bar holds the switcher, capture line, search, theme, language, shortcut help and Settings; the sidebar none of them', async ({ page, instance }) => {
   await openApp(page, instance, '/');
   for (const screen of SCREENS) {

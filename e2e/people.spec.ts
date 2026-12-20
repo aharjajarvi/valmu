@@ -42,6 +42,24 @@ async function apiTask(instance: IsolatedInstance, title: string): Promise<Task>
 const personRow = (page: Page, name: string) => page.getByTestId('person-row').filter({ has: page.getByTestId('person-row-name').getByText(name, { exact: true }) });
 const taskRow = (page: Page, title: string) => page.getByTestId('task-row').filter({ has: page.getByTestId('task-row-title').getByText(title, { exact: true }) });
 
+test('T-051 C2: the person and organization pages have the breadcrumb as their only way back to People', async ({ page, instance }) => {
+  await openApp(page, instance, '/people');
+  const people = (url: URL) => url.pathname === '/people';
+  const back = page.getByTestId('breadcrumb').getByRole('link', { name: en['nav.people'], exact: true });
+  for (const [row, pageId] of [
+    [personRow(page, SEED_PEOPLE.supplierContact).getByTestId('person-row-name'), 'person-page'],
+    [page.getByTestId('organization-row-name').filter({ hasText: SEED_ORGANIZATIONS.supplier }), 'organization-page'],
+  ] as const) {
+    await row.click();
+    const content = page.getByTestId(pageId);
+    await expect(content).toBeVisible();
+    await expect(page.getByTestId('people-back')).toHaveCount(0);
+    await expect(content.locator('a[href$="/people"]')).toHaveCount(0);
+    await back.click();
+    await expect(page).toHaveURL(people);
+  }
+});
+
 test.describe('C2: the screen creates, edits and lists people and organizations', () => {
   test('lists the seeded people and organizations; creates an organization and a person in it and one without; edits; filters; moves to the trash', async ({ page, instance }) => {
     await openApp(page, instance, '/people');
@@ -119,8 +137,9 @@ test.describe('C2: the screen creates, edits and lists people and organizations'
     await expect(page.getByTestId('person-is-me')).toBeVisible();
     await expect(page.getByTestId('person-trash')).toHaveCount(0);
 
-    // The organization page renames it and lists its people.
-    await page.getByTestId('people-back').click();
+    // The organization page renames it and lists its people. T-051: the breadcrumb is the way back.
+    await page.getByTestId('breadcrumb').getByRole('link', { name: en['nav.people'], exact: true }).click();
+    await expect(page).toHaveURL(/\/people$/);
     await page.getByTestId('organization-row-name').filter({ hasText: SEED_ORGANIZATIONS.supplier }).click();
     await expect(page.getByTestId('organization-people')).toContainText(SEED_PEOPLE.supplierContact);
     await page.getByTestId('organization-name').fill('Esimerkki Konepaja Oyj');

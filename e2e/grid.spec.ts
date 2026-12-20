@@ -555,6 +555,67 @@ test.describe('tags (spec UC24)', () => {
     expect((await tagsOf(instance, w)).tags.find((t) => t.name === 'kiire nyt')?.colour).toBe('#6d3fc4');
   });
 
+  test('T-050 C2: the edit dialog sends only the fields changed since it opened, so a rename from a dialog opened again before the recolour was answered keeps the new colour', async ({ page, instance }) => {
+    const w = await workspaceId(instance);
+    const before = (await tagsOf(instance, w)).tags.find((t) => t.name === SEED_TAGS.urgent);
+    if (!before) throw new Error('seed: tag');
+    expect(before.colour).not.toBe('#6d3fc4');
+    await openGrid(page, instance, '/settings/tags');
+    const row = (name: string) => page.getByTestId('tag-row').filter({ has: page.getByTestId('tag-row-chip').getByText(name, { exact: true }) });
+    // The page gets no answer to a tag write and no list of tags until the test lets them through:
+    // the rename form opens while the page still has the tag as it was before the recolour.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const held = { patch: 0, list: 0 };
+    await page.route('**/api/w/*/tags/*', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      const response = await route.fetch();
+      held.patch++;
+      await gate;
+      await route.fulfill({ response });
+    });
+    await page.route('**/api/w/*/tags', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const response = await route.fetch();
+      held.list++;
+      await gate;
+      await route.fulfill({ response });
+    });
+    const sent: unknown[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'PATCH' && /\/api\/w\/[^/]+\/tags\/[^/]+$/.test(new URL(r.url()).pathname)) sent.push(r.postDataJSON());
+    });
+
+    await row(SEED_TAGS.urgent).getByTestId('tag-edit').click();
+    await page.getByTestId('tag-colour-text').fill('#6d3fc4');
+    await page.getByTestId('tag-edit-save').click();
+    await expect.poll(async () => (await tagsOf(instance, w)).tags.find((t) => t.id === before.id)?.colour).toBe('#6d3fc4');
+    await expect.poll(() => held.patch).toBe(1);
+    // The dialog waits for the answer; the user closes it and opens it again before the answer.
+    await expect(page.getByTestId('tag-edit-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('tag-edit-dialog')).toBeHidden();
+    await row(SEED_TAGS.urgent).getByTestId('tag-edit').click();
+    // The form shows the colour the page has: the one before the recolour.
+    await expect(page.getByTestId('tag-colour-text')).toHaveValue(before.colour);
+    await page.getByTestId('tag-rename-name').fill('kiire nyt');
+    await page.getByTestId('tag-edit-save').click();
+    release();
+    await expect(row('kiire nyt')).toBeVisible();
+    await expect(page.getByTestId('tag-settings-error')).toHaveCount(0);
+    await expect.poll(() => held.patch).toBe(2);
+    // The rename is sent after the recolour's answer, with its version, and names only the name.
+    expect(sent).toEqual([
+      { expectedVersion: before.version, colour: '#6d3fc4' },
+      { expectedVersion: before.version + 1, name: 'kiire nyt' },
+    ]);
+    const after = (await tagsOf(instance, w)).tags.find((t) => t.id === before.id);
+    expect(after?.name).toBe('kiire nyt');
+    expect(after?.colour).toBe('#6d3fc4');
+  });
+
   test('`%` in the capture line lists the tags and Tab takes one; an unknown %xyz creates no tag until its chip is clicked; the paste dialog resolves `%` too', async ({ page, instance }) => {
     const w = await workspaceId(instance);
     await openGrid(page, instance, '/');
