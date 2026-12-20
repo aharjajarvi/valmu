@@ -1,0 +1,18 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-12T12:00:00Z" },
+  "title": "Valmu UI mockups",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "OptionA2.dc.html": { "x": 0, "y": 0, "w": 1600, "h": 1000, "title": "Option A refined: folders, tags, task editor, 26 projects", "expand": "fill", "is_interactive": true },
+    "Main.dc.html": { "x": 0, "y": 1500, "w": 1440, "h": 960, "title": "Earlier: Option A, first pass", "expand": "fill", "is_interactive": true },
+    "OptionB.dc.html": { "x": 1520, "y": 1500, "w": 1440, "h": 960, "title": "Earlier: Option B, Focus", "expand": "fill", "is_interactive": true }
+  },
+  "order": ["OptionA2.dc.html", "Main.dc.html", "OptionB.dc.html"],
+  "notes": {
+    "t1": { "x": 0, "y": -300, "text": "Valmu: Option A refined", "kind": "title1", "maxW": 2960 },
+    "t2": { "x": 0, "y": 1200, "text": "Earlier directions", "kind": "title1", "maxW": 2960 }
+  },
+  "designSystems": []
+}

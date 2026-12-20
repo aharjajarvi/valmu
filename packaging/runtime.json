@@ -1,0 +1,27 @@
+{
+  "$comment": "The Node.js runtime that the package command puts into every package (D-020). Each archive is downloaded from baseUrl, checked against SHASUMS256.txt of the same folder and against the SHA-256 pinned here. Change the version and every hash together.",
+  "version": "22.22.0",
+  "baseUrl": "https://nodejs.org/dist/v22.22.0/",
+  "targets": {
+    "win-x64": {
+      "archive": "node-v22.22.0-win-x64.zip",
+      "sha256": "c97fa376d2becdc8863fcd3ca2dd9a83a9f3468ee7ccf7a6d076ec66a645c77a",
+      "binary": "node-v22.22.0-win-x64/node.exe",
+      "binarySumsName": "win-x64/node.exe",
+      "binarySha256": "bae898add4643fcf890a83ad8ae56e20dce7e781cab161a53991ceba70c99ffb",
+      "licence": "node-v22.22.0-win-x64/LICENSE"
+    },
+    "linux-x64": {
+      "archive": "node-v22.22.0-linux-x64.tar.gz",
+      "sha256": "c33c39ed9c80deddde77c960d00119918b9e352426fd604ba41638d6526a4744",
+      "binary": "node-v22.22.0-linux-x64/bin/node",
+      "licence": "node-v22.22.0-linux-x64/LICENSE"
+    },
+    "linux-arm64": {
+      "archive": "node-v22.22.0-linux-arm64.tar.gz",
+      "sha256": "25ba95dfb96871fa2ef977f11f95ea90818c8fa15c0f2110771db08d4ba423be",
+      "binary": "node-v22.22.0-linux-arm64/bin/node",
+      "licence": "node-v22.22.0-linux-arm64/LICENSE"
+    }
+  }
+}

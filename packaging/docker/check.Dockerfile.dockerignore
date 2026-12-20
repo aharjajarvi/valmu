@@ -1,0 +1,8 @@
+# Build context of check.Dockerfile: the repository without installed or generated files.
+node_modules
+**/node_modules
+dist
+**/dist
+test-results
+playwright-report
+.claude

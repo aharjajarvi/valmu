@@ -1,0 +1,213 @@
+/* The print layouts of task T-031 (spec UC29). Colours are theme tokens only: the layout's root
+   carries the light theme's variables (page-css.ts), so every var() below is the light value even
+   while the app is dark. The page box and its margin boxes are in the <style> that the open layout
+   adds (printPageCss); this file is the layout itself. */
+
+/* On the screen: a preview of the sheet over the app. */
+.valmu-print-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+  background-color: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+.valmu-print-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-line);
+  background-color: var(--color-surface);
+}
+
+.valmu-print-sheet {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 297mm;
+  margin: 16px auto;
+  padding: 18mm 14mm 16mm;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-surface);
+  color: var(--color-fg);
+  font-size: 10pt;
+  line-height: 1.4;
+}
+
+/* The header of the margin boxes, shown on the screen above the content (in print, the page margin has it). */
+.valmu-print-running {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6mm;
+  color: var(--color-muted);
+  font-size: 8pt;
+}
+
+.valmu-print-sheet h1 {
+  margin: 0 0 2mm;
+  font-size: 16pt;
+  font-weight: 700;
+}
+
+.valmu-print-sheet h2 {
+  margin: 6mm 0 2mm;
+  font-size: 12pt;
+  font-weight: 700;
+  break-after: avoid;
+}
+
+.valmu-print-sheet h3 {
+  margin: 4mm 0 1mm;
+  font-size: 10.5pt;
+  font-weight: 700;
+  break-after: avoid;
+}
+
+.valmu-print-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2mm 6mm;
+  margin: 0 0 4mm;
+  color: var(--color-muted);
+}
+
+.valmu-print-sheet p {
+  margin: 0 0 2mm;
+}
+
+/* Tables never clip: they take the sheet's width. A cell of the user's text (`valmu-print-wrap`)
+   breaks a word longer than its column anywhere; the app's own short words (a status, a date, a
+   heading) stay whole, so the table's layout does not narrow their columns below them, unless the
+   table is still wider than the sheet (the `data-fit` levels at the end). */
+.valmu-print-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.valmu-print-table th,
+.valmu-print-table td {
+  padding: 1.2mm 1.5mm;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.valmu-print-table .valmu-print-wrap {
+  overflow-wrap: anywhere;
+}
+
+.valmu-print-table thead th {
+  border-bottom: 1.5px solid var(--color-fg);
+  font-weight: 700;
+}
+
+.valmu-print-table tr {
+  break-inside: avoid;
+}
+
+.valmu-print-table .valmu-print-group th {
+  padding-top: 3mm;
+  background-color: var(--color-surface-2);
+}
+
+.valmu-print-closed {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.valmu-print-entry {
+  margin: 0 0 4mm;
+  padding: 0 0 2mm;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.valmu-print-sheet ul.valmu-print-list {
+  margin: 0 0 2mm;
+  padding-left: 5mm;
+}
+
+/* Markdown texts (editor.css): code and tables wrap inside the sheet instead of scrolling. */
+.valmu-print-sheet .md-content pre {
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+
+/* The editor's hint above a raw Markdown block is not part of the text. */
+.valmu-print-sheet .md-raw-label {
+  display: none;
+}
+
+.valmu-print-sheet .md-content table {
+  max-width: 100%;
+}
+
+.valmu-print-sheet .md-content th,
+.valmu-print-sheet .md-content td {
+  overflow-wrap: anywhere;
+}
+
+/* A table wider than the sheet steps down (fit.ts sets `data-fit` to the first level that fits):
+   smaller text and padding; then the column headings break anywhere; then every cell does. A table
+   that fits as designed keeps `normal`, so no word breaks where it need not. */
+.valmu-print-table:is([data-fit="small"], [data-fit="headings"], [data-fit="all"]) {
+  font-size: 8pt;
+}
+
+.valmu-print-table:is([data-fit="small"], [data-fit="headings"], [data-fit="all"]) :is(th, td) {
+  padding-right: 1mm;
+  padding-left: 1mm;
+}
+
+.valmu-print-table:is([data-fit="headings"], [data-fit="all"]) thead th,
+.valmu-print-table[data-fit="all"] :is(th, td) {
+  overflow-wrap: anywhere;
+}
+
+/* In print media: only the layout, without the toolbar and the preview's frame. */
+@media print {
+  html[data-printing],
+  html[data-printing] body {
+    background-color: var(--color-surface);
+  }
+
+  html[data-printing] body > :not(.valmu-print-root) {
+    display: none;
+  }
+
+  html[data-printing] .valmu-print-root {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    background-color: var(--color-surface);
+  }
+
+  html[data-printing] .valmu-print-toolbar,
+  html[data-printing] .valmu-print-running {
+    display: none;
+  }
+
+  html[data-printing] .valmu-print-sheet {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}

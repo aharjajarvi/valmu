@@ -1,0 +1,1560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Valmu, option A refined</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pd *{box-sizing:border-box}
+.pd button,.pd input,.pd textarea{font:inherit;color:inherit}
+.pd :focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.light{--bg:#F5F6F8;--sf:#FFFFFF;--sf2:#EEF0F3;--bd:#D5DAE1;--fg:#14181F;--mu:#566070;--bad:#B42318;--ok:#17663A;--warn:#8A5300;--badbg:#FDECEA;--warnbg:#FFF3DC}
+.dark{--bg:#0F1318;--sf:#171C23;--sf2:#1F2630;--bd:#2E3744;--fg:#E8ECF1;--mu:#9AA6B5;--bad:#FF8A7A;--ok:#6FD39A;--warn:#F2B866;--badbg:#3A1E1B;--warnbg:#33290F}
+.light.ws-work{--ac:#1D5FD6;--on:#FFFFFF}.light.ws-biz{--ac:#B4530A;--on:#FFFFFF}.light.ws-home{--ac:#6D3FC4;--on:#FFFFFF}
+.dark.ws-work{--ac:#7FB0FF;--on:#0F1318}.dark.ws-biz{--ac:#F5A55A;--on:#0F1318}.dark.ws-home{--ac:#B79CFF;--on:#0F1318}
+.light .dot-work{background:#1D5FD6}.light .dot-biz{background:#B4530A}.light .dot-home{background:#6D3FC4}
+.dark .dot-work{background:#7FB0FF}.dark .dot-biz{background:#F5A55A}.dark .dot-home{background:#B79CFF}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.b{background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+.lk:hover{text-decoration:underline}
+.el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fw{font-weight:600}
+.r{text-align:right}
+.nav{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:0 10px;border-radius:5px;background:none;border:0;cursor:pointer;text-align:left}
+.nav:hover{background:var(--sf2)}
+.nav.on{background:var(--sf2);font-weight:600;color:var(--ac)}
+.tr{display:flex;align-items:center;gap:7px;width:100%;min-height:28px;padding:0 8px;border-radius:4px;background:none;border:0;cursor:pointer;text-align:left;font-size:13px}
+.tr:hover{background:var(--sf2)}
+.tr.on{background:var(--sf2);font-weight:600;box-shadow:inset 3px 0 0 var(--ac)}
+.tr.fo{font-weight:600;color:var(--mu)}
+.car{display:inline-block;width:10px;color:var(--mu);flex:none}
+.hd{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.h2{background:var(--bad)}.h1{background:var(--warn)}.h0{background:transparent;box-shadow:inset 0 0 0 1px var(--bd)}
+.bdg{font-size:11px;font-weight:600;border-radius:3px;padding:1px 5px;white-space:nowrap}
+.bdg-bad{background:var(--badbg);color:var(--bad)}
+.bdg-warn{background:var(--warnbg);color:var(--warn)}
+.sh{margin:0 0 4px;padding:0 8px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);display:flex;align-items:center;gap:6px}
+.panel{background:var(--sf);border:1px solid var(--bd);border-radius:6px}
+.ph{margin:0;padding:9px 14px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);border-bottom:1px solid var(--bd)}
+.row{display:grid;align-items:center;gap:10px;padding:4px 14px;min-height:38px;border-bottom:1px solid var(--bd)}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--sf2)}
+.row.tight{min-height:32px;padding-top:2px;padding-bottom:2px}
+.row.sel{background:var(--sf2);box-shadow:inset 3px 0 0 var(--ac)}
+.rb{background:none;border:0;border-bottom:1px solid var(--bd);width:100%;text-align:left;cursor:pointer}
+.head{font-size:12px;font-weight:600;color:var(--mu);min-height:30px}
+.head:hover{background:none}
+.mu{color:var(--mu)}.bad{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}
+.done{text-decoration:line-through;color:var(--mu)}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12.5px}
+.sm{font-size:12.5px}
+.chip{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:4px;background:var(--sf);border:1px solid var(--bd);font-size:12.5px}
+.chip-ac{border-color:var(--ac);color:var(--ac)}
+.chip-warn{border-color:var(--warn);color:var(--warn)}
+.tg{display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 6px;border-radius:10px;background:var(--sf2);border:1px solid var(--bd);font-size:11.5px;color:var(--mu);white-space:nowrap;cursor:pointer}
+.tg.on{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.pri{background:var(--ac);color:var(--on);border:0;border-radius:5px;min-height:36px;padding:0 14px;font-weight:600;cursor:pointer}
+.sec{background:var(--sf);border:1px solid var(--bd);border-radius:5px;min-height:32px;padding:0 10px;cursor:pointer}
+.sec:hover{background:var(--sf2)}
+.sec.sm{min-height:26px;padding:0 8px}
+.tab{min-height:32px;padding:0 10px;border-radius:5px;border:1px solid transparent;background:none;cursor:pointer}
+.tab:hover{background:var(--sf2)}
+.tab.on{background:var(--sf);border-color:var(--bd);font-weight:600}
+.inp{background:var(--sf);border:1px solid var(--bd);border-radius:5px;min-height:36px;padding:0 10px;min-width:0}
+.inp.s{min-height:30px;font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--sf2);overflow:hidden;display:block}
+.bar>i{display:block;height:100%;background:var(--ac)}
+.bar.over>i{background:var(--warn)}
+.ck{width:16px;height:16px;accent-color:var(--ac);margin:0}
+.sr{position:absolute;left:-9999px}
+.stat{flex:1 1 130px;display:flex;flex-direction:column;gap:2px;padding:8px 12px;background:var(--sf);border:1px solid var(--bd);border-radius:6px;cursor:pointer;text-align:left}
+.stat:hover{background:var(--sf2)}
+.stat b{font-size:20px;line-height:1.1}
+.pb{min-width:30px;min-height:24px;border:1px solid var(--bd);border-radius:4px;background:var(--sf);cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:0 4px}
+.pb.p1{border-color:var(--bad);color:var(--bad);font-weight:600}
+.pb:hover{background:var(--sf2)}
+.seg{display:flex;gap:0;border:1px solid var(--bd);border-radius:5px;overflow:hidden}
+.sg{flex:1;min-height:32px;padding:0 8px;background:var(--sf);border:0;border-right:1px solid var(--bd);cursor:pointer;font-size:13px}
+.sg:last-child{border-right:0}
+.sg:hover{background:var(--sf2)}
+.sg.on{background:var(--ac);color:var(--on);font-weight:600}
+.lbl{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+.fld{display:flex;flex-direction:column;gap:5px}
+.kbd{font-family:'IBM Plex Mono',monospace;font-size:11px;border:1px solid var(--bd);border-bottom-width:2px;border-radius:3px;padding:0 4px;background:var(--sf);color:var(--mu)}
+.xb{background:none;border:0;cursor:pointer;color:inherit;padding:0 2px;font-size:13px;line-height:1}
+.sq{border-radius:2px}
+.gl{font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;color:var(--mu);width:8px;flex:none;text-align:center}
+.st{font-size:11.5px;color:var(--ac);white-space:nowrap}
+.gh{background:var(--sf2);color:var(--fg)}
+.gh:hover{background:var(--sf2)}
+.mdh{font-size:17px;font-weight:700;margin-top:6px}
+.mdh2{font-size:14px;font-weight:700;margin-top:8px}
+.mdl{display:flex;gap:8px}
+.mdg{width:16px;flex:none;color:var(--mu)}
+</style>
+</helmet>
+<div class="pd {{themeClass}} {{wsClass}}" style="min-height: 100vh; background: var(--bg); color: var(--fg); font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.4; display: flex; align-items: flex-start">
+
+<nav aria-label="Main" style="flex: 0 0 276px; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--sf); border-right: 1px solid var(--bd); padding: 10px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <button type="button" class="nav" onClick="{{toggleWsMenu}}" aria-expanded="{{wsMenuOpen}}" style="border: 1px solid var(--bd); font-weight: 600">
+      <span class="dot {{wsDot}}" aria-hidden="true"></span>
+      <span style="flex: 1">{{wsName}}</span>
+      <span class="mu" aria-hidden="true">▾</span>
+    </button>
+    <sc-if value="{{wsMenuOpen}}" hint-placeholder-val="{{false}}">
+      <div class="panel" style="padding: 4px; display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{wsList}}" as="w" hint-placeholder-count="3">
+          <button type="button" class="{{w.cls}}" onClick="{{w.pick}}">
+            <span class="dot {{w.dot}}" aria-hidden="true"></span>
+            <span style="flex: 1">{{w.name}}</span>
+            <span class="kbd">{{w.key}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 1px">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="3">
+      <button type="button" class="{{n.cls}}" onClick="{{n.go}}"><span style="flex: 1">{{n.label}}</span><span class="mono mu">{{n.count}}</span></button>
+    </sc-for>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 1px">
+    <h2 class="sh"><span style="flex: 1">Needs attention</span><span class="mono">{{attCount}}</span></h2>
+    <sc-for list="{{attTop}}" as="p" hint-placeholder-count="4">
+      <button type="button" class="tr" onClick="{{p.go}}" style="min-height: 38px; align-items: flex-start; padding-top: 4px; padding-bottom: 4px">
+        <span class="hd {{p.hCls}}" aria-hidden="true" style="margin-top: 5px"></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <span class="el">{{p.name}}</span>
+          <span class="{{p.sigCls}} el" style="font-size: 11.5px">{{p.signal}}</span>
+        </span>
+      </button>
+    </sc-for>
+    <sc-if value="{{attMore}}" hint-placeholder-val="{{false}}">
+      <button type="button" class="tr mu" onClick="{{showAtt}}">{{attMoreLabel}}</button>
+    </sc-if>
+    <sc-if value="{{attNone}}" hint-placeholder-val="{{false}}">
+      <p class="mu sm" style="margin: 0; padding: 2px 8px">Nothing needs attention.</p>
+    </sc-if>
+  </section>
+
+  <sc-if value="{{hasPinned}}" hint-placeholder-val="{{true}}">
+    <section style="display: flex; flex-direction: column; gap: 1px">
+      <h2 class="sh">Pinned</h2>
+      <sc-for list="{{pinned}}" as="r" hint-placeholder-count="2">
+        <button type="button" class="{{r.cls}}" onClick="{{r.go}}" title="{{r.tip}}">
+          <span class="hd {{r.hCls}}" aria-hidden="true"></span>
+          <span class="el" style="flex: 1">{{r.name}}</span>
+          <span class="mono mu">{{r.count}}</span>
+        </button>
+      </sc-for>
+    </section>
+  </sc-if>
+
+  <section style="display: flex; flex-direction: column; gap: 1px">
+    <h2 class="sh"><span style="flex: 1">Folders</span><span class="mono">{{itemCount}}</span></h2>
+    <label class="sr" for="pqA2">Filter by name</label>
+    <input id="pqA2" class="inp s" type="text" value="{{pq}}" onChange="{{onPq}}" autocomplete="off" placeholder="Filter by name" style="margin: 0 0 4px">
+    <div role="group" aria-label="Filter by type" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 6px">
+      <sc-for list="{{typeChips}}" as="g" hint-placeholder-count="5">
+        <button type="button" class="{{g.cls}}" onClick="{{g.pick}}">{{g.label}} <span class="mono" style="font-size: 11px">{{g.n}}</span></button>
+      </sc-for>
+    </div>
+    <sc-for list="{{tree}}" as="r" hint-placeholder-count="8">
+      <sc-if value="{{r.isFolder}}" hint-placeholder-val="{{false}}">
+        <button type="button" class="tr fo" style="padding-left: {{r.pad}}px" onClick="{{r.toggle}}" aria-expanded="{{r.expanded}}">
+          <span class="car" aria-hidden="true">{{r.caret}}</span>
+          <span class="el" style="flex: 1">{{r.name}}</span>
+          <sc-if value="{{r.hasBdg}}" hint-placeholder-val="{{false}}"><span class="bdg {{r.bdgCls}}">{{r.bdg}}</span></sc-if>
+          <span class="mono mu">{{r.count}}</span>
+        </button>
+      </sc-if>
+      <sc-if value="{{r.isProj}}" hint-placeholder-val="{{true}}">
+        <button type="button" class="{{r.cls}}" style="padding-left: {{r.pad}}px" onClick="{{r.go}}" title="{{r.tip}}">
+          <span class="hd {{r.hCls}}" aria-hidden="true"></span>
+          <span class="el" style="flex: 1">{{r.name}}</span>
+          <sc-if value="{{r.hasBad}}" hint-placeholder-val="{{false}}"><span class="bdg bdg-bad">{{r.bad}}</span></sc-if>
+          <span class="mono mu">{{r.count}}</span>
+        </button>
+      </sc-if>
+      <sc-if value="{{r.isDoc}}" hint-placeholder-val="{{false}}">
+        <button type="button" class="{{r.cls}}" style="padding-left: {{r.pad}}px" onClick="{{r.go}}" title="{{r.tip}}">
+          <span class="gl" aria-hidden="true">{{r.g}}</span>
+          <span class="el" style="flex: 1">{{r.name}}</span>
+          <span class="mono mu" style="font-size: 11px">{{r.sub}}</span>
+        </button>
+      </sc-if>
+    </sc-for>
+    <sc-if value="{{treeEmpty}}" hint-placeholder-val="{{false}}">
+      <p class="mu sm" style="margin: 0; padding: 2px 8px">Nothing matches.</p>
+    </sc-if>
+    <div style="display: flex; gap: 6px; padding: 6px 0 0; flex-wrap: wrap">
+      <button type="button" class="sec sm" onClick="{{newProj}}">+ Project</button>
+      <button type="button" class="sec sm" onClick="{{newNote}}">+ Note</button>
+      <button type="button" class="sec sm" onClick="{{newMeeting}}">+ Meeting</button>
+      <button type="button" class="sec sm" onClick="{{newFolder}}">+ Folder</button>
+    </div>
+    <sc-if value="{{sideFormOpen}}" hint-placeholder-val="{{false}}">
+      <form onSubmit="{{submitSide}}" class="panel" style="margin-top: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px">
+        <label class="lbl" for="sfA2">{{sideFormTitle}}</label>
+        <input id="sfA2" class="inp s" type="text" value="{{sfName}}" onChange="{{onSfName}}" autocomplete="off" placeholder="Name">
+        <span class="lbl">Inside</span>
+        <div style="display: flex; flex-direction: column; gap: 1px; max-height: 150px; overflow-y: auto">
+          <sc-for list="{{sfParents}}" as="f" hint-placeholder-count="3">
+            <button type="button" class="{{f.cls}}" style="padding-left: {{f.pad}}px" onClick="{{f.pick}}">{{f.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 6px">
+          <button type="submit" class="pri" style="min-height: 28px; padding: 0 10px">Create</button>
+          <button type="button" class="sec sm" onClick="{{closeSide}}">Cancel</button>
+        </div>
+      </form>
+    </sc-if>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 4px">
+    <h2 class="sh">Tags</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 0 6px">
+      <sc-for list="{{tagList}}" as="g" hint-placeholder-count="6">
+        <button type="button" class="{{g.cls}}" onClick="{{g.pick}}">{{g.name}} <span class="mono" style="font-size: 11px">{{g.n}}</span></button>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 6px">
+    <button type="button" class="sec" onClick="{{toggleTheme}}">{{themeLabel}}</button>
+    <p class="mu" style="margin: 0; padding: 0 2px; font-size: 12px">Sample data. Today is Thu 12.11.2026, week 46.</p>
+  </div>
+</nav>
+
+<main style="flex: 1 1 0; min-width: 0; padding: 14px 18px 32px; display: flex; flex-direction: column; gap: 14px">
+
+  <section aria-label="Quick capture" style="display: flex; flex-direction: column; gap: 6px">
+    <form onSubmit="{{submitCapture}}" style="display: flex; gap: 8px">
+      <label class="sr" for="capA2">Quick capture</label>
+      <input id="capA2" class="inp" type="text" value="{{capture}}" onChange="{{onCapture}}" onKeyDown="{{capKey}}" autocomplete="off" placeholder="Capture: Tilaa kaapelit #covec !1 pe %tilaus    (press / to jump here)" style="flex: 1 1 320px">
+      <button type="submit" class="pri">Add</button>
+      <button type="button" class="sec" style="min-height: 36px" onClick="{{openNew}}">New task form <span class="kbd">N</span></button>
+    </form>
+    <sc-if value="{{hasSug}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+        <span class="mu sm">{{sugLabel}} <span class="kbd">Tab</span> takes the first:</span>
+        <sc-for list="{{sug}}" as="g" hint-placeholder-count="3">
+          <button type="button" class="chip" style="cursor: pointer" onClick="{{g.pick}}">{{g.label}} <span class="mu" style="margin-left: 6px">{{g.sub}}</span></button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{hasChips}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+        <span class="mu sm">Will be saved as:</span>
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+          <span class="chip {{c.cls}}">{{c.label}}</span>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{hasFlash}}" hint-placeholder-val="{{false}}">
+      <div role="status" style="font-size: 13px; display: flex; gap: 10px; align-items: center">
+        <span>{{flash}}</span>
+        <sc-if value="{{hasUndo}}" hint-placeholder-val="{{false}}"><button type="button" class="sec sm" onClick="{{undo}}">Undo</button></sc-if>
+      </div>
+    </sc-if>
+  </section>
+
+  <sc-if value="{{isOverview}}" hint-placeholder-val="{{true}}">
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 700">Overview</h1>
+        <span class="mu">{{ovSummary}}</span>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <sc-for list="{{stats}}" as="x" hint-placeholder-count="5">
+          <button type="button" class="stat" onClick="{{x.go}}"><b class="{{x.cls}}">{{x.n}}</b><span class="mu sm">{{x.label}}</span></button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+        <section class="panel" style="flex: 2 1 440px; min-width: 0">
+          <h2 class="ph">Next 5, with the reason for each</h2>
+          <sc-for list="{{next5}}" as="t" hint-placeholder-count="5">
+            <div class="{{t.rowCls}}" style="grid-template-columns: 16px 18px minmax(0, 1fr) auto">
+              <span class="mono mu">{{t.n}}</span>
+              <input class="ck" type="checkbox" checked="{{t.done}}" onChange="{{t.toggle}}" aria-label="Mark done">
+              <button type="button" class="b" onClick="{{t.edit}}" style="min-width: 0"><span class="{{t.titleCls}}">{{t.title}}</span><br><span class="mu sm">{{t.projName}} · {{t.owner}}</span></button>
+              <span class="{{t.whyCls}}" style="font-size: 13px; text-align: right">{{t.why}}</span>
+            </div>
+          </sc-for>
+          <sc-if value="{{noNext}}" hint-placeholder-val="{{false}}">
+            <p class="mu" style="margin: 0; padding: 14px">Nothing open in this workspace.</p>
+          </sc-if>
+        </section>
+
+        <section class="panel" style="flex: 1 1 300px; min-width: 0">
+          <h2 class="ph">Waiting on others, longest first</h2>
+          <sc-for list="{{waiting}}" as="t" hint-placeholder-count="3">
+            <div class="{{t.rowCls}}" style="grid-template-columns: minmax(0, 1fr) auto">
+              <button type="button" class="b el" onClick="{{t.edit}}">{{t.title}}</button>
+              <span class="{{t.waitCls}}" style="font-size: 12.5px">{{t.owner}} · {{t.waitDays}}</span>
+            </div>
+          </sc-for>
+          <sc-if value="{{noWaiting}}" hint-placeholder-val="{{false}}">
+            <p class="mu" style="margin: 0; padding: 14px">Nobody is holding anything up.</p>
+          </sc-if>
+        </section>
+      </div>
+
+      <section class="panel" style="overflow-x: auto">
+        <div style="display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--bd); flex-wrap: wrap">
+          <h2 style="margin: 0 8px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--mu)">Projects</h2>
+          <sc-for list="{{ovTabs}}" as="f" hint-placeholder-count="3">
+            <button type="button" class="{{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button>
+          </sc-for>
+        </div>
+        <div style="min-width: 820px">
+          <div class="row head" style="grid-template-columns: 8px minmax(200px, 2.2fr) minmax(160px, 1.7fr) 74px 40px 40px 40px minmax(110px, 1fr)">
+            <span></span><span>Project</span><span>Signal</span><span>Next due</span><span class="r">Open</span><span class="r">Late</span><span class="r">Wait</span><span>Budget</span>
+          </div>
+          <sc-for list="{{ovRows}}" as="r" hint-placeholder-count="8">
+            <sc-if value="{{r.isFolder}}" hint-placeholder-val="{{false}}">
+              <button type="button" class="row tight rb" style="grid-template-columns: minmax(0, 1fr) auto; padding-left: {{r.ovPad}}px" onClick="{{r.toggle}}" aria-expanded="{{r.expanded}}">
+                <span><span class="car" aria-hidden="true">{{r.caret}}</span> <strong>{{r.name}}</strong></span>
+                <span class="mu sm">{{r.roll}}</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{r.isProj}}" hint-placeholder-val="{{true}}">
+              <div class="row tight" style="grid-template-columns: 8px minmax(200px, 2.2fr) minmax(160px, 1.7fr) 74px 40px 40px 40px minmax(110px, 1fr); padding-left: {{r.ovPad}}px">
+                <span class="hd {{r.hCls}}" aria-hidden="true"></span>
+                <button type="button" class="b lk" onClick="{{r.go}}" style="min-width: 0">
+                  <span class="{{r.nameCls}}">{{r.name}}</span> <span class="mono mu">{{r.code}}</span>
+                  <sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><br><span class="mu" style="font-size: 12px">{{r.path}}</span></sc-if>
+                </button>
+                <span class="{{r.sigCls}}" style="font-size: 13px">{{r.signal}}</span>
+                <span class="mono">{{r.next}}</span>
+                <span class="mono r">{{r.count}}</span>
+                <span class="mono r {{r.badCls}}">{{r.badTxt}}</span>
+                <span class="mono r">{{r.waitTxt}}</span>
+                <span>
+                  <sc-if value="{{r.hasBudget}}" hint-placeholder-val="{{true}}">
+                    <span style="display: flex; align-items: center; gap: 8px">
+                      <span class="{{r.barCls}}" role="img" aria-label="Budget used" style="flex: 1"><i style="width: {{r.pct}}%"></i></span>
+                      <span class="mono" style="width: 40px; text-align: right">{{r.pctLabel}}</span>
+                    </span>
+                  </sc-if>
+                </span>
+              </div>
+            </sc-if>
+          </sc-for>
+          <sc-if value="{{ovEmpty}}" hint-placeholder-val="{{false}}">
+            <p class="mu" style="margin: 0; padding: 14px">No project needs attention right now.</p>
+          </sc-if>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isTasks}}" hint-placeholder-val="{{false}}">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 700; flex: 1 1 120px">Tasks</h1>
+        <label class="sr" for="tqA2">Search tasks</label>
+        <input id="tqA2" class="inp s" type="text" value="{{q}}" onChange="{{onQ}}" autocomplete="off" placeholder="Search in titles" style="width: 220px">
+      </div>
+      <div style="display: flex; gap: 4px; flex-wrap: wrap">
+        <sc-for list="{{filters}}" as="f" hint-placeholder-count="7">
+          <button type="button" class="{{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center">
+        <span class="mu sm" style="margin-right: 4px">Tag:</span>
+        <sc-for list="{{tagList}}" as="g" hint-placeholder-count="6">
+          <button type="button" class="{{g.cls}}" onClick="{{g.pick}}">{{g.name}} <span class="mono" style="font-size: 11px">{{g.n}}</span></button>
+        </sc-for>
+      </div>
+      <sc-if value="{{hasSites}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center">
+          <span class="mu sm" style="margin-right: 4px">Location:</span>
+          <sc-for list="{{siteList}}" as="g" hint-placeholder-count="3">
+            <button type="button" class="{{g.cls}}" onClick="{{g.pick}}">{{g.name}} <span class="mono" style="font-size: 11px">{{g.n}}</span></button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div class="panel" style="overflow-x: auto">
+        <div style="min-width: 780px">
+          <div class="row head" style="grid-template-columns: 18px minmax(260px, 3fr) minmax(140px, 1.3fr) minmax(90px, .9fr) 78px 34px 72px">
+            <span></span><span>Task (click to edit)</span><span>Project</span><span>Owner</span><span>Due</span><span>Prio</span><span>Status</span>
+          </div>
+          <sc-for list="{{tasks}}" as="t" hint-placeholder-count="8">
+            <div class="{{t.rowCls}}" style="grid-template-columns: 18px minmax(260px, 3fr) minmax(140px, 1.3fr) minmax(90px, .9fr) 78px 34px 72px">
+              <input class="ck" type="checkbox" checked="{{t.done}}" onChange="{{t.toggle}}" aria-label="Mark done">
+              <span style="display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap">
+                <button type="button" class="b lk" onClick="{{t.edit}}"><span class="{{t.titleCls}}">{{t.title}}</span></button>
+                <sc-if value="{{t.hasSubs}}" hint-placeholder-val="{{false}}"><span class="mono mu" title="Subtasks done">{{t.subsLabel}}</span></sc-if>
+                <sc-for list="{{t.tags}}" as="g" hint-placeholder-count="1"><span class="tg" style="cursor: default">{{g.name}}</span></sc-for>
+                <sc-if value="{{t.hasSite}}" hint-placeholder-val="{{false}}"><span class="st">+{{t.site}}</span></sc-if>
+              </span>
+              <span class="mu el">{{t.projName}}</span>
+              <span class="el">{{t.owner}}</span>
+              <span class="mono {{t.dueCls}}">{{t.dueLabel}}</span>
+              <button type="button" class="{{t.prioCls}}" onClick="{{t.cyclePrio}}" title="Click to change priority">{{t.prio}}</button>
+              <button type="button" class="b mu lk" onClick="{{t.cycleStatus}}" title="Click to change status">{{t.statusLabel}}</button>
+            </div>
+          </sc-for>
+          <sc-if value="{{noTasks}}" hint-placeholder-val="{{false}}">
+            <p class="mu" style="margin: 0; padding: 14px">No tasks match this filter.</p>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isProject}}" hint-placeholder-val="{{false}}">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <section class="panel" style="padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div style="flex: 3 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span class="mu sm">{{cur.path}}</span>
+            <button type="button" class="sec sm" onClick="{{toggleMove}}">Move</button>
+            <button type="button" class="sec sm" onClick="{{togglePin}}">{{pinLabel}}</button>
+            <button type="button" class="sec sm" onClick="{{toggleType}}">{{typeBtn}}</button>
+          </div>
+          <sc-if value="{{moving}}" hint-placeholder-val="{{false}}">
+            <div class="panel" style="padding: 6px; display: flex; flex-direction: column; gap: 1px; max-width: 320px">
+              <span class="lbl" style="padding: 2px 8px">Move to folder</span>
+              <sc-for list="{{moveOpts}}" as="f" hint-placeholder-count="3">
+                <button type="button" class="{{f.cls}}" style="padding-left: {{f.pad}}px" onClick="{{f.pick}}">{{f.label}}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <h1 style="margin: 0; font-size: 20px; font-weight: 700">{{cur.name}} <span class="mono mu" style="font-weight: 400">{{cur.code}}</span></h1>
+          <p style="margin: 0">{{cur.line}}</p>
+          <p style="margin: 0; font-size: 13px"><span class="{{cur.sigCls}}">{{cur.signal}}</span> <span class="mu">· Status: {{cur.status}} · Review due {{cur.reviewLabel}}</span></p>
+        </div>
+        <sc-if value="{{cur.hasBudget}}" hint-placeholder-val="{{true}}">
+          <div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px">
+            <span class="mu sm">Budget used / approved</span>
+            <span class="mono" style="font-size: 15px">{{cur.budgetLabel}}</span>
+            <span class="{{cur.barCls}}" role="img" aria-label="Budget used"><i style="width: {{cur.pct}}%"></i></span>
+          </div>
+        </sc-if>
+      </section>
+
+      <div style="display: flex; gap: 4px; flex-wrap: wrap">
+        <sc-for list="{{ptabs}}" as="f" hint-placeholder-count="3">
+          <button type="button" class="{{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{tabTasks}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-if value="{{canGrp}}" hint-placeholder-val="{{false}}">
+          <div><button type="button" class="sec sm" onClick="{{toggleGrp}}">{{grpLabel}}</button></div>
+        </sc-if>
+        <div class="panel">
+          <sc-for list="{{curTasks}}" as="t" hint-placeholder-count="3">
+            <sc-if value="{{t.isHead}}" hint-placeholder-val="{{false}}">
+              <div class="row tight head gh" style="grid-template-columns: minmax(0, 1fr) auto"><span>{{t.label}}</span><span class="mu">{{t.sub}}</span></div>
+            </sc-if>
+            <sc-if value="{{t.isTask}}" hint-placeholder-val="{{true}}">
+            <div class="{{t.rowCls}}" style="grid-template-columns: 18px minmax(0, 1fr) minmax(90px, auto) 78px 34px 72px">
+              <input class="ck" type="checkbox" checked="{{t.done}}" onChange="{{t.toggle}}" aria-label="Mark done">
+              <span style="display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap">
+                <button type="button" class="b lk" onClick="{{t.edit}}"><span class="{{t.titleCls}}">{{t.title}}</span></button>
+                <sc-if value="{{t.hasSubs}}" hint-placeholder-val="{{false}}"><span class="mono mu">{{t.subsLabel}}</span></sc-if>
+                <sc-for list="{{t.tags}}" as="g" hint-placeholder-count="1"><span class="tg" style="cursor: default">{{g.name}}</span></sc-for>
+                <sc-if value="{{t.hasSite}}" hint-placeholder-val="{{false}}"><span class="st">+{{t.site}}</span></sc-if>
+              </span>
+              <span class="el">{{t.owner}}</span>
+              <span class="mono {{t.dueCls}}">{{t.dueLabel}}</span>
+              <button type="button" class="{{t.prioCls}}" onClick="{{t.cyclePrio}}" title="Click to change priority">{{t.prio}}</button>
+              <button type="button" class="b mu lk" onClick="{{t.cycleStatus}}">{{t.statusLabel}}</button>
+            </div>
+            </sc-if>
+          </sc-for>
+          <sc-if value="{{noCurTasks}}" hint-placeholder-val="{{false}}">
+            <p class="mu" style="margin: 0; padding: 14px">No tasks yet. Type one in the capture line above; it goes to this project.</p>
+          </sc-if>
+        </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tabNotes}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; gap: 6px">
+            <button type="button" class="sec sm" onClick="{{addProjNote}}">+ Note</button>
+            <button type="button" class="sec sm" onClick="{{addProjMeeting}}">+ Meeting</button>
+          </div>
+          <div class="panel">
+            <sc-for list="{{curDocs}}" as="d" hint-placeholder-count="3">
+              <button type="button" class="row rb" style="grid-template-columns: 70px 76px minmax(160px, 1.2fr) minmax(0, 2fr)" onClick="{{d.go}}">
+                <span class="mu sm">{{d.typeLabel}}</span>
+                <span class="mono mu">{{d.dateLabel}}</span>
+                <span class="fw el">{{d.name}}</span>
+                <span class="mu el" style="font-size: 13px">{{d.snippet}}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{noCurDocs}}" hint-placeholder-val="{{false}}">
+              <p class="mu" style="margin: 0; padding: 14px">No notes or meetings linked to this project yet.</p>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tabLog}}" hint-placeholder-val="{{false}}">
+        <div class="panel">
+          <sc-for list="{{curLog}}" as="l" hint-placeholder-count="2">
+            <div class="row" style="grid-template-columns: 92px minmax(0, 1fr); align-items: start; padding-top: 10px; padding-bottom: 10px">
+              <span class="mono mu">{{l.date}}</span>
+              <span>{{l.text}}</span>
+            </div>
+          </sc-for>
+          <sc-if value="{{noLog}}" hint-placeholder-val="{{false}}">
+            <p class="mu" style="margin: 0; padding: 14px">No log entries yet.</p>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tabIssues}}" hint-placeholder-val="{{false}}">
+        <div class="panel" style="overflow-x: auto">
+          <div style="min-width: 600px">
+            <div class="row head" style="grid-template-columns: 48px minmax(0, 1fr) 190px 100px">
+              <span>ID</span><span>Question to supplier</span><span>Status</span><span></span>
+            </div>
+            <sc-for list="{{curIssues}}" as="q" hint-placeholder-count="4">
+              <div class="row" style="grid-template-columns: 48px minmax(0, 1fr) 190px 100px">
+                <span class="mono">{{q.id}}</span>
+                <span>{{q.text}}</span>
+                <span class="{{q.cls}}">{{q.status}}</span>
+                <span>
+                  <sc-if value="{{q.canSend}}" hint-placeholder-val="{{false}}">
+                    <button type="button" class="sec sm" onClick="{{q.send}}">Mark sent</button>
+                  </sc-if>
+                </span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isDoc}}" hint-placeholder-val="{{false}}">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <section class="panel" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <span class="mu sm" style="flex: 1 1 160px">{{doc.path}}</span>
+          <span class="lbl">Type</span>
+          <div class="seg" role="group" aria-label="Type" style="flex: 0 0 170px">
+            <sc-for list="{{doc.types}}" as="o" hint-placeholder-count="2">
+              <button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button>
+            </sc-for>
+          </div>
+          <sc-if value="{{doc.noProj}}" hint-placeholder-val="{{false}}">
+            <button type="button" class="sec sm" onClick="{{doc.turn}}">Turn into project</button>
+          </sc-if>
+        </div>
+        <label class="sr" for="docTitleA2">Title</label>
+        <input id="docTitleA2" class="inp" type="text" value="{{doc.title}}" onChange="{{doc.onTitle}}" autocomplete="off" placeholder="Title" style="font-size: 18px; font-weight: 700; min-height: 42px">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+          <label class="lbl" for="docLinkA2">Project</label>
+          <sc-if value="{{doc.hasProj}}" hint-placeholder-val="{{true}}">
+            <button type="button" class="chip chip-ac" style="cursor: pointer" onClick="{{doc.openProj}}">{{doc.projName}}</button>
+            <button type="button" class="sec sm" onClick="{{doc.unlink}}">Unlink</button>
+          </sc-if>
+          <sc-if value="{{doc.noProj}}" hint-placeholder-val="{{false}}">
+            <span class="mu sm">Not linked</span>
+          </sc-if>
+          <input id="docLinkA2" class="inp s" type="text" value="{{doc.linkQ}}" onChange="{{doc.onLinkQ}}" onKeyDown="{{doc.linkKey}}" autocomplete="off" placeholder="Type to link to a project" style="flex: 0 1 210px">
+          <span class="lbl" style="margin-left: 8px">Date</span><span class="mono">{{doc.dateLabel}}</span>
+          <sc-if value="{{doc.isMeeting}}" hint-placeholder-val="{{false}}">
+            <label class="lbl" for="docAttA2" style="margin-left: 8px">Attendees</label>
+            <input id="docAttA2" class="inp s" type="text" value="{{doc.att}}" onChange="{{doc.onAtt}}" autocomplete="off" style="flex: 1 1 200px">
+          </sc-if>
+        </div>
+        <sc-if value="{{doc.hasMatches}}" hint-placeholder-val="{{false}}">
+          <div class="panel" style="padding: 3px; display: flex; flex-direction: column; gap: 1px; max-width: 420px">
+            <sc-for list="{{doc.matches}}" as="m" hint-placeholder-count="3">
+              <button type="button" class="tr" onClick="{{m.pick}}"><span class="el" style="flex: 1">{{m.label}}</span><span class="mu el" style="font-size: 11.5px; max-width: 170px">{{m.sub}}</span></button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+      <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap">
+        <sc-for list="{{doc.modes}}" as="f" hint-placeholder-count="2">
+          <button type="button" class="{{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button>
+        </sc-for>
+        <span style="flex: 1"></span>
+        <sc-if value="{{doc.hasActions}}" hint-placeholder-val="{{false}}">
+          <span class="mu sm">{{doc.actionsLabel}}</span>
+          <button type="button" class="sec sm" onClick="{{doc.makeTasks}}">Create tasks from them</button>
+        </sc-if>
+      </div>
+      <sc-if value="{{doc.isFmt}}" hint-placeholder-val="{{true}}">
+        <section class="panel" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; min-height: 260px">
+          <sc-for list="{{doc.lines}}" as="l" hint-placeholder-count="6">
+            <div class="{{l.cls}}"><span class="mdg" aria-hidden="true">{{l.g}}</span><span class="{{l.tcls}}">{{l.text}}</span></div>
+          </sc-for>
+          <sc-if value="{{doc.empty}}" hint-placeholder-val="{{false}}">
+            <p class="mu" style="margin: 0">Empty. Switch to Markdown to write.</p>
+          </sc-if>
+        </section>
+      </sc-if>
+      <sc-if value="{{doc.isMd}}" hint-placeholder-val="{{false}}">
+        <label class="sr" for="docBodyA2">Markdown</label>
+        <textarea id="docBodyA2" class="inp mono" rows="18" value="{{doc.body}}" onChange="{{doc.onBody}}" style="padding: 12px 14px; resize: vertical; line-height: 1.5" placeholder="# Heading, - bullet, - [ ] action item"></textarea>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isTime}}" hint-placeholder-val="{{false}}">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 700; flex: 1 1 200px">Time journal</h1>
+        <span class="mono" style="font-size: 15px">{{timerLabel}}</span>
+        <button type="button" class="sec" onClick="{{toggleTimer}}">{{timerBtn}}</button>
+      </div>
+      <div style="display: flex; gap: 4px; flex-wrap: wrap">
+        <sc-for list="{{ttabs}}" as="f" hint-placeholder-count="2">
+          <button type="button" class="{{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{tabUnbilled}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+            <section class="panel" style="overflow-x: auto">
+              <div style="min-width: 640px">
+                <div class="row head" style="grid-template-columns: 18px minmax(0, 1fr) 90px 110px">
+                  <input class="ck" type="checkbox" checked="{{g.all}}" onChange="{{g.toggleAll}}" aria-label="Select all rows of this customer">
+                  <span style="font-size: 14px; color: var(--fg)">{{g.cust}}</span>
+                  <span class="mono r">{{g.hours}}</span>
+                  <span class="mono r">{{g.amount}}</span>
+                </div>
+                <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+                  <div class="row" style="grid-template-columns: 18px 76px minmax(140px, 1.2fr) minmax(0, 2fr) 90px 110px">
+                    <input class="ck" type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" aria-label="Select row">
+                    <span class="mono mu">{{r.date}}</span>
+                    <span class="mu">{{r.proj}}</span>
+                    <span>{{r.desc}}</span>
+                    <span class="mono r">{{r.hours}}</span>
+                    <span class="mono r">{{r.amount}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </section>
+          </sc-for>
+          <sc-if value="{{noUnbilled}}" hint-placeholder-val="{{false}}">
+            <p class="panel mu" style="margin: 0; padding: 14px">Everything billable has been billed.</p>
+          </sc-if>
+          <section class="panel" style="padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+            <span style="flex: 1 1 220px">Selected: <strong>{{selCount}}</strong> rows · <span class="mono">{{selHours}}</span> · <span class="mono">{{selAmount}}</span> excl. VAT</span>
+            <label for="invA2" class="mu">Invoice no.</label>
+            <input id="invA2" class="inp mono" type="text" value="{{invNo}}" onChange="{{onInv}}" style="width: 120px">
+            <button type="button" class="pri" onClick="{{markBilled}}">Mark billed</button>
+          </section>
+        </div>
+      </sc-if>
+      <sc-if value="{{tabBatches}}" hint-placeholder-val="{{false}}">
+        <div class="panel" style="overflow-x: auto">
+          <div style="min-width: 560px">
+            <div class="row head" style="grid-template-columns: 100px 100px minmax(0, 1fr) 90px 110px">
+              <span>Invoice</span><span>Date</span><span>Customer</span><span class="r">Hours</span><span class="r">Excl. VAT</span>
+            </div>
+            <sc-for list="{{batches}}" as="b" hint-placeholder-count="1">
+              <div class="row" style="grid-template-columns: 100px 100px minmax(0, 1fr) 90px 110px">
+                <span class="mono">{{b.no}}</span>
+                <span class="mono mu">{{b.date}}</span>
+                <span>{{b.cust}}</span>
+                <span class="mono r">{{b.hours}}</span>
+                <span class="mono r">{{b.amount}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+</main>
+
+<sc-if value="{{ed.open}}" hint-placeholder-val="{{false}}">
+  <aside aria-label="Task editor" style="flex: 0 0 392px; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--sf); border-left: 1px solid var(--bd)">
+    <form onSubmit="{{ed.submit}}" style="padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 13px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700; flex: 1">{{ed.heading}}</h2>
+        <button type="button" class="sec sm" onClick="{{ed.close}}">Close <span class="kbd">Esc</span></button>
+      </div>
+
+      <div class="fld">
+        <label class="lbl" for="edTitleA2">Title</label>
+        <input id="edTitleA2" class="inp" type="text" value="{{ed.title}}" onChange="{{ed.onTitle}}" autocomplete="off" placeholder="What needs doing?">
+      </div>
+
+      <div class="fld">
+        <label class="lbl" for="edProjA2">Project</label>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <span class="chip chip-ac el" style="flex: 0 1 auto" title="{{ed.projPath}}">{{ed.projName}}</span>
+          <input id="edProjA2" class="inp s" type="text" value="{{ed.projQ}}" onChange="{{ed.onProjQ}}" onKeyDown="{{ed.projKey}}" autocomplete="off" placeholder="Type to change" style="flex: 1 1 120px">
+        </div>
+        <sc-if value="{{ed.hasMatches}}" hint-placeholder-val="{{false}}">
+          <div class="panel" style="padding: 3px; display: flex; flex-direction: column; gap: 1px">
+            <sc-for list="{{ed.matches}}" as="m" hint-placeholder-count="3">
+              <button type="button" class="tr" onClick="{{m.pick}}"><span class="el" style="flex: 1">{{m.label}}</span><span class="mu el" style="font-size: 11.5px; max-width: 150px">{{m.sub}}</span></button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; gap: 10px">
+        <div class="fld" style="flex: 3">
+          <span class="lbl">Status</span>
+          <div class="seg" role="group" aria-label="Status">
+            <sc-for list="{{ed.status}}" as="o" hint-placeholder-count="4">
+              <button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div class="fld" style="flex: 1.4">
+          <span class="lbl">Priority</span>
+          <div class="seg" role="group" aria-label="Priority">
+            <sc-for list="{{ed.prio}}" as="o" hint-placeholder-count="3">
+              <button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <div class="fld">
+        <label class="lbl" for="edDueA2">Due <span style="text-transform: none; letter-spacing: 0; font-weight: 400">{{ed.dueLabel}}</span></label>
+        <div class="seg" role="group" aria-label="Quick due dates">
+          <sc-for list="{{ed.dueQuick}}" as="o" hint-placeholder-count="6">
+            <button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button>
+          </sc-for>
+        </div>
+        <input id="edDueA2" class="inp s" type="date" value="{{ed.due}}" onChange="{{ed.onDue}}">
+      </div>
+
+      <div style="display: flex; gap: 10px">
+        <div class="fld" style="flex: 1; min-width: 0">
+          <label class="lbl" for="edOwnA2">Owner</label>
+          <input id="edOwnA2" class="inp s" type="text" value="{{ed.owner}}" onChange="{{ed.onOwner}}" autocomplete="off">
+        </div>
+        <div class="fld" style="flex: 1; min-width: 0">
+          <label class="lbl" for="edWaitA2">Waiting on</label>
+          <input id="edWaitA2" class="inp s" type="text" value="{{ed.wait}}" onChange="{{ed.onWait}}" autocomplete="off" placeholder="Sets status to Waiting">
+        </div>
+      </div>
+
+      <sc-if value="{{ed.hasSites}}" hint-placeholder-val="{{true}}">
+        <div class="fld">
+          <span class="lbl">Location</span>
+          <div class="seg" role="group" aria-label="Location">
+            <sc-for list="{{ed.sites}}" as="o" hint-placeholder-count="4">
+              <button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <div class="fld">
+        <label class="lbl" for="edTagA2">Tags</label>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center">
+          <sc-for list="{{ed.tags}}" as="g" hint-placeholder-count="2">
+            <span class="tg on" style="cursor: default">{{g.name}} <button type="button" class="xb" onClick="{{g.remove}}" aria-label="Remove tag">×</button></span>
+          </sc-for>
+          <input id="edTagA2" class="inp s" type="text" value="{{ed.tagQ}}" onChange="{{ed.onTagQ}}" onKeyDown="{{ed.tagKey}}" autocomplete="off" placeholder="Add tag, Enter" style="flex: 1 1 110px">
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px">
+          <sc-for list="{{ed.tagSug}}" as="g" hint-placeholder-count="4">
+            <button type="button" class="tg" onClick="{{g.add}}">+ {{g.name}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div class="fld">
+        <label class="lbl" for="edSubA2">Subtasks {{ed.subsLabel}}</label>
+        <sc-for list="{{ed.subs}}" as="u" hint-placeholder-count="2">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 26px">
+            <input class="ck" type="checkbox" checked="{{u.done}}" onChange="{{u.toggle}}" aria-label="Subtask done">
+            <span class="{{u.cls}}" style="flex: 1">{{u.t}}</span>
+            <button type="button" class="xb mu" onClick="{{u.remove}}" aria-label="Remove subtask">×</button>
+          </div>
+        </sc-for>
+        <input id="edSubA2" class="inp s" type="text" value="{{ed.subQ}}" onChange="{{ed.onSubQ}}" onKeyDown="{{ed.subKey}}" autocomplete="off" placeholder="Add subtask, Enter">
+      </div>
+
+      <div class="fld">
+        <label class="lbl" for="edNoteA2">Notes</label>
+        <textarea id="edNoteA2" class="inp" rows="4" value="{{ed.notes}}" onChange="{{ed.onNotes}}" style="padding: 8px 10px; resize: vertical; line-height: 1.4" placeholder="Markdown. Opens in the full editor in the real app."></textarea>
+      </div>
+
+      <sc-if value="{{ed.isNew}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+          <button type="submit" class="pri">Create <span style="font-weight: 400">(Enter)</span></button>
+          <button type="button" class="sec" style="min-height: 36px" onClick="{{ed.createAgain}}">Create and add another</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ed.isEdit}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+          <span class="mu sm" style="flex: 1 1 140px">Every change is saved as you make it.</span>
+          <button type="button" class="sec" onClick="{{ed.del}}">Move to trash</button>
+          <button type="submit" class="pri">Done</button>
+        </div>
+      </sc-if>
+    </form>
+  </aside>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+  state = {
+    screen: 'overview', ws: 0, dark: null, wsMenu: false, capture: '', capT0: 0, flash: '', undo: null,
+    filter: 'open', tagF: '', q: '', proj: 'covec', ptab: 'tasks', ttab: 'unbilled', ovTab: 'att',
+    pq: '', closed: { kp: true, tur: true, hal: true }, sideForm: '', sfName: '', sfParent: '', moving: false,
+    ed: null, edProjQ: '', edTagQ: '', edSubQ: '',
+    typeF: 'all', siteF: '', doc: '', docMode: 'fmt', docLinkQ: '', grp: true, docs: this.seedDocs(),
+    sel: { }, invNo: '2026-015', timerOn: false, timerSec: 0, nextId: 500,
+    folders: this.seedFolders(), projects: this.seedProjects(), tasks: this.seedTasks(),
+    entries: this.seedEntries(), issues: this.seedIssues(),
+    batches: [ { no: '2026-014', date: '31.10.2026', cust: 'Asiakas A', min: 750, cents: 118750 } ]
+  };
+
+  componentDidMount() {
+    this._iv = setInterval(() => { if (this.state.timerOn) this.setState({ timerSec: this.state.timerSec + 1 }); }, 1000);
+    this._kd = (e) => {
+      const path = e.composedPath ? e.composedPath() : [];
+      const el = path[0] || e.target;
+      const tag = el && el.tagName ? String(el.tagName).toLowerCase() : '';
+      const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+      if (e.key === 'Escape') { if (this.state.ed) this.closeEd(); return; }
+      if (e.altKey && e.shiftKey && /^Digit[1-3]$/.test(e.code || '')) { e.preventDefault(); this.pickWs(+e.code.slice(5) - 1); return; }
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); this.openNew(); }
+      else if (e.key === '/') { e.preventDefault(); this.focusId('capA2'); }
+    };
+    document.addEventListener('keydown', this._kd);
+  }
+  componentWillUnmount() { clearInterval(this._iv); document.removeEventListener('keydown', this._kd); }
+  focusId(id) { setTimeout(() => { try { const el = document.getElementById(id); if (el) el.focus(); } catch (err) { } }, 40); }
+
+  workspaces() {
+    return [
+      { id: 'work', name: 'Työ', cls: 'ws-work', dot: 'dot-work', time: false },
+      { id: 'biz', name: 'Toiminimi', cls: 'ws-biz', dot: 'dot-biz', time: true },
+      { id: 'home', name: 'Henkilökohtainen', cls: 'ws-home', dot: 'dot-home', time: false }
+    ];
+  }
+  seedFolders() {
+    return [
+      ['f1', 'work', 'Uusi pullotuslinja', ''],
+      ['f1a', 'work', 'Toimittajat', 'f1'],
+      ['f2', 'work', 'Tuotanto', ''],
+      ['f3', 'work', 'Laatu ja hygienia', ''],
+      ['f3a', 'work', 'Auditoinnit', 'f3'],
+      ['f4', 'work', 'Kunnossapito', ''],
+      ['f5', 'work', 'Kausituotteet', ''],
+      ['f6', 'work', 'Toimiston työt', ''],
+      ['f7', 'work', 'Varasto ja logistiikka', ''],
+      ['b1', 'biz', 'Asiakastyöt', ''],
+      ['b2', 'biz', 'Oma kehitys', ''],
+      ['h1', 'home', 'Koti', ''],
+      ['h2', 'home', 'Piha', 'h1']
+    ].map((a) => ({ id: a[0], ws: a[1], name: a[2], parent: a[3] }));
+  }
+  seedProjects() {
+    const rows = [
+      ['covec', 'work', 'f1', 'Covec-pullotuslinja', '', 'Active', 0, 0, 3, 'Linjan toimitusaika odottaa Covecin vahvistusta.', 1],
+      ['linjaperus', 'work', 'f1', 'Pullotuslinjan perustukset', '', 'Active', 0, 0, 7, 'Lattiakaivot tehdään ennen perustuksia.'],
+      ['linjakoul', 'work', 'f1', 'Pullotuslinjan käyttökoulutus', '', 'Next', 0, 0, 14, 'Koulutuksen sisältö on vielä auki.'],
+      ['covtoim', 'work', 'f1a', 'Covecin kysymyslista', '', 'Active', 0, 0, 3, 'Yksi kysymys estää etenemisen.'],
+      ['hygaud', 'work', 'f3a', 'Hygienia-auditoinnin korjaukset', '', 'Active', 0, 0, 5, 'Kolme löydöstä on vielä auki.'],
+      ['hygiena', 'work', 'f3', 'Tehtaan hygienia', '', 'Area', 0, 0, 7, 'Jatkuva vastuualue, viikkotarkastukset käynnissä.'],
+      ['pastoi', 'work', 'f2', 'Pastörointiuunin uusiminen', '', 'Next', 0, 0, 30, 'Tarjouspyynnöt lähetetään ensi kuussa.'],
+      ['mehuk', 'work', 'f5', 'Kesän mehukonsentraatti', '', 'Next', 0, 0, 21, 'Reseptin kokeilut alkavat keväällä.'],
+      ['joulu', 'work', 'f5', 'Joulumehun reseptiuudistus', '', 'Active', 0, 0, 7, 'Maistelukierros on tehty, muutokset kirjattava.'],
+      ['kylma', 'work', 'f7', 'Kylmävaraston uusiminen', '', 'Active', 0, 0, 5, 'Työ kattaa kaikki kolme toimipaikkaa.'],
+      ['laatnost', 'work', 'f2', 'Laatikkolinjan nostin', '', 'Next', 0, 0, 30, 'Mitoitus on kesken.'],
+      ['etikkam', 'work', 'f2', 'Etikettien tarkastuskamera', '', 'Next', 0, 0, 14, 'Odottaa toimittajan demoa.'],
+      ['cip', 'work', 'f3', 'Pesuohjelmien päivitys', '', 'Active', 0, 0, 10, 'Uusi pesuaika testataan Vannuksella.'],
+      ['maistelu', 'work', 'f3', 'Maistelupaneelin uudistus', '', 'Next', 0, 0, 21, 'Paneelin kokoonpano päätetään tammikuussa.'],
+      ['kunnos', 'work', 'f4', 'Kunnossapidon vuosisuunnitelma', '', 'Area', 0, 0, 14, 'Seuraavat huoltoseisokit on lukittu.'],
+      ['ohjaus', 'work', 'f4', 'Ohjauslogiikan muutokset', '', 'Active', 0, 0, 7, 'Neljän koneen pienet muutokset työn alla.'],
+      ['vannus', 'work', 'f2', 'Vannuksen tuotevaihdot', '', 'Active', 0, 0, 7, 'Vaihtoaikaa on saatu lyhennettyä.'],
+      ['toive', 'work', 'f6', 'Investointitoiveet', '', 'Next', 0, 0, 60, 'Lista Timolle ennen vuodenvaihdetta.'],
+      ['ohjeet', 'work', 'f6', 'Työohjeet', '', 'Area', 0, 0, 14, 'Neljä ohjetta päivitettävänä.'],
+      ['ideat', 'work', 'f6', 'Ideapankki', '', 'Area', 0, 0, 30, 'Uudet ideat kerätään yhteen paikkaan.'],
+      ['bz1', 'biz', 'b1', 'Asiakas A: raporttipohja', '', 'Active', 0, 0, 7, 'Ensimmäinen versio on asiakkaalla.'],
+      ['bz2', 'biz', 'b1', 'Asiakas B: huoltokirja', '', 'Active', 0, 0, 10, 'Rakenne sovittu, sisältö kesken.'],
+      ['bz3', 'biz', 'b2', 'Oma ajanseurantatyökalu', '', 'Next', 0, 0, 30, 'Vasta ideana.'],
+      ['ho1', 'home', 'h1', 'Kellarin kosteuden korjaus', '', 'Active', 0, 0, 14, 'Odottaa urakoitsijan aikaa.'],
+      ['ho2', 'home', 'h2', 'Pihan kevättyöt', '', 'Next', 0, 0, 45, 'Lista tehtävistä on valmis.'],
+      ['ho3', 'home', 'h1', 'Autotallin siivous', '', 'Next', 0, 0, 30, 'Aloitetaan lumien sulettua.']
+    ];
+    return rows.map((a) => ({ id: a[0], ws: a[1], folder: a[2], name: a[3], code: a[4], status: a[5], budget: a[6], used: a[7], review: this.off(a[8]), line: a[9], pin: !!a[10] }));
+  }
+  logs() { return { }; }
+  seedIssues() {
+    return [
+      { id: 'Q1', proj: 'covec', text: 'Kuinka usein täyttöventtiilit pitää purkaa puhdistusta varten?', status: 'Resolved' },
+      { id: 'Q2', proj: 'covec', text: 'Miten etikettikone tahdistetaan täyttimen nopeuteen?', status: 'Blocking, not sent' },
+      { id: 'Q3', proj: 'covec', text: 'Mikä on varaosalista ensimmäiselle vuodelle?', status: 'Not sent' },
+      { id: 'Q4', proj: 'covec', text: 'Paljonko korkkikoon vaihto vie aikaa?', status: 'Sent, waiting' }
+    ];
+  }
+  seedTasks() {
+    const rows = [
+      ['work', 'Tarkista Covecin layout-piirros', 'covec', 2, 1, 'doing', ['covec'], '', 0, 'Koivujärvi'],
+      ['work', 'Lähetä Q2 Enzo Fiorelle', 'covec', 0, 1, 'todo', ['covec']],
+      ['work', 'Kysy Livia Contilta koulutusaineisto', 'linjakoul', 5, 2, 'todo', ['covec']],
+      ['work', 'Vahvista toimitusviikko Covecilta', 'covec', -3, 1, 'waiting', ['covec'], 'Enzo Fiore', 6],
+      ['work', 'Tilaa letkuliittimet', 'covec', 4, 2, 'todo', ['tilaus'], '', 0, 'Koivujärvi'],
+      ['work', 'Sovi lattiakaivojen urakoitsijan aika', 'linjaperus', -2, 1, 'waiting', ['urakka'], 'Esimerkki Konepaja', 9],
+      ['work', 'Tee kaapelireittien suunnitelma', 'linjaperus', 8, 2, 'todo', ['sähkö']],
+      ['work', 'Pyydä Testi-Sähköltä aikataulu', 'linjaperus', 3, 2, 'waiting', ['sähkö'], 'Testi-Sähkö', 4],
+      ['work', 'Korjaa lattiakaivon ritilä', 'hygaud', 1, 1, 'doing', ['hygienia'], '', 0, 'Koivujärvi'],
+      ['work', 'Päivitä pesuaineiden merkinnät', 'hygaud', -4, 2, 'todo', ['hygienia']],
+      ['work', 'Vastaa auditoinnin löydökseen H3', 'hygaud', 2, 2, 'todo', ['hygienia']],
+      ['work', 'Tee viikon viemäritarkastus', 'hygiena', 0, 2, 'todo', ['toistuva'], '', 0, 'Koivujärvi'],
+      ['work', 'Tarkista käsienpesupisteet', 'hygiena', 3, 3, 'todo', ['toistuva'], '', 0, 'Vannus'],
+      ['work', 'Pyydä tarjous pastörointiuunista', 'pastoi', 20, 3, 'todo', []],
+      ['work', 'Kirjaa joulumehun maistelumuutokset', 'joulu', 1, 1, 'doing', ['resepti']],
+      ['work', 'Tilaa joulumehun raaka-aineet', 'joulu', 6, 2, 'todo', ['tilaus']],
+      ['work', 'Mittaa kylmävaraston ovi', 'kylma', 5, 2, 'todo', [], '', 0, 'Ylimetsä'],
+      ['work', 'Käy läpi Ylimetsän hyllypaikat', 'kylma', 7, 3, 'todo', [], '', 0, 'Ylimetsä'],
+      ['work', 'Sovi jäähdytyslaitteiden toimittaja', 'kylma', 12, 2, 'waiting', ['urakka'], 'Esimerkki Konepaja', 5],
+      ['work', 'Selvitä nostimen kantavuus', 'laatnost', 25, 3, 'todo', []],
+      ['work', 'Pyydä kameran demo', 'etikkam', 10, 3, 'waiting', [], 'Testi-Sähkö', 8],
+      ['work', 'Testaa uusi pesuaika Vannuksella', 'cip', 4, 1, 'todo', ['testi'], '', 0, 'Vannus'],
+      ['work', 'Kirjaa pesutulokset', 'cip', -1, 2, 'todo', ['testi']],
+      ['work', 'Valitse maistelupaneelin jäsenet', 'maistelu', 15, 3, 'todo', []],
+      ['work', 'Päivitä huoltoseisokkien kalenteri', 'kunnos', 9, 2, 'todo', []],
+      ['work', 'Sovi seisokki Tompan kanssa', 'kunnos', 2, 2, 'todo', [], '', 0, 'Koivujärvi'],
+      ['work', 'Lisää täyttökoneen loppuhidastus', 'ohjaus', 6, 2, 'todo', ['logiikka']],
+      ['work', 'Lisää korkkihälytys korkittimeen', 'ohjaus', 7, 2, 'todo', ['logiikka']],
+      ['work', 'Muuta etikettikoneen pysäytys', 'ohjaus', 10, 3, 'todo', ['logiikka']],
+      ['work', 'Näytä pitoaika pastöroijan paneelissa', 'ohjaus', 14, 3, 'todo', ['logiikka']],
+      ['work', 'Mittaa tuotevaihdon kesto', 'vannus', 3, 2, 'doing', [], '', 0, 'Vannus'],
+      ['work', 'Kirjoita vaihtotyön ohje', 'vannus', 8, 2, 'todo', ['ohje'], '', 0, 'Vannus'],
+      ['work', 'Kokoa investointitoiveet', 'toive', -5, 1, 'todo', ['vuosi']],
+      ['work', 'Päivitä kuukausipesun ohje', 'ohjeet', 6, 2, 'todo', ['ohje']],
+      ['work', 'Kirjaa idea hävikin seurannasta', 'ideat', 12, 3, 'todo', []],
+      ['work', 'Täytä tuotantoraportti', '', 1, 2, 'todo', []],
+      ['work', 'Kysy Timolta tilauskäytäntö', '', 3, 3, 'waiting', [], 'Timo', 3],
+      ['work', 'Tilaa suojakäsineet', '', -2, 3, 'todo', ['tilaus'], '', 0, 'Ylimetsä'],
+      ['biz', 'Viimeistele raporttipohja', 'bz1', 3, 1, 'doing', ['asiakas']],
+      ['biz', 'Lähetä lasku asiakkaalle B', 'bz2', -1, 2, 'todo', []],
+      ['biz', 'Tee huoltokirjan rakenne', 'bz2', 10, 2, 'todo', []],
+      ['biz', 'Kysy palautetta asiakkaalta A', 'bz1', 7, 3, 'waiting', [], 'Asiakas A', 5],
+      ['biz', 'Luonnostele ajanseurannan näkymät', 'bz3', 30, 3, 'todo', []],
+      ['home', 'Soita kellarin urakoitsijalle', 'ho1', 2, 1, 'waiting', [], 'urakoitsija', 7],
+      ['home', 'Osta lamppuja', '', 5, 3, 'todo', []],
+      ['home', 'Listaa kevään pihatyöt', 'ho2', 40, 3, 'todo', []],
+      ['home', 'Raivaa autotallin hylly', 'ho3', 20, 3, 'todo', []]
+    ];
+    const def = { covec: 'Koivujärvi', linjaperus: 'Koivujärvi', hygaud: 'Koivujärvi', hygiena: 'Koivujärvi', cip: 'Vannus', vannus: 'Vannus', kylma: 'Ylimetsä', ohjaus: 'Vannus' };
+    return rows.map((a, i) => ({
+      site: a[9] || def[a[2]] || '',
+      id: i + 1, ws: a[0], title: a[1], proj: a[2], owner: 'Minä', due: a[3] === null ? '' : this.off(a[3]), prio: a[4], status: a[5],
+      tags: a[6] || [], wait: a[7] || '', sinceD: a[8] || 0, notes: '',
+      subs: i === 0 ? [{ t: 'Vertaa layoutia nykyiseen halliin', done: true }, { t: 'Merkitse huoltotilat', done: false }, { t: 'Kysy poistumisreitit Tompalta', done: false }] : []
+    }));
+  }
+  seedDocs() {
+    const rows = [
+      ['d1', 'work', 'meeting', 'f1', 'covec', 'Covec-linjan aloituspalaveri', -12, 'Timo, Tomppa', '# Covec-linjan aloituspalaveri\n## Päätökset\n- [x] Toimitusaika kysytään Enzo Fiorelta\n- [ ] Layout tarkistetaan Tompan kanssa\n## Avoimet\n- [ ] Koulutuksen sisältö'],
+      ['d2', 'work', 'meeting', 'f6', '', 'Timo viikkokatsaus', -7, 'Timo', '# Timo viikkokatsaus\n## Puhuttu\n- [x] Covec-linjan aikataulu\n- [x] Hygienia-auditointi\n## Ei puhuttu\n- [ ] Joulumehun resepti'],
+      ['d3', 'work', 'meeting', 'f3a', 'hygaud', 'Auditoinnin loppukeskustelu', -20, 'Timo, laatupäällikkö', '# Auditoinnin loppukeskustelu\n## Löydökset\n- [ ] H1 ritilä\n- [ ] H2 merkinnät\n- [x] H3 saippua\n## Jatko\n- [ ] Seuranta viikolla'],
+      ['d4', 'work', 'meeting', 'f4', 'ohjaus', 'Koneiden ohjausmuutokset', -4, 'Tomppa', '# Koneiden ohjausmuutokset\n## Täyttökone\n- [ ] Loppuhidastus\n## Korkitin\n- [ ] Korkkihälytys\n## Muuta\n- [x] Etikettikoneen pysäytys sovittu'],
+      ['d5', 'work', 'note', 'f1a', 'covtoim', 'Kysymykset Covecille', -3, '', '# Kysymykset Covecille\n## Lähetetty\n- [x] Q4 korkkikoon vaihto\n## Ei lähetetty\n- [ ] Q2 etikettikoneen tahdistus\n- [ ] Q3 varaosalista'],
+      ['d6', 'work', 'note', 'f6', 'ohjeet', 'Kuukausipesu', -15, '', '# Kuukausipesu\n## Vaiheet\n- [ ] Sulje venttiilit\n- [ ] Huuhtele linja\n- [ ] Kirjaa tulos\n## Huomio\n- Määräaika kuukauden viimeinen työpäivä'],
+      ['d7', 'work', 'note', 'f7', 'kylma', 'Ylimetsän kylmävarasto', -6, '', '# Ylimetsän kylmävarasto\n## Havainnot\n- Ovi ei sulkeudu kunnolla\n## Tehtävät\n- [ ] Mittaa oviaukko\n- [x] Kuvaa tiiviste'],
+      ['d8', 'work', 'note', 'f5', 'joulu', 'Joulumehun maistelumuistiinpanot', -9, '', '# Joulumehun maistelumuistiinpanot\n## Havainnot\n- Mausteisuus liian vahva\n## Muutokset\n- [ ] Vähennä kanelia\n- [ ] Maistele uusi erä'],
+      ['d9', 'biz', 'note', 'b1', 'bz1', 'Raporttipohjan muistiinpanot', -5, '', '# Raporttipohjan muistiinpanot\n## Rakenne\n- Yhteenveto ja taulukko\n## Tehtävät\n- [x] Pohja luotu\n- [ ] Kysy palaute'],
+      ['d10', 'home', 'note', 'h1', 'ho1', 'Kellarin korjaus', -10, '', '# Kellarin korjaus\n## Suunnitelma\n- Seinän tarkastus\n## Tehtävät\n- [ ] Pyydä urakoitsijan aika\n- [x] Ota kuvat']
+    ];
+    return rows.map((a) => ({ id: a[0], ws: a[1], type: a[2], folder: a[3], proj: a[4], title: a[5], date: this.off(a[6]), att: a[7], body: a[8] }));
+  }
+  sites(wsId) {
+    return this.state.tasks.filter((t) => t.ws === wsId && t.site).map((t) => t.site).filter((x, i, a) => a.indexOf(x) === i).sort();
+  }
+  slug(name) {
+    const s = this.state;
+    let id = name.toLowerCase().replace(/[^a-z0-9äö]+/g, '').slice(0, 10) || 'p' + s.nextId;
+    if (s.projects.some((p) => p.id === id)) id = id + s.nextId;
+    return id;
+  }
+  patchDoc(id, patch) { this.setState({ docs: this.state.docs.map((d) => d.id === id ? Object.assign({ }, d, patch) : d) }); }
+  newDoc(type, folder, proj, title) {
+    const s = this.state, w = this.workspaces()[s.ws], id = 'd' + s.nextId;
+    const name = title || (type === 'meeting' ? 'Meeting ' + this.fmt(this.off(0)) : 'New note');
+    const d = { id: id, ws: w.id, type: type, folder: folder || '', proj: proj || '', title: name, date: this.off(0), att: '', body: type === 'meeting' ? '# ' + name + '\n## Toimenpiteet\n- [ ] ' : '' };
+    this.setState({ docs: [d].concat(s.docs), nextId: s.nextId + 1, screen: 'doc', doc: id, docMode: 'md', docLinkQ: '', sideForm: '', sfName: '', flash: '' });
+    this.focusId('docTitleA2');
+  }
+  actionTasks(d, projId, startId) {
+    const tasks = [];
+    const body = d.body.split('\n').map((l) => {
+      const m = /^- \[ \] (.+)$/.exec(l.trim());
+      if (!m) return l;
+      tasks.push({ id: startId + tasks.length, ws: d.ws, title: m[1].trim(), proj: projId || '', owner: 'Minä', due: '', prio: 2, status: 'todo', tags: [], subs: [], notes: 'From: ' + d.title, wait: '', sinceD: 0, site: '' });
+      return '- [>] ' + m[1];
+    }).join('\n');
+    return { tasks: tasks, body: body };
+  }
+  makeTasks(d) {
+    const s = this.state, made = this.actionTasks(d, d.proj, s.nextId);
+    if (!made.tasks.length) return;
+    this.setState({ tasks: made.tasks.concat(s.tasks), nextId: s.nextId + made.tasks.length, docs: s.docs.map((x) => x.id === d.id ? Object.assign({ }, x, { body: made.body }) : x),
+      flash: made.tasks.length + ' tasks created in ' + this.projName(d.proj) + '. The lines in the note now point to them.' });
+  }
+  turnInto(d) {
+    const s = this.state, name = d.title.replace(/^(Idea|Palaveri):\s*/i, ''), id = this.slug(name);
+    const first = (d.body.split('\n').find((l) => l.trim() && !/^[#-]/.test(l.trim())) || '').trim();
+    const p = { id: id, ws: d.ws, folder: d.folder, name: name.charAt(0).toUpperCase() + name.slice(1), code: '', status: 'Active', budget: 0, used: 0, review: this.off(14), line: first, pin: false };
+    const made = this.actionTasks(d, id, s.nextId + 1);
+    this.setState({ projects: s.projects.concat([p]), tasks: made.tasks.concat(s.tasks), nextId: s.nextId + 1 + made.tasks.length,
+      docs: s.docs.map((x) => x.id === d.id ? Object.assign({ }, x, { proj: id, body: made.body }) : x),
+      screen: 'project', proj: id, ptab: 'notes',
+      flash: 'Project "' + p.name + '" created. The ' + d.type + ' stays linked here' + (made.tasks.length ? ' and its ' + made.tasks.length + ' open action items became tasks.' : '.') });
+  }
+  docLines(body) {
+    const out = [];
+    body.split('\n').forEach((raw) => {
+      const l = raw.trim(); let m;
+      if (!l) return;
+      if (l.indexOf('## ') === 0) out.push({ cls: 'mdh2', g: '', text: l.slice(3), tcls: '' });
+      else if (l.indexOf('# ') === 0) out.push({ cls: 'mdh', g: '', text: l.slice(2), tcls: '' });
+      else if ((m = /^- \[( |x|>)\] ?(.*)$/.exec(l))) out.push({ cls: 'mdl', g: m[1] === ' ' ? '☐' : m[1] === 'x' ? '☑' : '→', text: m[2] + (m[1] === '>' ? '  (task created)' : ''), tcls: m[1] === 'x' ? 'done' : '' });
+      else if (l.indexOf('- ') === 0) out.push({ cls: 'mdl', g: '•', text: l.slice(2), tcls: '' });
+      else out.push({ cls: '', g: '', text: l, tcls: '' });
+    });
+    return out;
+  }
+  seedEntries() {
+    return [
+      { id: 1, date: '2026-11-03', cust: 'Asiakas A', proj: 'Asiakas A: raporttipohja', desc: 'Pohjan rakenne ja otsikot', min: 90, rate: 5000 },
+      { id: 2, date: '2026-11-05', cust: 'Asiakas A', proj: 'Asiakas A: raporttipohja', desc: 'Palautteen läpikäynti', min: 45, rate: 5000 },
+      { id: 3, date: '2026-11-09', cust: 'Asiakas B', proj: 'Asiakas B: huoltokirja', desc: 'Huoltokirjan rakenteen luonnos', min: 120, rate: 5000 },
+      { id: 4, date: '2026-11-04', cust: 'Asiakas B', proj: 'Asiakas B: huoltokirja', desc: 'Kenttien nimeäminen', min: 60, rate: 5000 },
+      { id: 5, date: '2026-11-10', cust: 'Asiakas A', proj: 'Asiakas A: raporttipohja', desc: 'Taulukon viimeistely', min: 30, rate: 5000 }
+    ];
+  }
+
+  today() { return new Date(2026, 10, 12); }
+  iso(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  off(n) { const d = this.today(); d.setDate(d.getDate() + n); return this.iso(d); }
+  fromIso(s) { const a = s.split('-'); return new Date(+a[0], a[1] - 1, +a[2]); }
+  days(s) { return Math.round((this.fromIso(s) - this.today()) / 86400000); }
+  fmt(s) { if (!s) return ''; const d = this.fromIso(s); return ['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; }
+  num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  hours(min) { return (min / 60).toFixed(1).replace('.', ',') + ' h'; }
+  eur(cents) { const a = (cents / 100).toFixed(2).split('.'); return this.num(a[0]) + ',' + a[1] + ' €'; }
+  cents(e) { return Math.round(e.min * e.rate / 60); }
+  secs(t0) { return ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' s'; }
+  nextDow(dow) { const d = this.today(); let add = (dow - d.getDay() + 7) % 7; if (!add) add = 7; d.setDate(d.getDate() + add); return this.iso(d); }
+
+  path(fid) {
+    const F = this.state.folders, out = []; let f = F.find((x) => x.id === fid), guard = 0;
+    while (f && guard++ < 10) { out.unshift(f.name); f = F.find((x) => x.id === f.parent); }
+    return out.join(' / ');
+  }
+  projName(id) { const p = this.state.projects.find((x) => x.id === id); return p ? p.name : 'Inbox'; }
+  findProj(q, wsId) {
+    const P = this.state.projects.filter((p) => p.ws === wsId); q = q.toLowerCase();
+    return P.find((x) => x.id === q) || P.find((x) => x.id.indexOf(q) === 0) || P.find((x) => x.name.toLowerCase().indexOf(q) >= 0) || null;
+  }
+  matchProjs(q, wsId) {
+    q = q.toLowerCase();
+    const P = this.state.projects.filter((p) => p.ws === wsId);
+    const a = P.filter((x) => x.id.indexOf(q) === 0), b = P.filter((x) => a.indexOf(x) < 0 && x.name.toLowerCase().indexOf(q) >= 0);
+    return a.concat(b).slice(0, 6);
+  }
+  tagCounts(wsId) {
+    const m = { };
+    this.state.tasks.filter((t) => t.ws === wsId).forEach((t) => (t.tags || []).forEach((g) => { m[g] = (m[g] || 0) + (t.status !== 'done' ? 1 : 0); }));
+    return Object.keys(m).sort().map((k) => ({ name: k, n: m[k] }));
+  }
+
+  parse(text, wsId, defProj) {
+    const out = { words: [], warn: '', proj: defProj || '', prio: 0, due: '', owner: '', wait: '', site: '', tags: [] };
+    const wd = { su: 0, ma: 1, ti: 2, ke: 3, to: 4, pe: 5, la: 6 };
+    const toks = text.trim().split(/\s+/).filter(Boolean);
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i], low = t.toLowerCase(), rest = t.slice(1);
+      let m;
+      if (t[0] === '#' && rest) { const p = this.findProj(rest, wsId); if (p) out.proj = p.id; else out.warn = 'No project matches "' + rest + '"'; }
+      else if ((m = /^!([123])$/.exec(t))) { out.prio = +m[1]; }
+      else if (t[0] === '+' && rest) { out.site = rest; }
+      else if (t[0] === '@' && rest) { out.owner = rest; }
+      else if (t[0] === '>' && rest) { out.wait = rest; }
+      else if (t[0] === '%' && rest) { if (out.tags.indexOf(rest.toLowerCase()) < 0) out.tags.push(rest.toLowerCase()); }
+      else if (low === 'tänään') { out.due = this.off(0); }
+      else if (low === 'huomenna') { out.due = this.off(1); }
+      else if (wd[low] !== undefined && toks.length > 1) { out.due = this.nextDow(wd[low]); }
+      else if (low === 'vko' && /^\d{1,2}$/.test(toks[i + 1] || '')) {
+        const w = +toks[i + 1];
+        const mon = (y) => { const j = new Date(y, 0, 4); j.setDate(j.getDate() - ((j.getDay() + 6) % 7) + (w - 1) * 7); return j; };
+        let d = mon(2026); if (d < this.today()) d = mon(2027);
+        out.due = this.iso(d); i++;
+      } else if ((m = /^(\d{1,2})\.(\d{1,2})\.?$/.exec(t))) {
+        let d = new Date(2026, m[2] - 1, +m[1]); if (d < this.today()) d = new Date(2027, m[2] - 1, +m[1]);
+        out.due = this.iso(d);
+      } else { out.words.push(t); }
+    }
+    out.title = out.words.join(' ');
+    return out;
+  }
+  suggest(text, wsId) {
+    const m = /(^|\s)([#%])(\S*)$/.exec(text);
+    if (!m) return null;
+    const q = m[3].toLowerCase(), base = text.slice(0, text.length - m[3].length - 1);
+    let items;
+    if (m[2] === '#') items = this.matchProjs(q, wsId).map((p) => ({ label: p.name, sub: this.path(p.folder), ins: '#' + p.id }));
+    else items = this.tagCounts(wsId).filter((g) => g.name.indexOf(q) === 0).slice(0, 8).map((g) => ({ label: '%' + g.name, sub: '', ins: '%' + g.name }));
+    return { kind: m[2], items: items.map((x) => Object.assign(x, { text: base + x.ins + ' ' })) };
+  }
+
+  health(p, open) {
+    const ts = open.filter((t) => t.proj === p.id);
+    const od = ts.filter((t) => t.due && this.days(t.due) < 0).length;
+    const tod = ts.filter((t) => t.due && this.days(t.due) === 0).length;
+    const wait = ts.filter((t) => t.status === 'waiting');
+    const maxWait = wait.reduce((a, t) => Math.max(a, t.sinceD || 0), 0);
+    const next = ts.filter((t) => t.due).map((t) => t.due).sort()[0] || '';
+    const blocked = this.state.issues.find((q) => q.proj === p.id && q.status.indexOf('Blocking') === 0);
+    const pct = p.budget ? Math.round(p.used / p.budget * 100) : 0;
+    const why = []; let lvl = 0;
+    if (od) { lvl = 2; why.push(od + ' overdue'); }
+    if (blocked) { lvl = 2; why.push('Blocked by ' + blocked.id); }
+    if (tod) { lvl = Math.max(lvl, 1); why.push(tod + ' due today'); }
+    if (pct >= 95) { lvl = Math.max(lvl, 1); why.push('Budget ' + pct + ' %'); }
+    if (maxWait > 14) { lvl = Math.max(lvl, 1); why.push('Waiting ' + maxWait + ' d'); }
+    if (this.days(p.review) < 0) { lvl = Math.max(lvl, 1); why.push('Review overdue'); }
+    if (p.status === 'Active' && !ts.length) { lvl = Math.max(lvl, 1); why.push('No next step'); }
+    const score = lvl * 1000 + od * 50 + (blocked ? 100 : 0) + why.length * 10 - (next ? Math.min(60, this.days(next)) : 60);
+    return { lvl: lvl, why: why, od: od, wait: wait.length, next: next, pct: pct, score: score, n: ts.length };
+  }
+
+  toggle(id) {
+    this.setState({ tasks: this.state.tasks.map((t) => t.id !== id ? t : Object.assign({ }, t, t.status === 'done' ? { status: t.prev || 'todo' } : { status: 'done', prev: t.status })) });
+  }
+  patchTask(id, patch) { this.setState({ tasks: this.state.tasks.map((t) => t.id === id ? Object.assign({ }, t, patch) : t) }); }
+  addTask(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const s = this.state, w = this.workspaces()[s.ws];
+    const cd = s.docs.find((d) => d.id === s.doc);
+    const p = this.parse(s.capture, w.id, s.screen === 'project' ? s.proj : s.screen === 'doc' && cd ? cd.proj : '');
+    if (!p.title) return;
+    const site = p.site ? (this.sites(w.id).find((x) => x.toLowerCase().indexOf(p.site.toLowerCase()) === 0) || p.site) : '';
+    const task = { site: site, id: s.nextId, ws: w.id, title: p.title, proj: p.proj, owner: p.owner || 'Minä', due: p.due, prio: p.prio || 2, status: p.wait ? 'waiting' : 'todo', wait: p.wait, sinceD: 0, tags: p.tags, subs: [], notes: '' };
+    this.setState({ tasks: [task].concat(s.tasks), nextId: s.nextId + 1, capture: '', capT0: 0, flash: 'Saved "' + p.title + '" to ' + this.projName(p.proj) + (s.capT0 ? ' in ' + this.secs(s.capT0) + '.' : '.') });
+  }
+  pickWs(i) {
+    const w = this.workspaces()[i], s = this.state;
+    const first = s.projects.find((p) => p.ws === w.id);
+    this.setState({ ws: i, wsMenu: false, sel: { }, flash: '', proj: first.id, ptab: 'tasks', tagF: '', siteF: '', typeF: 'all', pq: '', q: '', ed: null, sideForm: '', moving: false, screen: s.screen === 'doc' || (s.screen === 'time' && !w.time) ? 'overview' : s.screen });
+  }
+
+  edTask() { const e = this.state.ed; if (!e) return null; return e.mode === 'new' ? e.draft : (this.state.tasks.find((t) => t.id === e.id) || null); }
+  edSet(patch) {
+    const s = this.state, e = s.ed; if (!e) return;
+    if (e.mode === 'new') this.setState({ ed: Object.assign({ }, e, { dirty: true, draft: Object.assign({ }, e.draft, patch) }) });
+    else this.setState({ ed: Object.assign({ }, e, { dirty: true }), tasks: s.tasks.map((t) => t.id === e.id ? Object.assign({ }, t, patch) : t) });
+  }
+  openEdit(id) { this.setState({ ed: { mode: 'edit', id: id, t0: Date.now(), dirty: false }, edProjQ: '', edTagQ: '', edSubQ: '', flash: '' }); }
+  blank() {
+    const s = this.state, w = this.workspaces()[s.ws];
+    return { ws: w.id, title: '', proj: s.screen === 'project' ? s.proj : '', owner: 'Minä', due: '', prio: 2, status: 'todo', tags: s.tagF ? [s.tagF] : [], subs: [], notes: '', wait: '', sinceD: 0, site: s.siteF || '' };
+  }
+  openNew() {
+    this.setState({ ed: { mode: 'new', draft: this.blank(), t0: Date.now(), dirty: false }, edProjQ: '', edTagQ: '', edSubQ: '', flash: '' });
+    this.focusId('edTitleA2');
+  }
+  closeEd() {
+    const e = this.state.ed; if (!e) return;
+    this.setState({ ed: null, flash: e.mode === 'edit' && e.dirty ? 'Changes saved. The edit took ' + this.secs(e.t0) + '.' : '' });
+  }
+  createTask(again) {
+    const s = this.state, e = s.ed; if (!e || e.mode !== 'new') return;
+    const d = e.draft;
+    if (!d.title.trim()) { this.setState({ flash: 'Give the task a title first.' }); this.focusId('edTitleA2'); return; }
+    const task = Object.assign({ }, d, { id: s.nextId, title: d.title.trim() });
+    const msg = 'Created "' + task.title + '" in ' + this.projName(task.proj) + ' in ' + this.secs(e.t0) + '.';
+    const draft = Object.assign(this.blank(), { proj: d.proj });
+    this.setState({ tasks: [task].concat(s.tasks), nextId: s.nextId + 1, flash: msg, edProjQ: '', edTagQ: '', edSubQ: '', ed: again ? { mode: 'new', draft: draft, t0: Date.now(), dirty: false } : null });
+    if (again) this.focusId('edTitleA2');
+  }
+  delTask() {
+    const s = this.state, t = this.edTask(); if (!t || s.ed.mode !== 'edit') return;
+    const msg = 'Moved "' + t.title + '" to trash.';
+    this.setState({ tasks: s.tasks.filter((x) => x.id !== t.id), ed: null, flash: msg, undo: { msg: msg, tasks: s.tasks } });
+  }
+  addTag(name) {
+    const n = String(name || '').trim().replace(/^%/, '').toLowerCase(), t = this.edTask();
+    if (!n || !t) return;
+    if ((t.tags || []).indexOf(n) < 0) this.edSet({ tags: (t.tags || []).concat([n]) });
+    this.setState({ edTagQ: '' });
+  }
+  addSub() {
+    const n = this.state.edSubQ.trim(), t = this.edTask(); if (!n || !t) return;
+    this.edSet({ subs: (t.subs || []).concat([{ t: n, done: false }]) });
+    this.setState({ edSubQ: '' });
+  }
+
+  submitSide(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const s = this.state, w = this.workspaces()[s.ws], name = s.sfName.trim();
+    if (!name) return;
+    if (s.sideForm === 'note' || s.sideForm === 'meeting') { this.newDoc(s.sideForm, s.sfParent, '', name); return; }
+    if (s.sideForm === 'folder') {
+      this.setState({ folders: s.folders.concat([{ id: 'f' + s.nextId, ws: w.id, name: name, parent: s.sfParent }]), nextId: s.nextId + 1, sideForm: '', sfName: '', flash: 'Folder "' + name + '" created.' });
+    } else {
+      let id = name.toLowerCase().replace(/[^a-z0-9äö]+/g, '').slice(0, 10) || 'p' + s.nextId;
+      if (s.projects.some((p) => p.id === id)) id = id + s.nextId;
+      const p = { id: id, ws: w.id, folder: s.sfParent, name: name, code: '', status: 'Active', budget: 0, used: 0, review: this.off(14), line: '', pin: false };
+      this.setState({ projects: s.projects.concat([p]), nextId: s.nextId + 1, sideForm: '', sfName: '', screen: 'project', proj: id, ptab: 'tasks', flash: 'Project "' + name + '" created. Capture token: #' + id });
+    }
+  }
+  folderOpts(wsId) {
+    const F = this.state.folders.filter((f) => f.ws === wsId), out = [{ id: '', label: 'Top level', depth: 0 }];
+    const walk = (parent, depth) => F.filter((f) => f.parent === parent).forEach((f) => { out.push({ id: f.id, label: f.name, depth: depth }); walk(f.id, depth + 1); });
+    walk('', 1);
+    return out;
+  }
+
+  markBilled() {
+    const s = this.state, picked = s.entries.filter((e) => !e.batch && s.sel[e.id]);
+    if (!picked.length) { this.setState({ flash: 'Select the rows that are on the invoice first.' }); return; }
+    const custs = picked.map((e) => e.cust).filter((c, i, a) => a.indexOf(c) === i);
+    if (custs.length > 1) { this.setState({ flash: 'One invoice covers one customer. Select rows from a single customer.' }); return; }
+    const min = picked.reduce((a, e) => a + e.min, 0), cents = picked.reduce((a, e) => a + this.cents(e), 0);
+    const m = /^(.*?)(\d+)$/.exec(s.invNo);
+    const next = m ? m[1] + String(+m[2] + 1).padStart(m[2].length, '0') : s.invNo;
+    this.setState({
+      entries: s.entries.map((e) => s.sel[e.id] && !e.batch ? Object.assign({ }, e, { batch: s.invNo }) : e),
+      batches: [{ no: s.invNo, date: '12.11.2026', cust: custs[0], min: min, cents: cents }].concat(s.batches),
+      sel: { }, invNo: next, flash: 'Invoice ' + s.invNo + ': ' + picked.length + ' rows marked billed and locked.'
+    });
+  }
+  toggleTimer() {
+    const s = this.state;
+    if (!s.timerOn) { this.setState({ timerOn: true, timerSec: 0, flash: '' }); return; }
+    const min = Math.max(15, Math.ceil(s.timerSec / 60 / 15) * 15);
+    const e = { id: s.nextId, date: '2026-11-12', cust: 'Asiakas A', proj: 'Asiakas A: raporttipohja', desc: 'Ajastin: raporttipohja', min: min, rate: 5000 };
+    this.setState({ timerOn: false, timerSec: 0, nextId: s.nextId + 1, entries: s.entries.concat([e]), ttab: 'unbilled', flash: 'Timer stopped. A ' + this.hours(min) + ' entry was added (rounded up to 15 min).' });
+  }
+
+  renderVals() {
+    const s = this.state, W = this.workspaces(), w = W[s.ws];
+    const P = s.projects.filter((p) => p.ws === w.id), F = s.folders.filter((f) => f.ws === w.id);
+    const dark = s.dark == null ? !!this.props.dark : s.dark;
+    const mine = s.tasks.filter((t) => t.ws === w.id);
+    const open = mine.filter((t) => t.status !== 'done');
+    const H = { }; P.forEach((p) => { H[p.id] = this.health(p, open); });
+    const cur0 = P.find((p) => p.id === s.proj) || P[0];
+    const edId = s.ed && s.ed.mode === 'edit' ? s.ed.id : 0;
+    const labels = { todo: 'To do', doing: 'Doing', waiting: 'Waiting', done: 'Done' };
+
+    const row = (t) => {
+      const d = t.due ? this.days(t.due) : null, done = t.status === 'done', subs = t.subs || [];
+      return {
+        isTask: true, isHead: false, site: t.site || '', hasSite: !!t.site,
+        title: t.title, titleCls: done ? 'done' : '', rowCls: t.id === edId ? 'row sel' : 'row', projName: this.projName(t.proj),
+        owner: t.status === 'waiting' && t.wait ? '→ ' + t.wait : t.owner,
+        waitDays: (t.sinceD || 0) + ' d', waitCls: (t.sinceD || 0) > 14 ? 'warn' : 'mu',
+        dueLabel: this.fmt(t.due), dueCls: done || d === null ? '' : d < 0 ? 'bad' : d === 0 ? 'warn' : '',
+        prio: 'P' + t.prio, prioCls: t.prio === 1 ? 'pb p1' : 'pb', statusLabel: labels[t.status], done: done,
+        tags: (t.tags || []).map((g) => ({ name: g })), hasSubs: subs.length > 0, subsLabel: subs.filter((u) => u.done).length + '/' + subs.length,
+        toggle: () => this.toggle(t.id), edit: () => this.openEdit(t.id),
+        cyclePrio: () => this.patchTask(t.id, { prio: t.prio % 3 + 1 }),
+        cycleStatus: () => this.patchTask(t.id, { status: t.status === 'todo' ? 'doing' : t.status === 'doing' ? 'waiting' : 'todo' })
+      };
+    };
+
+    const next5 = open.map((t) => {
+      const d = t.due ? this.days(t.due) : null; let r, why, cls = '';
+      if (d !== null && d < 0) { r = 0; why = 'Overdue ' + (-d) + ' d'; cls = 'bad'; }
+      else if (d === 0) { r = 1; why = 'Due today'; cls = 'warn'; }
+      else if (d !== null && d <= 7) { r = 2; why = 'Due in ' + d + ' d'; }
+      else if (t.prio === 1) { r = 3; why = 'Priority 1'; }
+      else if (t.status === 'waiting') { r = 4; why = 'Waiting on ' + t.wait; }
+      else { r = 5; why = 'Open, no near deadline'; }
+      return { t: t, r: r, d: d === null ? 999 : d, why: why, cls: cls };
+    }).sort((a, b) => a.r - b.r || a.t.prio - b.t.prio || a.d - b.d).slice(0, 5)
+      .map((x, i) => Object.assign(row(x.t), { n: i + 1, why: x.why, whyCls: x.cls }));
+
+    const projView = (p) => {
+      const h = H[p.id], sig = h.why.length ? h.why.join(' · ') : h.next ? 'Next due ' + this.fmt(h.next) : 'Nothing scheduled';
+      return {
+        name: p.name, code: p.code, status: p.status, line: p.line, reviewLabel: this.fmt(p.review),
+        hasBudget: p.budget > 0, budgetLabel: this.num(p.used) + ' / ' + this.num(p.budget) + ' €',
+        pct: Math.min(100, h.pct), pctLabel: h.pct + ' %', barCls: h.pct >= 95 ? 'bar over' : 'bar',
+        count: h.n, hCls: 'h' + h.lvl + (p.status === 'Area' ? ' sq' : ''), hasBad: h.od > 0, bad: h.od + ' late', badTxt: h.od ? String(h.od) : '', badCls: h.od ? 'bad' : '',
+        waitTxt: h.wait ? String(h.wait) : '', signal: sig, sigCls: h.lvl === 2 ? 'bad' : h.lvl === 1 ? 'warn' : 'mu', tip: sig,
+        next: this.fmt(h.next), nameCls: h.lvl ? 'fw' : '', path: this.path(p.folder) || 'Top level',
+        cls: s.screen === 'project' && cur0.id === p.id ? 'tr on' : 'tr',
+        isFolder: false, isProj: true, isDoc: false, hasSub: false, pad: 8, ovPad: 14,
+        go: () => this.setState({ screen: 'project', proj: p.id, ptab: 'tasks', flash: '', moving: false })
+      };
+    };
+    const byScore = P.slice().sort((a, b) => H[b.id].score - H[a.id].score);
+    const att = byScore.filter((p) => H[p.id].lvl > 0);
+
+    const pq = s.pq.trim().toLowerCase();
+    const D = s.docs.filter((d) => d.ws === w.id);
+    const docView = (d) => ({
+      isFolder: false, isProj: false, isDoc: true, name: d.title, g: d.type === 'meeting' ? 'M' : 'N', sub: d.type === 'meeting' ? this.fmt(d.date).slice(3) : '',
+      typeLabel: d.type === 'meeting' ? 'Meeting' : 'Note', dateLabel: this.fmt(d.date),
+      snippet: (d.body.split('\n').find((l) => l.trim() && l.trim()[0] !== '#') || '').replace(/^- (\[.\] )?/, ''),
+      tip: (d.type === 'meeting' ? 'Meeting' : 'Note') + (d.proj ? ', linked to ' + this.projName(d.proj) : ', not linked to a project'),
+      cls: s.screen === 'doc' && s.doc === d.id ? 'tr on' : 'tr', pad: 8,
+      go: () => this.setState({ screen: 'doc', doc: d.id, docMode: 'fmt', docLinkQ: '', flash: '' })
+    });
+    const build = (typeF, q) => {
+      const plain = typeF === 'all' || typeF === 'only';
+      const pOk = (p) => (plain || (typeF === 'project' && p.status !== 'Area') || (typeF === 'area' && p.status === 'Area')) && (!q || p.name.toLowerCase().indexOf(q) >= 0 || p.id.indexOf(q) === 0);
+      const dOk = (d) => (typeF === 'all' ? !d.proj : d.type === typeF) && (!q || d.title.toLowerCase().indexOf(q) >= 0);
+      const collect = (fid) => { let ps = P.filter((p) => p.folder === fid && pOk(p)); F.filter((f) => f.parent === fid).forEach((c) => { ps = ps.concat(collect(c.id)); }); return ps; };
+      const docsIn = (fid) => { let n = D.filter((d) => d.folder === fid && dOk(d)).length; F.filter((f) => f.parent === fid).forEach((c) => { n += docsIn(c.id); }); return n; };
+      const rows = [];
+      const walk = (parent, depth) => {
+        F.filter((f) => f.parent === parent).forEach((f) => {
+          const all = collect(f.id), n = all.length + docsIn(f.id);
+          if ((q || !plain) && !n) return;
+          const closed = !q && plain && !!s.closed[f.id];
+          const late = all.reduce((a, p) => a + H[p.id].od, 0), flagged = all.filter((p) => H[p.id].lvl > 0).length;
+          rows.push({
+            isFolder: true, isProj: false, isDoc: false, name: f.name, pad: 8 + depth * 14, ovPad: 14 + depth * 18, caret: closed ? '▸' : '▾', expanded: !closed,
+            count: n, hasBdg: late > 0 || flagged > 0, bdg: late > 0 ? late + ' late' : flagged + ' flagged', bdgCls: late > 0 ? 'bdg-bad' : 'bdg-warn',
+            roll: all.length + ' projects · ' + flagged + ' need attention · ' + late + ' late tasks',
+            toggle: () => this.setState({ closed: Object.assign({ }, this.state.closed, { [f.id]: !this.state.closed[f.id] }) })
+          });
+          if (!closed) walk(f.id, depth + 1);
+        });
+        P.filter((p) => p.folder === parent && pOk(p)).sort((a, b) => H[b.id].lvl - H[a.id].lvl || a.name.localeCompare(b.name, 'fi'))
+          .forEach((p) => rows.push(Object.assign(projView(p), { pad: 8 + depth * 14 + 3, ovPad: 14 + depth * 18 })));
+        D.filter((d) => d.folder === parent && dOk(d)).sort((a, b) => b.date.localeCompare(a.date))
+          .forEach((d) => rows.push(Object.assign(docView(d), { pad: 8 + depth * 14 + 3 })));
+      };
+      walk('', 0);
+      return rows;
+    };
+    const tree = build(s.typeF, pq);
+    const flat = (list) => list.map((p) => Object.assign(projView(p), { hasSub: true }));
+    const ovRows = s.ovTab === 'folder' ? build('only', '') : s.ovTab === 'att' ? flat(att) : flat(byScore);
+    const nArea = P.filter((p) => p.status === 'Area').length, nMeet = D.filter((d) => d.type === 'meeting').length;
+    const typeDefs = [['all', 'All', P.length + D.length], ['project', '● Projects', P.length - nArea], ['area', '■ Areas', nArea], ['note', 'N Notes', D.length - nMeet], ['meeting', 'M Meetings', nMeet]];
+    const siteNames = this.sites(w.id);
+
+    const tagCounts = this.tagCounts(w.id);
+    const fdefs = [['open', 'Open'], ['overdue', 'Overdue'], ['today', 'Due today'], ['waiting', 'Waiting'], ['inbox', 'Inbox'], ['done', 'Done'], ['all', 'All']];
+    const fmatch = (t, f) => {
+      const d = t.due ? this.days(t.due) : null, o = t.status !== 'done';
+      return f === 'all' ? true : f === 'open' ? o : f === 'overdue' ? o && d !== null && d < 0 : f === 'today' ? o && d === 0 : f === 'waiting' ? t.status === 'waiting' : f === 'inbox' ? o && !t.proj : !o;
+    };
+    const tq = s.q.trim().toLowerCase();
+    const shown = mine.filter((t) => fmatch(t, s.filter) && (!s.tagF || (t.tags || []).indexOf(s.tagF) >= 0) && (!s.siteF || t.site === s.siteF) && (!tq || t.title.toLowerCase().indexOf(tq) >= 0))
+      .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.prio - b.prio);
+    const cnt = (f) => mine.filter((t) => fmatch(t, f)).length;
+
+    const curIssues = s.issues.filter((q) => q.proj === cur0.id).map((q) => ({
+      id: q.id, text: q.text, status: q.status,
+      cls: q.status.indexOf('Blocking') === 0 ? 'bad' : q.status.indexOf('Resolved') === 0 ? 'mu' : '',
+      canSend: q.status.indexOf('ot sent') > 0,
+      send: () => this.setState({ issues: this.state.issues.map((x) => x.id === q.id ? Object.assign({ }, x, { status: 'Sent 12.11.2026, waiting' }) : x) })
+    }));
+    const ptab = s.ptab === 'issues' && !curIssues.length ? 'tasks' : s.ptab;
+    const curDocs = D.filter((d) => d.proj === cur0.id).sort((a, b) => b.date.localeCompare(a.date)).map(docView);
+    const ptabList = [['tasks', 'Tasks'], ['notes', 'Notes and meetings (' + curDocs.length + ')'], ['log', 'Log']].concat(curIssues.length ? [['issues', 'Issues (' + curIssues.length + ')']] : []);
+    const curLog = this.logs()[cur0.id] || [];
+    const ct = mine.filter((t) => t.proj === cur0.id).sort((a, b) => (a.status === 'done') - (b.status === 'done') || (a.due || '9999').localeCompare(b.due || '9999'));
+    const cs = ct.map((t) => t.site || '').filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => !a - !b || a.localeCompare(b));
+    const canGrp = cs.length > 1;
+    let curTasks = ct.map(row);
+    if (canGrp && s.grp) {
+      curTasks = [];
+      cs.forEach((st) => {
+        const g = ct.filter((t) => (t.site || '') === st);
+        curTasks.push({ isHead: true, isTask: false, label: st || 'No location', sub: g.filter((t) => t.status !== 'done').length + ' open' });
+        g.forEach((t) => curTasks.push(row(t)));
+      });
+    }
+    const cd = D.find((d) => d.id === s.doc) || null;
+    const cdd = cd || { id: '', type: 'note', folder: '', proj: '', title: '', date: this.off(0), att: '', body: '' };
+    const dMatches = s.docLinkQ.trim() ? this.matchProjs(s.docLinkQ.trim(), w.id) : [];
+    const linkTo = (id) => { this.patchDoc(cdd.id, { proj: id, folder: (s.projects.find((x) => x.id === id) || cdd).folder }); this.setState({ docLinkQ: '', flash: 'Linked to ' + this.projName(id) + '. It now shows under that project.' }); };
+    const dLines = this.docLines(cdd.body), nAct = cdd.body.split('\n').filter((l) => /^- \[ \] \S/.test(l.trim())).length;
+    const doc = {
+      path: (this.path(cdd.folder) || 'Top level') + ' / ' + (cdd.type === 'meeting' ? 'Meeting' : 'Note'),
+      types: [['note', 'Note'], ['meeting', 'Meeting']].map((o) => ({ label: o[1], cls: cdd.type === o[0] ? 'sg on' : 'sg', pick: () => this.patchDoc(cdd.id, { type: o[0] }) })),
+      title: cdd.title, onTitle: (e) => this.patchDoc(cdd.id, { title: e.target.value }),
+      hasProj: !!cdd.proj, noProj: !cdd.proj, projName: this.projName(cdd.proj),
+      openProj: () => this.setState({ screen: 'project', proj: cdd.proj, ptab: 'notes', flash: '' }),
+      unlink: () => this.patchDoc(cdd.id, { proj: '' }), turn: () => this.turnInto(cdd),
+      linkQ: s.docLinkQ, onLinkQ: (e) => this.setState({ docLinkQ: e.target.value }),
+      linkKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); if (dMatches.length) linkTo(dMatches[0].id); } },
+      matches: dMatches.map((m) => ({ label: m.name, sub: this.path(m.folder), pick: () => linkTo(m.id) })), hasMatches: dMatches.length > 0,
+      dateLabel: this.fmt(cdd.date), isMeeting: cdd.type === 'meeting', att: cdd.att || '', onAtt: (e) => this.patchDoc(cdd.id, { att: e.target.value }),
+      modes: [['fmt', 'Formatted'], ['md', 'Markdown']].map((o) => ({ label: o[1], cls: s.docMode === o[0] ? 'tab on' : 'tab', pick: () => this.setState({ docMode: o[0] }) })),
+      isFmt: s.docMode === 'fmt', isMd: s.docMode === 'md', lines: dLines, empty: dLines.length === 0,
+      body: cdd.body, onBody: (e) => this.patchDoc(cdd.id, { body: e.target.value }),
+      hasActions: nAct > 0, actionsLabel: nAct + ' open action items', makeTasks: () => this.makeTasks(cdd)
+    };
+
+    const unbilled = s.entries.filter((e) => !e.batch);
+    const custs = unbilled.map((e) => e.cust).filter((c, i, a) => a.indexOf(c) === i);
+    const groups = custs.map((c) => {
+      const rows = unbilled.filter((e) => e.cust === c), all = rows.every((e) => s.sel[e.id]);
+      return {
+        cust: c, all: all, hours: this.hours(rows.reduce((a, e) => a + e.min, 0)), amount: this.eur(rows.reduce((a, e) => a + this.cents(e), 0)),
+        toggleAll: () => { const sel = Object.assign({ }, this.state.sel); rows.forEach((e) => { sel[e.id] = !all; }); this.setState({ sel: sel }); },
+        rows: rows.map((e) => ({
+          date: this.fmt(e.date), proj: e.proj, desc: e.desc, hours: this.hours(e.min), amount: this.eur(this.cents(e)), checked: !!s.sel[e.id],
+          toggle: () => { const sel = Object.assign({ }, this.state.sel); sel[e.id] = !sel[e.id]; this.setState({ sel: sel }); }
+        }))
+      };
+    });
+    const picked = unbilled.filter((e) => s.sel[e.id]);
+    const sec = s.timerSec, pad = (n) => String(n).padStart(2, '0');
+
+    const p = this.parse(s.capture, w.id, s.screen === 'project' ? cur0.id : s.screen === 'doc' && cd ? cd.proj : '');
+    const chips = [];
+    if (s.capture.trim()) {
+      chips.push({ label: p.title ? 'Title: ' + p.title : 'Title missing', cls: p.title ? '' : 'chip-warn' });
+      chips.push({ label: 'Project: ' + this.projName(p.proj), cls: 'chip-ac' });
+      if (p.warn) chips.push({ label: p.warn + ', goes to Inbox', cls: 'chip-warn' });
+      if (p.due) chips.push({ label: 'Due ' + this.fmt(p.due), cls: '' });
+      if (p.prio) chips.push({ label: 'Priority ' + p.prio, cls: '' });
+      if (p.owner) chips.push({ label: 'Owner: ' + p.owner, cls: '' });
+      if (p.wait) chips.push({ label: 'Waiting on ' + p.wait, cls: '' });
+      if (p.site) chips.push({ label: 'Location: ' + (siteNames.find((x) => x.toLowerCase().indexOf(p.site.toLowerCase()) === 0) || p.site + ' (new)'), cls: '' });
+      p.tags.forEach((g) => chips.push({ label: 'Tag: ' + g, cls: '' }));
+    }
+    const sg = this.suggest(s.capture, w.id);
+    const sugItems = sg ? sg.items : [];
+    const setCap = (text) => { this.setState({ capture: text, flash: '' }); this.focusId('capA2'); };
+
+    const navDefs = [['overview', 'Overview', ''], ['tasks', 'Tasks', String(open.length)]].concat(w.time ? [['time', 'Time journal', String(unbilled.length)]] : []);
+    const tabs = (defs, cur, key) => defs.map((d) => ({ label: d[1], cls: cur === d[0] ? 'tab on' : 'tab', pick: () => this.setState({ [key]: d[0], flash: '' }) }));
+    const goTasks = (f) => () => this.setState({ screen: 'tasks', filter: f, tagF: '', q: '', flash: '' });
+    const waitingList = open.filter((t) => t.status === 'waiting').sort((a, b) => (b.sinceD || 0) - (a.sinceD || 0));
+
+    const fopts = this.folderOpts(w.id);
+    const optView = (cur, pick) => fopts.map((f) => ({ label: f.label, pad: 8 + f.depth * 14, cls: f.id === cur ? 'tr on' : 'tr', pick: () => pick(f) }));
+
+    const et = this.edTask() || this.blank(), isNew = !!s.ed && s.ed.mode === 'new';
+    const etProj = s.projects.find((x) => x.id === et.proj);
+    const matches = s.edProjQ.trim() ? this.matchProjs(s.edProjQ.trim(), w.id) : [];
+    const pickProj = (id) => { this.edSet({ proj: id }); this.setState({ edProjQ: '' }); };
+    const enter = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } };
+    const dueOpts = [['Today', this.off(0)], ['Tomorrow', this.off(1)], ['Fri', this.nextDow(5)], ['Mon', this.nextDow(1)], ['+1 wk', this.off(7)], ['None', '']];
+    const etTags = et.tags || [], etSubs = et.subs || [];
+    const ed = {
+      open: !!s.ed, isNew: isNew, isEdit: !!s.ed && !isNew, heading: isNew ? 'New task' : 'Edit task',
+      title: et.title, onTitle: (e) => this.edSet({ title: e.target.value }),
+      projName: etProj ? etProj.name : 'Inbox', projPath: etProj ? (this.path(etProj.folder) || 'Top level') : 'No project yet',
+      projQ: s.edProjQ, onProjQ: (e) => this.setState({ edProjQ: e.target.value }),
+      projKey: enter(() => { if (matches.length) pickProj(matches[0].id); }),
+      matches: matches.map((m) => ({ label: m.name, sub: this.path(m.folder), pick: () => pickProj(m.id) })).concat(s.edProjQ.trim() ? [{ label: 'Inbox (no project)', sub: '', pick: () => pickProj('') }] : []),
+      hasMatches: !!s.edProjQ.trim(),
+      status: ['todo', 'doing', 'waiting', 'done'].map((k) => ({ label: labels[k], cls: et.status === k ? 'sg on' : 'sg', pick: () => this.edSet({ status: k }) })),
+      prio: [1, 2, 3].map((k) => ({ label: 'P' + k, cls: et.prio === k ? 'sg on' : 'sg', pick: () => this.edSet({ prio: k }) })),
+      due: et.due, dueLabel: et.due ? this.fmt(et.due) : 'not set', onDue: (e) => this.edSet({ due: e.target.value }),
+      dueQuick: dueOpts.map((o) => ({ label: o[0], cls: et.due === o[1] ? 'sg on' : 'sg', pick: () => this.edSet({ due: o[1] }) })),
+      owner: et.owner, onOwner: (e) => this.edSet({ owner: e.target.value }),
+      wait: et.wait || '', onWait: (e) => this.edSet(e.target.value ? { wait: e.target.value, status: 'waiting' } : { wait: '' }),
+      hasSites: siteNames.length > 0,
+      sites: siteNames.concat(['']).map((x) => ({ label: x || 'None', cls: (et.site || '') === x ? 'sg on' : 'sg', pick: () => this.edSet({ site: x }) })),
+      tags: etTags.map((g) => ({ name: g, remove: () => this.edSet({ tags: etTags.filter((x) => x !== g) }) })),
+      tagQ: s.edTagQ, onTagQ: (e) => this.setState({ edTagQ: e.target.value }), tagKey: enter(() => this.addTag(this.state.edTagQ)),
+      tagSug: tagCounts.filter((g) => etTags.indexOf(g.name) < 0 && (!s.edTagQ.trim() || g.name.indexOf(s.edTagQ.trim().toLowerCase()) === 0)).slice(0, 8).map((g) => ({ name: g.name, add: () => this.addTag(g.name) })),
+      subs: etSubs.map((u, i) => ({
+        t: u.t, done: u.done, cls: u.done ? 'done' : '',
+        toggle: () => this.edSet({ subs: etSubs.map((x, j) => j === i ? { t: x.t, done: !x.done } : x) }),
+        remove: () => this.edSet({ subs: etSubs.filter((x, j) => j !== i) })
+      })),
+      subsLabel: etSubs.length ? etSubs.filter((u) => u.done).length + '/' + etSubs.length : '',
+      subQ: s.edSubQ, onSubQ: (e) => this.setState({ edSubQ: e.target.value }), subKey: enter(() => this.addSub()),
+      notes: et.notes || '', onNotes: (e) => this.edSet({ notes: e.target.value }),
+      submit: (e) => { if (e && e.preventDefault) e.preventDefault(); if (isNew) this.createTask(false); else this.closeEd(); },
+      close: () => this.closeEd(), del: () => this.delTask(), createAgain: () => this.createTask(true)
+    };
+
+    const od = cnt('overdue'), td = cnt('today');
+    return {
+      themeClass: dark ? 'dark' : 'light', wsClass: w.cls, wsName: w.name, wsDot: w.dot,
+      wsMenuOpen: s.wsMenu, toggleWsMenu: () => this.setState({ wsMenu: !s.wsMenu }),
+      wsList: W.map((x, i) => ({ name: x.name, dot: x.dot, key: 'Alt+Shift+' + (i + 1), cls: i === s.ws ? 'nav on' : 'nav', pick: () => this.pickWs(i) })),
+      toggleTheme: () => this.setState({ dark: !dark }), themeLabel: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      nav: navDefs.map((d) => ({ label: d[1], count: d[2], cls: s.screen === d[0] ? 'nav on' : 'nav', go: () => this.setState({ screen: d[0], flash: '' }) })),
+      attCount: att.length, attTop: att.slice(0, 6).map(projView), attMore: att.length > 6, attMoreLabel: 'Show all ' + att.length + ' on the overview', attNone: att.length === 0,
+      showAtt: () => this.setState({ screen: 'overview', ovTab: 'att', flash: '' }),
+      pinned: P.filter((x) => x.pin).map(projView), hasPinned: P.some((x) => x.pin),
+      itemCount: P.length + D.length,
+      typeChips: typeDefs.map((d) => ({ label: d[1], n: d[2], cls: s.typeF === d[0] ? 'tg on' : 'tg', pick: () => this.setState({ typeF: d[0] }) })),
+      newNote: () => { this.setState({ sideForm: 'note', sfName: '', sfParent: cur0.folder || '' }); this.focusId('sfA2'); },
+      newMeeting: () => { this.setState({ sideForm: 'meeting', sfName: '', sfParent: cur0.folder || '' }); this.focusId('sfA2'); },
+      hasSites: siteNames.length > 0,
+      siteList: siteNames.map((x) => ({ name: x, n: open.filter((t) => t.site === x).length, cls: s.siteF === x ? 'tg on' : 'tg', pick: () => this.setState({ siteF: s.siteF === x ? '' : x }) })),
+      isDoc: s.screen === 'doc' && !!cd, doc: doc,
+      tabNotes: ptab === 'notes', curDocs: curDocs, noCurDocs: curDocs.length === 0,
+      addProjNote: () => this.newDoc('note', cur0.folder, cur0.id), addProjMeeting: () => this.newDoc('meeting', cur0.folder, cur0.id),
+      canGrp: canGrp, grpLabel: s.grp ? 'Grouped by location: on' : 'Grouped by location: off', toggleGrp: () => this.setState({ grp: !s.grp }),
+      typeBtn: cur0.status === 'Area' ? 'Change to project' : 'Change to area',
+      toggleType: () => this.setState({ projects: this.state.projects.map((x) => x.id === cur0.id ? Object.assign({ }, x, { status: x.status === 'Area' ? 'Active' : 'Area' }) : x) }),
+      projCount: P.length, pq: s.pq, onPq: (e) => this.setState({ pq: e.target.value }), tree: tree, treeEmpty: tree.length === 0,
+      newProj: () => { this.setState({ sideForm: 'proj', sfName: '', sfParent: cur0.folder || '' }); this.focusId('sfA2'); },
+      newFolder: () => { this.setState({ sideForm: 'folder', sfName: '', sfParent: '' }); this.focusId('sfA2'); },
+      sideFormOpen: !!s.sideForm, sideFormTitle: s.sideForm === 'folder' ? 'New folder' : s.sideForm === 'note' ? 'New note' : s.sideForm === 'meeting' ? 'New meeting' : 'New project',
+      sfName: s.sfName, onSfName: (e) => this.setState({ sfName: e.target.value }), submitSide: (e) => this.submitSide(e), closeSide: () => this.setState({ sideForm: '' }),
+      sfParents: optView(s.sfParent, (f) => this.setState({ sfParent: f.id })),
+      tagList: tagCounts.map((g) => ({ name: g.name, n: g.n, cls: s.tagF === g.name ? 'tg on' : 'tg', pick: () => this.setState({ screen: 'tasks', tagF: s.tagF === g.name ? '' : g.name, filter: s.screen === 'tasks' ? s.filter : 'open', flash: '' }) })),
+      capture: s.capture, onCapture: (e) => this.setState({ capture: e.target.value, flash: '', capT0: s.capture ? s.capT0 : Date.now() }), submitCapture: (e) => this.addTask(e),
+      capKey: (e) => { if (e.key === 'Tab' && sugItems.length) { e.preventDefault(); this.setState({ capture: sugItems[0].text }); } },
+      openNew: () => this.openNew(),
+      sug: sugItems.map((x) => ({ label: x.label, sub: x.sub, pick: () => setCap(x.text) })), hasSug: sugItems.length > 0, sugLabel: sg && sg.kind === '%' ? 'Tags.' : 'Projects.',
+      chips: chips, hasChips: chips.length > 0, flash: s.flash, hasFlash: !!s.flash,
+      hasUndo: !!s.undo && s.undo.msg === s.flash, undo: () => this.setState({ tasks: s.undo.tasks, undo: null, flash: 'Restored.' }),
+      isOverview: s.screen === 'overview', isTasks: s.screen === 'tasks', isProject: s.screen === 'project', isTime: s.screen === 'time' && w.time,
+      ovSummary: P.length + ' projects and areas · ' + att.length + ' need attention',
+      stats: [
+        { n: od, label: 'Overdue tasks', cls: od ? 'bad' : '', go: goTasks('overdue') },
+        { n: td, label: 'Due today', cls: td ? 'warn' : '', go: goTasks('today') },
+        { n: waitingList.length, label: 'Waiting on others', cls: '', go: goTasks('waiting') },
+        { n: cnt('inbox'), label: 'Inbox, no project', cls: '', go: goTasks('inbox') },
+        { n: att.length, label: 'Projects need attention', cls: '', go: () => this.setState({ ovTab: 'att' }) }
+      ],
+      next5: next5, noNext: next5.length === 0,
+      waiting: waitingList.slice(0, 6).map(row), noWaiting: waitingList.length === 0,
+      ovTabs: tabs([['att', 'Needs attention (' + att.length + ')'], ['folder', 'All by folder (' + P.length + ')'], ['score', 'All by urgency']], s.ovTab, 'ovTab'),
+      ovRows: ovRows, ovEmpty: ovRows.length === 0,
+      filters: fdefs.map((d) => ({ label: d[1] + ' ' + cnt(d[0]), cls: s.filter === d[0] ? 'tab on' : 'tab', pick: () => this.setState({ filter: d[0], flash: '' }) })),
+      q: s.q, onQ: (e) => this.setState({ q: e.target.value }), tasks: shown.map(row), noTasks: shown.length === 0,
+      cur: projView(cur0), ptabs: tabs(ptabList, ptab, 'ptab'),
+      moving: s.moving, toggleMove: () => this.setState({ moving: !s.moving }),
+      moveOpts: optView(cur0.folder, (f) => this.setState({ moving: false, flash: 'Moved "' + cur0.name + '" to ' + f.label + '.', projects: this.state.projects.map((x) => x.id === cur0.id ? Object.assign({ }, x, { folder: f.id }) : x) })),
+      pinLabel: cur0.pin ? 'Unpin' : 'Pin to sidebar',
+      togglePin: () => this.setState({ projects: this.state.projects.map((x) => x.id === cur0.id ? Object.assign({ }, x, { pin: !x.pin }) : x) }),
+      tabTasks: ptab === 'tasks', tabLog: ptab === 'log', tabIssues: ptab === 'issues',
+      curTasks: curTasks, noCurTasks: curTasks.length === 0, curLog: curLog, noLog: curLog.length === 0, curIssues: curIssues,
+      ttabs: tabs([['unbilled', 'Unbilled (' + unbilled.length + ')'], ['batches', 'Invoice batches (' + s.batches.length + ')']], s.ttab, 'ttab'),
+      tabUnbilled: s.ttab === 'unbilled', tabBatches: s.ttab === 'batches',
+      groups: groups, noUnbilled: groups.length === 0,
+      selCount: picked.length, selHours: this.hours(picked.reduce((a, e) => a + e.min, 0)), selAmount: this.eur(picked.reduce((a, e) => a + this.cents(e), 0)),
+      invNo: s.invNo, onInv: (e) => this.setState({ invNo: e.target.value }), markBilled: () => this.markBilled(),
+      batches: s.batches.map((b) => ({ no: b.no, date: b.date, cust: b.cust, hours: this.hours(b.min), amount: this.eur(b.cents) })),
+      timerLabel: s.timerOn ? 'Timer ' + Math.floor(sec / 3600) + ':' + pad(Math.floor(sec / 60) % 60) + ':' + pad(sec % 60) : 'Timer stopped',
+      timerBtn: s.timerOn ? 'Stop and save entry' : 'Start timer', toggleTimer: () => this.toggleTimer(),
+      ed: ed
+    };
+  }
+}
+</script>
+</body>
+</html>

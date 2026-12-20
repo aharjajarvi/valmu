@@ -1,0 +1,61 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# User data: never committed
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+# Golden fixtures of the migration suite (spec § 12.2) are committed; they hold seed data only.
+!apps/server/test/migration/fixtures/**/*.db
+data/
+backup/
+backups/
+# T-029: the source folders of the backup feature are code, not backups.
+!apps/server/src/backup/
+!apps/web/src/backup/
+files/
+*.bak
+*.vbak
+*.venc
+*.vbak.partial
+*.venc.partial
+# T-029: the backup key's files, the job log and the work folders of a backup or restore, wherever a data directory is.
+backup-key.*
+backup.log
+.backup-tmp/
+.restore-tmp/
+restore-pending/
+# T-039: a restore from the first-start screen (its step and uploaded backups), wherever a data directory is.
+first-start-restore/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and test output
+logs/
+*.log
+playwright-report/
+test-results/
+
+# Agent working state
+.claude/worktrees/
+.claude/runs/
+.claude/scratch/
+.claude/settings.local.json
+
+# OS and editors
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+
+# The data file of the documentation viewer (docs/viewer.html), written by `tasklint viewer`
+docs/viewer-data.js

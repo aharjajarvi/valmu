@@ -1,0 +1,44 @@
+/* Tailwind 3. The colour variables come from src/theme/tokens.ts through tailwind.config.ts.
+   No colour value is written here or in a component (T-009 C3). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+  }
+
+  body {
+    @apply font-sans;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  kbd {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 0 4px;
+    border: 1px solid var(--color-line);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+    @apply font-mono;
+    font-size: 11.5px;
+    text-align: center;
+  }
+}

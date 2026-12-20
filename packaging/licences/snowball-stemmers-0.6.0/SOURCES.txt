@@ -1,0 +1,9 @@
+snowball-stemmers 0.6.0 (published to npm on 2016-02-01) contains no licence file. Its package.json
+declares the licence "ISC" and the repository https://github.com/mazko/jssnowball; its README says it
+is a port of the Snowball stemmers. The two texts that follow are exact copies, retrieved on 2026-11-14:
+
+- LICENSE of the repository mazko/jssnowball (BSD 3-Clause, added on 2018-08-24, after this version
+  was published), from https://raw.githubusercontent.com/mazko/jssnowball/master/LICENSE, the version
+  of commit 147bec4b48371ae14c94140cb1d467b1c661dc8e.
+- COPYING of the Snowball project, from https://raw.githubusercontent.com/snowballstem/snowball/master/COPYING,
+  the version of commit 5f0f7b2e6aa1a0f591b26fdcb5b16b3904886ae9.

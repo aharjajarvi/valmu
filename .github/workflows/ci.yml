@@ -1,0 +1,181 @@
+# Every suite on the three platforms of spec § 3.2 (T-018 O5, O7): Windows, Linux, and Linux inside
+# Docker; then the packaged-build test of each package. The release workflow reuses this file.
+# Nothing is published or uploaded except the workflow's own artefacts.
+name: ci
+
+on:
+  # A push or pull request that changes only documentation runs nothing: no suite reads docs/ or
+  # these files.
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'README.md'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'README.md'
+  workflow_call:
+  # By hand, for a commit whose push started no run (T-042 L30): `gh workflow run ci --ref main`.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # T-038 O3: the suites of `npm run check` run in three parallel parts per platform, each with
+  # `npm run check -- --suites <list>`; locally `npm run check` still runs every suite in one command.
+  # The parts together run every suite once. The parts and their lists are the same in both matrices.
+  suites:
+    name: ${{ matrix.part }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        part: [static-unit-api, migration, e2e]
+        include:
+          - part: static-unit-api
+            suites: typecheck,lint,licences,unit,api
+          - part: migration
+            suites: migration
+          - part: e2e
+            suites: build-web,e2e
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+          cache: npm
+      - run: npm ci
+      - if: matrix.part == 'e2e'
+        run: npx playwright install --with-deps --only-shell chromium
+      # D-082: on ubuntu-latest the screenshot tests skip (e2e/check-image.ts), and `check` allows that
+      # one skip there only; Linux screenshots are compared in the `docker-suites` job below. So this
+      # job installs no screenshot fonts and keeps no Linux baselines.
+      - run: npm run check -- --suites ${{ matrix.suites }}
+      - name: Keep the failure artefacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}-${{ matrix.part }}
+          path: test-results/
+      # A screenshot baseline that does not exist yet is written by the run, and the test fails
+      # (docs/ENVIRONMENT.md § Test, "Screenshot baselines"). Keep the written files of the Windows
+      # job, so that the owner can download them, look at them and commit them. No Ubuntu set (D-082).
+      - name: Collect new screenshot baselines
+        if: failure() && matrix.part == 'e2e' && runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p new-baselines
+          git ls-files --others --exclude-standard -- 'e2e/*-snapshots/*.png' | while read -r f; do
+            mkdir -p "new-baselines/$(dirname "$f")"
+            cp "$f" "new-baselines/$f"
+            echo "new baseline: $f"
+          done
+      - name: Keep new screenshot baselines
+        if: failure() && matrix.part == 'e2e' && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-baselines-${{ matrix.os }}
+          path: new-baselines/
+          if-no-files-found: ignore
+
+  package:
+    name: package (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+          cache: npm
+      - run: npm ci
+      # The packaged-build test drives the first-start screen in headless Chromium (T-039).
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run package
+      - run: npm run test:package
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: |
+            dist/package/*.zip
+            dist/package/*.tar.gz
+
+  docker-suites:
+    name: ${{ matrix.part }} inside Docker
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [static-unit-api, migration, e2e]
+        include:
+          - part: static-unit-api
+            suites: typecheck,lint,licences,unit,api
+          - part: migration
+            suites: migration
+          - part: e2e
+            suites: build-web,e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f packaging/docker/check.Dockerfile -t valmu-check .
+      # Not `--rm`: the steps below copy the failure artefacts and new screenshot baselines out of
+      # the stopped container. Its baselines are the `-linux-docker` set (playwright.config.ts), made
+      # with the same image on the development PC (`npm run check:docker`, D-082); the image's base is
+      # pinned by digest. Here the screenshot tests must pass: a skip fails `check` in this image.
+      - run: docker run --name valmu-check valmu-check npm run check -- --suites ${{ matrix.suites }}
+      - name: Copy the artefacts out of the container
+        if: failure()
+        run: |
+          docker cp valmu-check:/repo/test-results ./test-results || true
+          docker cp valmu-check:/repo/e2e ./container-e2e
+          mkdir -p new-baselines
+          (cd container-e2e && find . -path '*-snapshots/*.png' -type f) | while read -r f; do
+            f="${f#./}"
+            if [ ! -e "e2e/$f" ]; then
+              mkdir -p "new-baselines/e2e/$(dirname "$f")"
+              cp "container-e2e/$f" "new-baselines/e2e/$f"
+              echo "new baseline: e2e/$f"
+            fi
+          done
+      - name: Keep the failure artefacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-docker-${{ matrix.part }}
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Keep new screenshot baselines
+        if: failure() && matrix.part == 'e2e'
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-baselines-docker
+          path: new-baselines/
+          if-no-files-found: ignore
+
+  docker-image:
+    name: Docker image and its packaged-build test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+          cache: npm
+      - run: npm ci
+      - run: npm run package -- --target linux-x64
+      - name: Build the image
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          docker build --build-arg VERSION="$VERSION" -t "valmu:$VERSION" .
+      - run: npm run test:package -- --docker "valmu:$VERSION"

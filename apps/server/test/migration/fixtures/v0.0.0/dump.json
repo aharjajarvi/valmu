@@ -1,0 +1,193 @@
+{
+  "version": "0.0.0",
+  "schemaVersion": {
+    "instance": 1,
+    "workspace": 1
+  },
+  "seed": 1,
+  "clock": "2026-01-15T09:00:00.000Z",
+  "databases": {
+    "instance.db": {
+      "schemaVersion": 1,
+      "schema": [
+        "index membership_workspace: CREATE INDEX membership_workspace ON membership (workspace_id)",
+        "table membership: CREATE TABLE membership (\n  user_id TEXT NOT NULL REFERENCES user (id),\n  workspace_id TEXT NOT NULL REFERENCES workspace (id),\n  role TEXT NOT NULL CHECK (role IN ('owner', 'editor', 'viewer')),\n  PRIMARY KEY (user_id, workspace_id)\n) STRICT",
+        "table schema_migration: CREATE TABLE schema_migration (\n  version INTEGER PRIMARY KEY NOT NULL,\n  name TEXT NOT NULL,\n  checksum TEXT NOT NULL,\n  applied_at TEXT NOT NULL,\n  verified_at TEXT\n) STRICT",
+        "table user: CREATE TABLE user (\n  id TEXT PRIMARY KEY NOT NULL,\n  name TEXT NOT NULL,\n  created_at TEXT NOT NULL\n) STRICT",
+        "table workspace: CREATE TABLE workspace (\n  id TEXT PRIMARY KEY NOT NULL,\n  dir TEXT NOT NULL UNIQUE,\n  registered_at TEXT NOT NULL\n) STRICT"
+      ],
+      "tables": {
+        "membership": {
+          "columns": [
+            "user_id",
+            "workspace_id",
+            "role"
+          ],
+          "rows": [
+            [
+              "'01KF0E44M0F2CR961DJS96NHR6'",
+              "'01KF0E44M0KV7ZPC9NYXPXTX31'",
+              "'viewer'"
+            ],
+            [
+              "'01KF0E44M0M0GZY8KQDZEF4C74'",
+              "'01KF0E44M0KV7ZPC9NYXPXTX31'",
+              "'owner'"
+            ],
+            [
+              "'01KF0E44M0M0GZY8KQDZEF4C74'",
+              "'01KF0E44M0QERZ7R4AD74QJ481'",
+              "'owner'"
+            ]
+          ]
+        },
+        "schema_migration": {
+          "columns": [
+            "version",
+            "name",
+            "checksum",
+            "applied_at",
+            "verified_at"
+          ],
+          "rows": [
+            [
+              "1",
+              "'initial'",
+              "'b68936322c7ea7c3c8fe7056a601095865ebf5392a81eaae6463b444b8d668ef'",
+              "'2026-01-15T09:00:00.000Z'",
+              "'2026-01-15T09:00:00.000Z'"
+            ]
+          ]
+        },
+        "user": {
+          "columns": [
+            "id",
+            "name",
+            "created_at"
+          ],
+          "rows": [
+            [
+              "'01KF0E44M0F2CR961DJS96NHR6'",
+              "'Testi 🙂 Käyttäjä'",
+              "'2026-01-15T09:00:00.000Z'"
+            ],
+            [
+              "'01KF0E44M0M0GZY8KQDZEF4C74'",
+              "'Åsa Öhman'",
+              "'2026-01-15T09:00:00.000Z'"
+            ]
+          ]
+        },
+        "workspace": {
+          "columns": [
+            "id",
+            "dir",
+            "registered_at"
+          ],
+          "rows": [
+            [
+              "'01KF0E44M0KV7ZPC9NYXPXTX31'",
+              "'01KF0E44M0KV7ZPC9NYXPXTX31'",
+              "'2026-01-15T09:00:00.000Z'"
+            ],
+            [
+              "'01KF0E44M0QERZ7R4AD74QJ481'",
+              "'01KF0E44M0QERZ7R4AD74QJ481'",
+              "'2026-01-15T09:00:00.000Z'"
+            ]
+          ]
+        }
+      }
+    },
+    "01KF0E44M0QERZ7R4AD74QJ481/data.db": {
+      "schemaVersion": 1,
+      "schema": [
+        "table schema_migration: CREATE TABLE schema_migration (\n  version INTEGER PRIMARY KEY NOT NULL,\n  name TEXT NOT NULL,\n  checksum TEXT NOT NULL,\n  applied_at TEXT NOT NULL,\n  verified_at TEXT\n) STRICT",
+        "table workspace_settings: CREATE TABLE workspace_settings (\n  id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),\n  workspace_id TEXT NOT NULL,\n  name TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  created_by TEXT NOT NULL\n) STRICT"
+      ],
+      "tables": {
+        "schema_migration": {
+          "columns": [
+            "version",
+            "name",
+            "checksum",
+            "applied_at",
+            "verified_at"
+          ],
+          "rows": [
+            [
+              "1",
+              "'initial'",
+              "'38e3998a34ef382d7a5461bb5bcdc56560d3402da7c369ed321c89cc58a5abf0'",
+              "'2026-01-15T09:00:00.000Z'",
+              "'2026-01-15T09:00:00.000Z'"
+            ]
+          ]
+        },
+        "workspace_settings": {
+          "columns": [
+            "id",
+            "workspace_id",
+            "name",
+            "created_at",
+            "created_by"
+          ],
+          "rows": [
+            [
+              "1",
+              "'01KF0E44M0QERZ7R4AD74QJ481'",
+              "'Työ'",
+              "'2026-01-15T09:00:00.000Z'",
+              "'01KF0E44M0M0GZY8KQDZEF4C74'"
+            ]
+          ]
+        }
+      }
+    },
+    "01KF0E44M0KV7ZPC9NYXPXTX31/data.db": {
+      "schemaVersion": 1,
+      "schema": [
+        "table schema_migration: CREATE TABLE schema_migration (\n  version INTEGER PRIMARY KEY NOT NULL,\n  name TEXT NOT NULL,\n  checksum TEXT NOT NULL,\n  applied_at TEXT NOT NULL,\n  verified_at TEXT\n) STRICT",
+        "table workspace_settings: CREATE TABLE workspace_settings (\n  id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),\n  workspace_id TEXT NOT NULL,\n  name TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  created_by TEXT NOT NULL\n) STRICT"
+      ],
+      "tables": {
+        "schema_migration": {
+          "columns": [
+            "version",
+            "name",
+            "checksum",
+            "applied_at",
+            "verified_at"
+          ],
+          "rows": [
+            [
+              "1",
+              "'initial'",
+              "'38e3998a34ef382d7a5461bb5bcdc56560d3402da7c369ed321c89cc58a5abf0'",
+              "'2026-01-15T09:00:00.000Z'",
+              "'2026-01-15T09:00:00.000Z'"
+            ]
+          ]
+        },
+        "workspace_settings": {
+          "columns": [
+            "id",
+            "workspace_id",
+            "name",
+            "created_at",
+            "created_by"
+          ],
+          "rows": [
+            [
+              "1",
+              "'01KF0E44M0KV7ZPC9NYXPXTX31'",
+              "'Toiminimi \"Ö''ljy\" 🏠'",
+              "'2026-01-15T09:00:00.000Z'",
+              "'01KF0E44M0M0GZY8KQDZEF4C74'"
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

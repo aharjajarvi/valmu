@@ -1,0 +1,22 @@
+{
+  "name": "valmu-tasklint",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Checks docs/tasks/T-###.md, generates the index table in docs/TASKS.md, prints the next free IDs (T-005), writes the data of the documentation viewer.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "lint": "node src/cli.ts lint",
+    "generate": "node src/cli.ts generate",
+    "generate:check": "node src/cli.ts generate --check",
+    "next-id": "node src/cli.ts next-id",
+    "viewer": "node src/cli.ts viewer",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,79 @@
+# Release artefacts from a tag v<x.y.z> (spec § 12.7, T-018 O5): the Windows zip, the Linux tarball
+# and the Docker image, built only after every suite has passed on Windows, Linux and in Docker
+# (the ci workflow). The artefacts are kept as workflow artefacts; nothing is pushed to a registry
+# or published.
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: tag matches package.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          VERSION=$(node -p "require('./package.json').version")
+          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME does not match package.json $VERSION"; exit 1; }
+
+  suites:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  windows-zip:
+    needs: suites
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+          cache: npm
+      - run: npm ci
+      # The packaged-build test drives the first-start screen in headless Chromium (T-039); without it
+      # both jobs failed in release run 43694210100 (T-018 L68).
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run package -- --target win-x64
+      - run: npm run test:package
+      - shell: bash
+        run: cd dist/package && sha256sum *.zip > SHA256SUMS-windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valmu-windows
+          path: |
+            dist/package/*.zip
+            dist/package/SHA256SUMS-windows
+
+  linux-tarball-and-image:
+    needs: suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+          cache: npm
+      - run: npm ci
+      # The packaged-build test drives the first-start screen in headless Chromium (T-039); without it
+      # both jobs failed in release run 43694210100 (T-018 L68).
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run package -- --target linux-x64
+      - run: npm run test:package
+      - name: Build and test the image
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          docker build --build-arg VERSION="$VERSION" -t "valmu:$VERSION" .
+          npm run test:package -- --docker "valmu:$VERSION"
+          docker save "valmu:$VERSION" | gzip > "dist/package/valmu-$VERSION-docker-image.tar.gz"
+          cd dist/package && sha256sum *.tar.gz > SHA256SUMS-linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valmu-linux
+          path: |
+            dist/package/*.tar.gz
+            dist/package/SHA256SUMS-linux

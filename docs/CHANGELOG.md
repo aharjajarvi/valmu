@@ -1,0 +1,146 @@
+# Changelog
+
+> **Purpose:** what changed, newest first, by task ID.
+> **Audience:** anyone asking "what happened since".
+> **Update when:** something ships ([AGENTS.md](../AGENTS.md) § 6).
+> **Length rule:** exempt — append-only register ([FORMATS.md](FORMATS.md) § 3).
+
+## 2026-12-20
+
+- The repository on GitHub is deleted and created again with one commit (`D-091`, `T-042` L31): the commit hashes and CI runs cited before this entry do not exist in it. The app does not change.
+- `ci` can be started by hand (`workflow_dispatch`), because the push that replaced the history started no run (`T-042` L30). The app does not change.
+- The history of `main` is one commit again (`D-091`, `T-042` L29): the commit hashes cited before this entry are not in it. A comment of `ci.yml` is corrected. The app does not change.
+- The owner is named `aharjajarvi` in the copyright line of `README.md` and in the spec (header, § 15), not by the full name (`D-091`). No code changed.
+- `T-042`: the repository on GitHub has a description and topics. `README.md` points to `docs/ENVIRONMENT.md` and says that the history before 2026-12-19 is in a private archive; `AGENTS.md` § 1 and `STATUS.md` describe CI as it runs now. No code changed.
+
+## 2026-12-19
+
+- `T-042` is `done`: `ci` run 50529522217 of the public repository passed every job on `c59cc2f`. `T-018` O5, the test tag, waits for nothing. No code changed.
+- `T-042` O7, O8: the code is public at `aharjajarvi/valmu` with one commit, and work continues there. Its first `ci` run, 50527461337, passed 11 of 12 jobs. The two tests of `container-ranks.test.ts` ran into the 30 s limit on the Windows runner and now have a limit of 120 s. The app does not change.
+- `T-046` and `T-052` are `done`: in that run the shell screenshot tests passed inside Docker with the baselines made on the development PC, and the Ubuntu job skipped them (`D-082`).
+- `T-018` O5: the test tag waits for a `ci` run that passes every job (`T-042` O13).
+
+## 2026-12-16
+
+- `T-042` O11: the public copy is built again from `public-base` and passes `check`, `check:docker`, the name check and gitleaks. What is left is the owner's push (O7).
+- `T-042`: every example in the spec, the mockup, the seed and the test samples is invented (`D-090`). The app does not change.
+- `T-042` O9: `release` keeps uploading its packages as workflow artefacts in the public repository (`D-089`). No code changed.
+- `T-042` O10: the copy is rebuilt from `public-base` with the name check; it passes `check`, `check:docker`, the name scan, gitleaks and a test push. What is left is the owner's: O9 and the push (O7).
+- `T-042` O6: the pre-push hook `.githooks/pre-push` and `npm run name-check` refuse a commit that adds a name of the private stems file (`npm run hooks:install`; `ENVIRONMENT.md` § Name check).
+- `T-042` O5: the tag `public-base`; the one-commit copy passes `npm run check`, `npm run check:docker`, the name scan and a gitleaks scan.
+- `T-042` O4: new `-linux-docker` shell baselines from the check image; `npm run check:docker` passes.
+
+## 2026-12-15
+
+- `T-042` O3, O4: the sample content is prepared for publication; the licence is Apache-2.0 (`LICENSE`, every `package.json`, spec § 15, `README.md`, `D-083`); new Windows shell baselines. The Linux baselines are not yet retaken.
+
+## 2026-12-13
+
+- `T-042` starts: it does not wait for the hand run of `T-032` O4 (`D-088`). Who can download the workflow artefacts of a public repository is checked (`T-042` L10). No code changed.
+
+## 2026-11-16
+
+- New task `T-055` (`should`): the `storeUpload` unit test waits a fixed 20 ms for the temporary file and failed twice under load. No code changed.
+- `T-018` O10: the acceptance day of `T-032` passes 10 of 10 against the packaged app on the system clock (`npm run test:package-acceptance`, L78).
+- `T-054`: every time one write stores comes from one clock reading (`D-087`), so `waiting_since` and `done_at` are no longer 1 ms before `created_at` or `updated_at` on the system clock; tested with a clock that moves on each reading.
+- New task `T-054` (`must`): one clock reading per write, so `waiting_since` is never before `created_at`; `T-018` O10 waits for it. No code changed.
+- `T-018` O11, O12: AG Grid 36.3.0 (`D-086`); the backup key on a Linux desktop in the keyring through `secret-tool` (`D-085`), and the Docker passphrase file has its own packaged-build check; C4 met. O10: the acceptance day runs against the packaged app (`npm run test:package-acceptance`) and fails 6 of 10 on a `waiting_since` defect, so O10 stays open.
+- `T-048`: only the last breadcrumb part of an item page has `aria-current="page"`; the parent parts are plain links (`breadcrumb.tsx`), checked on pages of three to six parts.
+- New task `T-053` (`later`, after `T-042`) and question `Q-26`: the task editor panel on a wide window; finding F17 of the acceptance day (`T-032`). No code changed.
+- `T-042` is `must` and waits only for the open `must` tasks, not for the `should` tasks (`D-084`).
+- The public copy does not wait for a CI run of the private repository: the rows of `T-018`, `T-046` and `T-052` that need a run are done with the first runs of the public repository (`D-084`). No code changed.
+
+## 2026-11-15
+
+- The public copy is decided: Apache-2.0, the documentation goes along, work continues in the public repository (`D-083`); the plan of `T-042` is revised. No code changed.
+- `npm run check:docker` runs every suite in the Debian check image on the development PC under the check lock; the image is pinned by digest; Linux screenshots are compared only in it, with new `-linux-docker` shell baselines made here, and the Ubuntu set is removed (`T-052` O2–O4, `D-082`). A CI run (O5) is still needed.
+- Linux screenshots are to be taken only in the Docker check image, whose baselines may be made on the development PC; until `T-052` O4 is on `main` they still come from CI (`D-082`). No code changed.
+- New task `T-052` (`should`): run the Docker check on the development PC, and a proposal for the owner to take Linux screenshots only in the check image. No code changed.
+- New tasks from the findings of the GUI overhaul run: `T-048` (`must`, only the last breadcrumb part is the current page), `T-049` (`should`, the single-instance test under load), `T-050` (`should`, two test gaps), `T-051` (`later`, three leftovers of the overhaul). No code changed.
+- Settings is a list of sections in three groups (the active workspace, personal, this installation), each with its own address; one setting row and save rule; one row form with a "more" menu for tags, sites, custom fields and workspaces; status tiles on Backups; theme, language, shortcut rebinding and file folders moved in; links into Settings from feature-off pages, the Files tab, the `?` overlay and the command palette (`T-047`, `D-081`).
+- Each item type has one icon everywhere it is shown; the tabs of a project or area have icons; row actions are icon buttons with a tooltip; the project and area header is compact, with a status pill, a "more" menu and a progress bar of done tasks; a test finds no button without an accessible name on any screen (`T-046` O1–O6, `D-080`). New Windows shell baselines; `T-046` O8 and O9 wait for a push. `T-047` no longer waits for `T-046` (owner, 2026-11-15).
+- Items are created in centred dialogs from one "New" button in the top bar and from a "+" in the tree; the form under the tree is gone; `n` opens the new-task dialog; the side panel is 440 px wide beside a content column of at most 1 200 px (`T-045`, `D-079`). New Windows shell baselines.
+- A breadcrumb with a back button is above every page; the tab of a project or area is in the address; the sidebar keeps the parent of an open item marked; the browser tab shows the page's name (`T-044`, `D-078`). New Windows shell baselines.
+- The shell is rebuilt (`T-043`, `D-074`, `D-077`): a top bar with the workspace switcher, capture line, search, theme, language, shortcut help and Settings; a navigation of seven entries with `lucide-react` icons and two counts; no entry or "go to" key for a screen that is not built, and its address says so; one empty-state component on every screen and tab; date and ISO week on the Overview heading. New Windows shell baselines; the Linux and Docker ones are stale until CI makes new ones (`T-046` O8).
+- New `coordinate` skill for a session that runs several agents, with `verify.sh`, which runs `check` under the check lock (`D-075`). No app code changed.
+- Settings overhaul decided: a list of sections in three groups (the active workspace, personal, this installation), one address per section, one row form and one save rule, status tiles on Backups (`D-076`). Spec § 6 rows "Settings" and "Backups & status" and § 13 say so. New task `T-047`, priority `should`, after `T-043`, `T-045` and `T-046`. No code changed.
+- GUI overhaul decided and put in the MVP: a top bar, a navigation of seven entries with icons, a breadcrumb with back, create dialogs, empty states and icons (`D-074`). Spec UC30, § 6, § 6.2, § 6.3 and § 13 say so. New tasks `T-043`–`T-046`; `T-032` O4 and `T-040` O1 wait for them. No code changed.
+- New task `T-042`: a public copy of the code, after the MVP and only with the owner's OK (`D-073`).
+- CI no longer runs for a push that changes only documentation (`D-072`).
+- The release workflow installs the headless browser that the packaged-build test needs; the first release run (test tag `v0.0.0`, run 43694210100) failed without it (`T-018`).
+- CI run 43690754854 passed every job on Windows, Linux and in Docker for the first time; the Linux package and the Docker image pass their packaged-build tests (`T-018`).
+
+## 2026-11-14
+
+- `j`, `k`, `↓` and `↑` pressed right after opening the Inbox, a task list, the Tasks grid, the trash or a site's page, before its rows arrived, are no longer lost; they are applied when the rows arrive (CI runs 43641062306, 43570984275) (`T-014`, `D-071`).
+- A dialog opened again right after closing (the palette: `Enter` on a project, then `Ctrl+K`; or `Esc` then `Ctrl+K`) is no longer closed by the late close event of the earlier one (CI run 43636866463) (`T-012`, `D-070`).
+- `tasklint generate` also writes the data of the documentation viewer, so the viewer follows every task change (`D-069`).
+- Documentation viewer `docs/viewer.html` with release progress per version of spec § 13 and feature progress per use case; `tasklint generate` and `npm --prefix tools/tasklint run viewer` write its untracked data file (`D-069`).
+- Fixes of CI run 43630581068: the writes of one task, tag, custom field or saved view are chained, so a second key or click before the first answer is no longer refused as a conflict; a Settings row's save closes only its own form; API tests wait for the background attachment hash before they change stored files (`T-019`, `T-036`, `D-068`).
+- CI run 43630581068: 15 min 18 s, run 3 of 3; `T-038` C1 (12 minutes) is not met (`T-018`, `T-038`).
+- Print layouts: a table wider than A4 steps down (smaller text, then headings that break, then every cell) until it fits; fixes the 12-column grid in Finnish and with wide system fonts (CI run 43621040754) (`T-031`, `D-067`).
+- CI run 43621040754: 16 min 30 s; the Linux screenshot tests pass with the committed baselines (`T-018`, `T-038`).
+- Print layouts: "Tulosta / PDF" on notes and log entries, a project's log, task lists, meeting notes, the project status page and the tasks grid; A4, always light, header and page numbers on each page; checked on a real PDF of headless Chromium (`T-031`, `D-064`).
+- Standalone and linked notes and meetings: notes and single meetings in a folder of the tree, link and unlink, the note ↔ meeting switch that keeps the ID, and "turn into project" (workspace migration 17) (`T-020`, `D-065`).
+- Questions `Q-22`–`Q-25` answered; new tasks `T-040` (Notes and Meetings chips of the tree) and `T-041` (tasks from open action items) (`D-066`).
+- Task dependencies and recurring tasks: "Blocked by" in the task editor with a cycle check, blocked tasks left out of Next 5 and a "now unblocked" badge; recurring templates on projects and areas (RRULE, n-th weekday, first working day, ISO week, Finnish days off) and a generator that creates each occurrence once and catches up after downtime (workspace migration 16) (`T-022`, `D-062`).
+- Faster start with many attachments: the start checks file sizes only and hashes the files in the background, reported in `/api/health`; 10 GB of files: first answer 0.58 s instead of 10.5 s. Updates still hash every file (`T-036`, `D-061`).
+- Questions `Q-20` and `Q-21` answered with their defaults (`D-063`).
+- CI run 43600635276: 15 min 47 s with the parallel jobs (57 min before); every suite passes on Windows. Linux screenshot baselines from that run, for the Ubuntu runner and the Docker check image (`T-018`, `T-038`).
+- Custom fields and links: Settings → Custom fields, values on projects, areas, tasks, notes and meetings, URL templates, links to URLs, files and folders opened by stored ID only, grid columns and filters, values in search (workspace migration 15) (`T-023`, `D-059`).
+- Version history: the History section on task, note, log entry, project and meeting pages, inline and side-by-side diff, restore as a new version, `Ctrl+Z` and `Ctrl+Shift+Z` for the last action in the tab (`T-027`, `D-058`).
+- Faster tests: test servers start from a bundle and copy a seeded template; `check` takes about 400 s instead of 635 s on the development PC; `npm run check -- --suites`; CI split into parallel parts, not yet run (`T-038`, `D-056`, `D-057`).
+- Questions `Q-13`–`Q-19` answered with their defaults (`D-060`).
+- `CLAUDE.md` § Subagents: six rules for coordinating agents (one check at a time, merge `main` before verification, one migration at a time, facts from files, CI timing failures, Linux baselines).
+- The Overview: counters, Next 5 with reasons, the project table, attention signals in the sidebar and the tree, thresholds in Settings (workspace migration 14) (`T-021`, `D-055`).
+- After a restore on an empty install the backup key is set up from the entered passphrase (`T-039`, `D-054`).
+- CI run 43570984275: every suite passes on Linux and inside Docker. The Linux screenshot baselines are removed again because the sidebar changed.
+- Linux screenshot baselines from CI run 43567241008, for the Ubuntu runner and for the Docker check image (`T-018`).
+- Full-text search: the Search screen and the palette over one index with Finnish stems (workspace migration 13) (`T-028`, `D-053`).
+- Restore from a backup on the first-start screen of an empty install (`T-039`, `D-052`).
+- Fixed: `Tab` right after an arrow key lost the focus in the calendar; Rename right after a save closed the form in Settings → Tags. Screenshot fonts are applied to the page and checked on real elements (`T-018`, `D-051`); not yet re-run in CI.
+
+## 2026-11-13
+
+- Backups of every database and of the attachment files, encrypted with AES-256-GCM; restore with a snapshot and verification; the Markdown export; Settings → Backups & status; the nightly schedule; `/api/health` shows the read-only state and when the invariants were checked (workspace migration 12) (`T-029`, `D-050`). New task `T-039`.
+- CI run 43493103472: the Windows job and the Docker image job pass; on Linux only the two screenshot tests fail. `T-016` done (its tests pass on Linux). The font check of the screenshot tests accepts the installed fonts on Linux.
+- Questions `Q-04`, `Q-05`, `Q-07`–`Q-12` answered with their defaults (`D-049`).
+- Eight findings of the acceptance day fixed: code prefix in the pickers, done in place on a site's list, the page's site in capture, focus in a new log entry, fast topic entry, names of pasted images (`T-037`, `D-048`).
+- Tasks screen with the grid, bulk edit, saved views and tags; `%tag` in capture (workspace migration 11) (`T-019`, `D-047`).
+- Fixed: a downloaded attachment stayed open on the server and blocked moving its folder; fast ticks in a meeting could undo themselves on screen. Linux screenshot fonts and the Docker locale for CI, not yet re-run (`T-018`, `D-046`). New task `T-038`.
+- The MVP acceptance day as one scripted end-to-end scenario in Finnish and English; 16 findings recorded, one fixed (keys typed right after `Tab` in the capture picker) (`T-032`, `Q-12`). New task `T-037` for eight findings.
+- Attachments: workspace migration 10 and instance migration 3, storage by hash, paste and drop in the editor, references into named file roots, the Files tab, attachments in the trash (`T-016`, `D-045`). New task `T-036`.
+- Calendar with month and week views of task due dates (`T-030`, `D-044`, `Q-11`). Fixed: calendar dates showed one day late in time zones at UTC+13 and more.
+- Meetings: workspace migration 9, meeting series with the agenda backlog, the meeting page with `d` and `c` on topics, notes, attendees and decisions, action items as tasks, meetings in the trash, the palette and the journal (`T-017`, `D-043`, `Q-10`).
+- Sites and locations: workspace migration 8, Settings → Sites, the site of a task and "needs presence", the default site of a project, grouping and filtering by site, the list of one site's open tasks, `+site` in capture; a capture code needs a letter (`T-013`, `D-042`). `T-012` done.
+- Fixed: a development build could start inside the real data directory when a parent folder was reached through a short name or a link. Fixes for the eight failures of the first CI run, not yet re-run in CI; screenshot baselines per environment (`T-018`, `D-041`, `Q-09`).
+- Editor with formatted and raw Markdown views, entity links and the person picker; notes, log entries and the journal (workspace migration 7); "line → task"; notes in the trash and the command palette (`T-015`, `D-040`, `Q-07`, `Q-08`). `T-026` done.
+- Remote on GitHub with CI on GitHub Actions (`D-038`); call orders not in the MVP (`D-039`); Finnish strings reviewed, `T-009` done; no old data needs a fix (`T-026` O9).
+- Quick capture: the token and date parser, the capture line with chips and pickers, multi-line paste, the command palette on `Ctrl+K` (`T-012`, `D-037`).
+- The package ran on the work laptop (`T-018` C6). Fixed: the command window stayed open after start at login.
+- Trash and restore: the Trash screen, restore with the choice for an item whose parent is in the trash, a project delete takes its tasks along, the trash registry, the invariant `trash-containers` (`T-026`, `D-036`).
+- People and organizations: workspace migration 6, the "me" person, the People screen, task owner and "waiting on" in the editor and with `w`, the lists "My tasks" and "Waiting on others" (`T-014`, `D-035`, `Q-06`).
+- Creating a project, area or folder and pinning rewrite the ranks of the list when no rank fits (`T-035`, extends `D-033`).
+- Packaging: `npm run package` for Windows x64, Linux x64 and Linux arm64, the packaged-build test, the Windows launcher with tray icon and start at login, the release command; Dockerfile, systemd service file and CI workflows written and not yet run (`T-018`, `D-034`, `Q-03`–`Q-05`).
+- Tasks and subtasks: workspace migration 5, two invariants, the task API, the task list on the Inbox screen and on project and area pages, the editor side panel, the "changed elsewhere" dialog, the 10 000-task size test, the rank rewrite (`T-011`, `D-033`). New task `T-035`.
+- Projects screen: reorder and move projects, areas and folders with the mouse or the keyboard; move a project or area to the trash from its page (`T-034`, `D-032`).
+- The packaged spike ran on the work laptop with no prompt; `T-003` is done and `T-018` can start. `Q-02` answered: no kanban mode in the MVP (`D-031`).
+- Projects, areas, the Inbox, folders and pins: workspace migration 4, four invariants, the API, the sidebar tree with filters and pins, the Projects screen, project and area pages (`T-010`, `D-030`). New task `T-034` for the UI to move, reorder and delete.
+- Workspace client: first-start screen, switcher with `Alt+Shift+1…9`, workspace header, Settings → Workspaces, feature toggles with a row count, accent colour per workspace, user settings stored on the server (`T-033`, `D-029`).
+
+## 2026-11-12
+
+- Specification completed: use cases `UC1`–`UC33`, all draft questions decided (`D-001`–`D-014`).
+- UI mockup "Option A refined" recorded as the UI reference (`D-012`).
+- Repository organisation set up: `AGENTS.md`, `CLAUDE.md`, `docs/` registers and formats, tasks `T-001`–`T-005` (`D-015`).
+- App named Valmu; old working title removed from the spec, licence, README, agent rules and mockup; spec moved to `docs/SPEC.md` (`T-001`, `D-016`).
+- Workspaces on the server: local user, user settings, workspace settings, membership check before a workspace file, routes under `/api/w/:workspaceId/`, feature toggles, registration of a copied workspace (`T-007`, `D-028`). The client part is the new task `T-033`.
+- App shell: sidebar, capture-line and side-panel slots, 17 empty routes, `packages/i18n` with the key check, light and dark theme tokens with a contrast audit, the shortcut map with rebinding (`T-009`, `D-027`).
+- Local runtime: `Host`/`Origin` check, install token, single-instance lock taken before any database, change events over server-sent events, daily log files without user content (`T-008`, `D-026`).
+- Entity base: common columns, `container` and `audit_log` (workspace migration 2), the audit-logged write path with optimistic locking and version merging, date, money and duration rules, three invariants (`T-006`, `D-025`).
+- Migration runner with snapshot, rehearsal, atomic apply, verification and automatic restore; invariant checker; seed generator; first golden fixture; the `migration` suite in `check` (`T-004`, `D-024`).
+- MVP of spec § 13 split into tasks `T-006`–`T-032`; question `Q-02` raised (kanban mode); `tasklint` accepts use-case IDs with one digit.
+- Code layout and toolchain: `apps/server`, `apps/web`, `packages/schema`, `packages/testkit`; the `check` command with a JSON report, isolated test instances, end-to-end failure artefacts, `GET /api/health`, the `dev` command, the licence check (`T-002`, `D-022`, `D-023`).
+- `tools/tasklint`: lint for task files, generator of the `TASKS.md` index, next free IDs; three format rules made exact (`T-005`, `D-021`).
+- Packaging spike in `spikes/packaging/`: a zip folder with its own Node.js runtime and `better-sqlite3`, and a scripted clean-environment smoke test that passes; Windows package format decided (`T-003`, `D-020`).
+- MVP scope widened (`D-017`); sign-in on the personal install changed to Authelia plus the app's own login (`D-018`); agent-run development loop added as spec § 12.8 (`D-019`). Employer name removed from three example sentences of the spec.

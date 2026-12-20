@@ -1,0 +1,34 @@
+# systemd user service for Valmu on a Linux desktop (spec § 3.2, T-018).
+# Install, as the user who runs Valmu (no root needed):
+#   mkdir -p ~/.local/opt/valmu/app
+#   tar -xzf valmu-<version>-linux-x64.tar.gz -C ~/.local/opt/valmu/app
+#   ln -sfn ~/.local/opt/valmu/app/valmu-<version>-linux-x64 ~/.local/opt/valmu/current
+#   mkdir -p ~/.config/systemd/user
+#   cp ~/.local/opt/valmu/current/valmu.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now valmu.service
+# Update: unpack the new version next to the old one, point "current" at it, then
+#   systemctl --user restart valmu.service
+# Rollback (spec § 12.7): point "current" back to the previous folder, restart, and restore the
+# pre-update snapshot.
+[Unit]
+Description=Valmu work management (local server on 127.0.0.1)
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/opt/valmu/current/start.sh
+# The data directory defaults to $XDG_DATA_HOME/valmu (~/.local/share/valmu). It must be on a
+# local disk, never in a synced or network folder (spec § 3).
+#Environment=VALMU_DATA_DIR=%h/.local/share/valmu
+#Environment=VALMU_PORT=4870
+# A second start would only open a browser; the service has none.
+Environment=VALMU_BROWSER_OPENER=log
+Restart=on-failure
+RestartSec=5
+# Exit code 2 is a refused start (configuration or database); restarting does not help.
+RestartPreventExitStatus=2
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

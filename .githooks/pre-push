@@ -1,0 +1,4 @@
+#!/bin/sh
+# T-042 C6: refuses a push whose commits add a name of the private stems file
+# (scripts/name-check-core.ts). Installed with `npm run hooks:install`.
+exec npx --no-install tsx scripts/name-check.ts pre-push "$@"

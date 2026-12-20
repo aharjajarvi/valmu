@@ -1,0 +1,1832 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valmu docs</title>
+<!--
+  Documentation viewer of Valmu. Static and tracked; it loads nothing from the network and uses no library.
+  Content comes from viewer-data.js, which `npm --prefix tools/tasklint run viewer` writes next to this file and git
+  ignores, or, in Edge and Chrome, from a repository folder picked with "Open folder", read live.
+  Links in the Markdown stay the repository-relative links GitHub follows; the viewer resolves the same links.
+  The viewer reads the formats of docs/FORMATS.md (task files, STATUS.md, OPEN_QUESTIONS.md, DECISIONS.md) and the
+  roadmap of docs/SPEC.md itself, so the folder mode needs no tool. It only reads: it writes no file and runs nothing.
+  Ported from the documentation viewer of another project of the owner.
+-->
+<style>
+:root{--bg:#fff;--bg2:#f6f7f9;--bg3:#eceef2;--fg:#1d2330;--fg2:#5b6475;--border:#dde1e8;--accent:#2563eb;--accent-bg:#e8f0fe;
+ --code-bg:#f2f4f7;--mark:#ffe97a;--mark-cur:#ffb340;--broken:#c62828;--shadow:0 8px 30px rgba(0,0,0,.18);
+ --s-in-progress:#2563eb;--s-todo:#0f9d58;--s-review:#8e44ad;--s-blocked:#d93025;--s-done:#7a8290;--s-dropped:#a0a6b0;
+ --s-open:#d48800;--s-answered:#7a8290;--s-active:#0f9d58;--s-amended:#d48800;--s-superseded:#a0a6b0;--s-cleared:#7a8290;
+ --p-must:#d93025;--p-should:#d48800;--p-later:#8a93a3;--p-none:#c0c5ce}
+[data-theme=dark]{--bg:#15171c;--bg2:#1c1f26;--bg3:#272b35;--fg:#e3e6eb;--fg2:#9aa3b2;--border:#323744;--accent:#79a6ff;
+ --accent-bg:#1f2d4a;--code-bg:#22262f;--mark:#6b5a00;--mark-cur:#a35f00;--broken:#ff7070;--shadow:0 8px 30px rgba(0,0,0,.6)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:3px 9px;cursor:pointer}
+button:hover{background:var(--bg3)}
+button.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+input[type=search],input[type=text],select{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:4px 8px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+kbd{font:11px/1 Consolas,monospace;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:2px 5px;background:var(--bg2)}
+
+#v-head{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--bg2)}
+#v-head .brand{font-weight:600;white-space:nowrap;color:var(--fg)}
+#v-head .grow{flex:1}
+#v-head button{white-space:nowrap;flex:none}
+#v-search{flex:0 1 420px;min-width:120px}
+#v-info{font-size:12px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;min-width:0}
+#v-body{display:grid;grid-template-columns:300px minmax(0,1fr) 240px;height:calc(100% - 48px)}
+#v-side{border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:var(--bg2)}
+#v-side .modes{display:flex;gap:2px;padding:8px 8px 0}
+#v-side .modes button{flex:1;padding:3px 0;font-size:12px}
+#v-side .filter{padding:8px}
+#v-side .filter input{width:100%}
+#v-list{overflow:auto;flex:1;padding:0 4px 20px;font-size:13px}
+#v-list a{display:flex;gap:6px;align-items:baseline;padding:2px 6px;border-radius:4px;color:var(--fg)}
+#v-list a:hover{background:var(--bg3);text-decoration:none}
+#v-list a.cur{background:var(--accent-bg);color:var(--accent)}
+#v-list .grp{font-size:11px;font-weight:600;text-transform:uppercase;color:var(--fg2);padding:10px 6px 2px;letter-spacing:.04em}
+#v-list .id{font-family:Consolas,monospace;font-size:12px;white-space:nowrap}
+#v-list .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#v-list details{margin-left:8px}
+#v-list details>summary{cursor:pointer;padding:2px 4px;color:var(--fg2);list-style:none}
+#v-list details>summary::before{content:"▸ ";font-size:10px}
+#v-list details[open]>summary::before{content:"▾ "}
+#v-list .cnt{color:var(--fg2);font-size:11px}
+#v-main{overflow:auto;min-width:0;position:relative}
+#v-content{max-width:1150px;margin:0 auto;padding:16px 28px 80px}
+#v-toc{border-left:1px solid var(--border);overflow:auto;padding:12px 10px 40px;font-size:12px}
+#v-toc h4{margin:12px 0 4px;font-size:11px;text-transform:uppercase;color:var(--fg2);letter-spacing:.04em}
+#v-toc a{display:block;padding:1px 4px;color:var(--fg2);border-left:2px solid transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-toc a.l3{padding-left:14px}
+#v-toc a.act{color:var(--accent);border-left-color:var(--accent)}
+@media (max-width:1250px){#v-body{grid-template-columns:270px minmax(0,1fr)}#v-toc{display:none}}
+@media (max-width:820px){#v-body{grid-template-columns:minmax(0,1fr)}#v-side{display:none}#v-side.show{display:flex;position:fixed;top:48px;bottom:0;left:0;width:300px;z-index:5}#v-info{display:none}}
+@media print{#v-head,#v-side,#v-toc,.toolbar{display:none!important}#v-body{display:block;height:auto}#v-main{overflow:visible}}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:12px;color:var(--fg2)}
+.toolbar .crumbs{flex:1;min-width:200px;font-family:Consolas,monospace}
+.toolbar .crumbs a{color:var(--fg2)}
+.toolbar button,.toolbar a.btn{font-size:12px;padding:2px 8px}
+a.btn{border:1px solid var(--border);border-radius:6px;background:var(--bg2);color:var(--fg)}
+a.btn:hover{background:var(--bg3);text-decoration:none}
+.badge{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border-radius:9px;color:#fff;background:var(--fg2);white-space:nowrap;font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fg2);flex:none;align-self:center}
+.dirty{background:#d48800}
+.card{border:1px solid var(--border);border-radius:8px;background:var(--bg2);padding:10px 14px;margin:0 0 14px}
+.card .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.card .k{color:var(--fg2);font-size:12px}
+.card .nav{margin-left:auto;display:flex;gap:6px}
+
+.md{overflow-wrap:break-word}
+.md h1{font-size:1.75em;margin:.2em 0 .6em;padding-bottom:.25em;border-bottom:1px solid var(--border)}
+.md h2{font-size:1.35em;margin:1.4em 0 .6em;padding-bottom:.2em;border-bottom:1px solid var(--border)}
+.md h3{font-size:1.12em;margin:1.2em 0 .5em}
+.md h4,.md h5,.md h6{font-size:1em;margin:1em 0 .4em}
+.md h1,.md h2,.md h3,.md h4{position:relative}
+.md [id]{scroll-margin-top:10px}
+.md .hl{position:absolute;left:-1.1em;opacity:0;color:var(--fg2);font-weight:400}
+.md h1:hover .hl,.md h2:hover .hl,.md h3:hover .hl,.md h4:hover .hl{opacity:1}
+.md p{margin:.5em 0 .8em}
+.md code{font:12.5px Consolas,"Cascadia Mono",monospace;background:var(--code-bg);padding:0 3px;border-radius:4px}
+.md pre{background:var(--code-bg);padding:10px 12px;border-radius:6px;overflow:auto;margin:0}
+.md pre code{background:none;padding:0;font-size:12.5px;line-height:1.45}
+.md .code{position:relative;margin:.6em 0 1em}
+.md .code .copy,.md .code .lang{position:absolute;top:4px;font-size:11px;padding:1px 6px}
+.md .code .copy{right:4px;opacity:0}
+.md .code:hover .copy{opacity:1}
+.md .code .lang{right:56px;color:var(--fg2);border:none;background:none;pointer-events:none}
+.md blockquote{margin:.6em 0;padding:.1em 1em;border-left:4px solid var(--border);color:var(--fg2)}
+.md .tw{overflow:auto;margin:.6em 0 1em}
+.md table{border-collapse:collapse;font-size:13px}
+.md th,.md td{border:1px solid var(--border);padding:4px 8px;vertical-align:top;text-align:left}
+.md th{background:var(--bg2);cursor:pointer;user-select:none;white-space:nowrap}
+.md th.asc::after{content:" ▲";font-size:9px}.md th.desc::after{content:" ▼";font-size:9px}
+.md tr:target td,.md .flash{animation:flash 2s}
+@keyframes flash{0%{background:var(--mark)}100%{background:transparent}}
+.md ul,.md ol{padding-left:1.6em;margin:.4em 0 .8em}
+.md li{margin:.15em 0}
+.md li>p{margin:.2em 0}
+.md hr{border:none;border-top:1px solid var(--border);margin:1.5em 0}
+.md img{max-width:100%}
+.md a.ext::after{content:"↗";font-size:.75em;margin-left:1px}
+.md a.file{border-bottom:1px dotted var(--accent)}
+.md a.broken{color:var(--broken);text-decoration:line-through dotted}
+.md a.idl{color:inherit;border-bottom:1px dashed var(--fg2)}
+.md a.idl:hover{color:var(--accent);text-decoration:none}
+.md details{margin:.5em 0}
+mark.hit{background:var(--mark);color:inherit;border-radius:2px}
+mark.hit.cur{background:var(--mark-cur)}
+.fm{font-size:12px}
+pre.raw{counter-reset:ln;font:12.5px/1.5 Consolas,monospace;background:var(--code-bg);padding:8px 0;border-radius:6px;overflow:auto;margin:0}
+pre.raw span{display:block;padding:0 12px 0 0;white-space:pre-wrap}
+pre.raw span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:4.5em;padding-right:1em;text-align:right;color:var(--fg2);user-select:none}
+
+.board h1{font-size:1.5em;margin:.2em 0 .6em}
+.board .filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.board table{border-collapse:collapse;width:100%;font-size:13px}
+.board th,.board td{border-bottom:1px solid var(--border);padding:5px 8px;text-align:left;vertical-align:top}
+.board th{color:var(--fg2);font-weight:600;font-size:12px;white-space:nowrap;cursor:pointer}
+.board tr:hover td{background:var(--bg2)}
+.board .mono{font-family:Consolas,monospace;white-space:nowrap}
+.board .muted{color:var(--fg2)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--border);border-radius:14px;padding:1px 9px;font-size:12px;cursor:pointer;background:var(--bg)}
+.chip.on{background:var(--accent-bg);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.grid .card h3{margin:.1em 0 .5em;font-size:14px}
+.grid .card ul{margin:0;padding-left:0;list-style:none}
+.grid .card li{margin:2px 0}
+.res{margin:0 0 14px}
+.res .p{font-family:Consolas,monospace;font-size:12px;color:var(--fg2)}
+.res .s{font-size:13px;color:var(--fg);margin:2px 0 0 12px;white-space:pre-wrap;font-family:Consolas,monospace}
+.empty{color:var(--fg2);padding:20px 0}
+.prio{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border-radius:4px;font-weight:600;white-space:nowrap;border:1px solid var(--p-c);color:var(--p-c);background:color-mix(in srgb,var(--p-c) 12%,transparent)}
+.prio.pin::after{content:" 📌";font-size:9px}
+.pbar{display:inline-block;width:3px;align-self:stretch;border-radius:2px;flex:none;background:var(--p-c)}
+.board tr.pr-must td:first-child{box-shadow:inset 3px 0 var(--p-must)}
+.board tr.pr-should td:first-child{box-shadow:inset 3px 0 var(--p-should)}
+.board tr.pr-later td{opacity:.78}
+.board .group td{background:var(--bg2);font-weight:600;font-size:12px;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em}
+.matrix td,.matrix th{text-align:center}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.matrix a{display:block}
+.meter{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:1px;background:var(--bg3);min-width:80px}
+.meter span{display:block}
+.serves{font-size:12px}
+.status{margin-bottom:14px}
+.status h3{margin:.1em 0;font-size:14px}
+.status h4{margin:.8em 0 .2em;font-size:12px;text-transform:uppercase;color:var(--fg2);letter-spacing:.04em}
+.status summary{cursor:pointer;color:var(--fg2);font-size:12px}
+.board details>summary{cursor:pointer}
+
+#v-hits{position:sticky;top:8px;float:right;z-index:3;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:3px 6px;font-size:12px;box-shadow:var(--shadow);display:none;gap:4px;align-items:center;margin-right:-12px}
+#v-hits button{padding:0 6px}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);display:flex;justify-content:center;align-items:flex-start;padding-top:10vh;z-index:20}
+.dialog{background:var(--bg);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);width:min(680px,94vw);max-height:72vh;display:flex;flex-direction:column}
+.dialog input{border:none;border-bottom:1px solid var(--border);border-radius:10px 10px 0 0;padding:12px 14px;font-size:15px;width:100%}
+.dialog input:focus{outline:none}
+.dialog .items{overflow:auto;padding:4px}
+.dialog .it{display:flex;gap:8px;align-items:baseline;padding:5px 10px;border-radius:6px;cursor:pointer}
+.dialog .it.sel{background:var(--accent-bg)}
+.dialog .it .l{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dialog .it .s{color:var(--fg2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+.dialog .it .k{font-size:10px;text-transform:uppercase;color:var(--fg2);width:62px;flex:none}
+.dialog .hint{padding:6px 12px;border-top:1px solid var(--border);font-size:11px;color:var(--fg2)}
+.help{padding:14px 18px}
+.help table{border-collapse:collapse;width:100%}
+.help td{padding:4px 8px;border-bottom:1px solid var(--border)}
+#v-splash{max-width:720px;margin:10vh auto;padding:0 20px}
+#v-splash pre{background:var(--code-bg);padding:10px;border-radius:6px}
+#v-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:6px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+:root{--s-accepted:#0f9d58}
+.meter.big{height:14px;border-radius:7px}
+.prog{display:flex;align-items:center;gap:10px;margin:4px 0}
+.prog .meter{flex:1}
+.prog .num{white-space:nowrap;font-size:12px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--fg2);margin:4px 0}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.rel h2{font-size:1.15em;margin:22px 0 8px}
+.rel table{margin-bottom:6px}
+.note{font-size:12px;color:var(--fg2)}
+.warn{color:var(--broken)}
+.tag{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border-radius:4px;border:1px solid var(--border);color:var(--fg2);white-space:nowrap;background:var(--bg)}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.kpi{border:1px solid var(--border);border-radius:8px;padding:6px 12px;background:var(--bg2);min-width:120px}
+.kpi b{display:block;font-size:20px;line-height:1.25}
+.kpi span{font-size:12px;color:var(--fg2)}
+.tl{white-space:nowrap}
+.tl .dot{margin-right:3px}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* Progress bars: done is the fill (green), work not started is a quiet grey. */
+:root{--b-done:#1f883d;--b-todo:#c4cad4;--b-dropped:#e3e6eb}
+[data-theme=dark]{--b-done:#3fb950;--b-todo:#4a5263;--b-dropped:#323744}
+.bdot{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+#v-list .cnt a{display:inline;padding:0}
+</style>
+</head>
+<body>
+<div id="v-head">
+  <button id="v-menu" title="Sidebar" style="display:none">☰</button>
+  <a class="brand" href="#!home">Valmu docs</a>
+  <input id="v-search" type="search" placeholder="Search all documents   ( / )" autocomplete="off" aria-label="Search all documents">
+  <button data-go="!tasks" title="Task board (t)">Tasks</button>
+  <button data-go="!release" title="Release progress by version of spec § 13 (r)">Release</button>
+  <button data-go="!features" title="Feature progress by use case, spec section and optional feature (f)">Features</button>
+  <button data-go="!queue" title="Agent queue (a)">Queue</button>
+  <button data-go="!rows" title="Every open row (o)">Rows</button>
+  <button data-go="!questions" title="Questions (q)">Questions</button>
+  <button data-go="!decisions" title="Decisions (d)">Decisions</button>
+  <button data-go="!recent" title="Recent commits (l)">Recent</button>
+  <button data-go="!links" title="Broken links and anchors">Links</button>
+  <span class="grow"></span>
+  <span id="v-info"></span>
+  <button id="v-folder" title="Read a repository folder live (Edge, Chrome)">Open folder</button>
+  <button id="v-palette" title="Go to anything (Ctrl+K)">Go to… <kbd>Ctrl K</kbd></button>
+  <button id="v-theme" title="Light / dark" aria-label="Toggle light and dark theme">◐</button>
+  <button id="v-helpbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+</div>
+<div id="v-body">
+  <aside id="v-side">
+    <div class="modes">
+      <button data-mode="files" title="Alt+1">Files</button>
+      <button data-mode="tasks" title="Alt+2">Tasks</button>
+      <button data-mode="questions" title="Alt+3">Questions</button>
+      <button data-mode="decisions" title="Alt+4">Decisions</button>
+    </div>
+    <div class="filter"><input id="v-filter" type="search" placeholder="Filter list" autocomplete="off" aria-label="Filter the sidebar list"></div>
+    <div id="v-list"></div>
+  </aside>
+  <main id="v-main"><div id="v-content"></div></main>
+  <nav id="v-toc"></nav>
+</div>
+<div id="v-toast"></div>
+
+<script src="viewer-data.js"></script>
+<script>
+'use strict';
+// ---------------------------------------------------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------------------------------------------------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const unent = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const dirOf = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+const baseName = p => p.slice(p.lastIndexOf('/') + 1);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('valmu-viewer.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('valmu-viewer.' + k, JSON.stringify(v)); } catch { } },
+};
+function toast(msg) { const t = $('#v-toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, 1600); }
+async function copy(text, what) { try { await navigator.clipboard.writeText(text); toast('Copied ' + (what || '')); } catch { prompt('Copy:', text); } }
+
+// AGENTS.md § 5: the task statuses, open ones first.
+const STATUS_ORDER = ['in-progress', 'todo', 'review', 'blocked', 'done', 'dropped'];
+const OPEN_STATUSES = ['in-progress', 'todo', 'review', 'blocked'];
+const badge = (s, extra = '') => `<span class="badge" style="background:var(--s-${esc(s)},var(--fg2))"${extra}>${esc(s)}</span>`;
+const dot = s => `<span class="dot" style="background:var(--s-${esc(s)},var(--fg2))" title="${esc(s)}"></span>`;
+// AGENTS.md § 4: tasks, questions, decisions and the use cases of the spec.
+const ID_RE = /\b(?:T-\d{3}|Q-\d{2}|D-\d{3}|UC\d{1,2})\b/g;
+const ID_ONLY = /^(?:T-\d{3}|Q-\d{2}|D-\d{3}|UC\d{1,2})$/;
+// A section of the spec, as a task's `spec` field writes it: § 12.1.
+const SEC_RE = /§\s?(\d{1,2}(?:\.\d{1,2})*)/g;
+// AGENTS.md § 5: the priority of an open task, highest first; a task with none sorts last.
+const PRIORITIES = ['must', 'should', 'later'];
+const prank = p => { const i = PRIORITIES.indexOf(p); return i < 0 ? PRIORITIES.length : i; };
+const prio = (t, short) => t.priority
+  ? `<span class="prio" style="--p-c:var(--p-${esc(t.priority)})" title="priority ${esc(t.priority)}">${short ? esc(t.priority[0].toUpperCase()) : esc(t.priority)}</span>`
+  : '<span class="prio" style="--p-c:var(--p-none)" title="no priority">—</span>';
+const byPriority = (a, b) => prank(a.priority) - prank(b.priority) || STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.id.localeCompare(b.id);
+const needsParts = n => n.split(',').map(s => s.trim()).filter(p => p && p !== '—');
+const SPEC = 'docs/SPEC.md';
+const STATUS = 'docs/STATUS.md';
+
+// GitHub's heading anchor: lowercase, punctuation removed, each space a hyphen.
+function slug(raw) {
+  const text = raw.replace(/<[^>]+>/g, '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*~]|(^|\W)_|_(?=\W|$)/g, '$1');
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Data and indexes
+// ---------------------------------------------------------------------------------------------------------------------
+let D = null;          // { mode, generated, root, repo, branch, commit, dirty, files, docs, recent }
+let IX = null;         // derived indexes
+
+function setData(data, mode) {
+  D = Object.assign({ files: [], docs: {}, recent: [], dirty: [], repo: '', branch: '', commit: '', root: '', texts: {}, featureRoutes: {} }, data, { mode });
+  D.fileSet = new Set(D.files);
+  for (const p of Object.keys(D.docs)) D.fileSet.add(p);
+  D.dirSet = new Set(['']);
+  for (const f of D.fileSet) for (let i = f.lastIndexOf('/'); i > 0; i = f.lastIndexOf('/', i - 1)) D.dirSet.add(f.slice(0, i));
+  D.dirtySet = new Set(D.dirty.map(s => s.replace(/^.* -> /, '')));
+  buildIndexes();
+  $('#v-info').textContent = mode === 'folder'
+    ? `live folder · read ${D.generated}`
+    : `data ${D.generated}${D.commit ? ' · ' + D.commit : ''}${D.dirty.length ? ' · ' + D.dirty.length + ' changed' : ''}`;
+  $('#v-info').title = mode === 'folder' ? 'Read from the folder; press Reload (F5 keeps the folder)' : 'viewer-data.js written by npm --prefix tools/tasklint run viewer';
+  $('#v-folder').textContent = mode === 'folder' ? 'Reload folder' : 'Open folder';
+  renderSide();
+  route();
+}
+
+function parseFields(lines) {
+  const f = {};
+  for (const l of lines) for (const m of l.matchAll(/\*\*([^*:]+):\*\*\s*(.*?)(?=\s+·\s+\*\*|$)/g)) f[m[1].trim()] = m[2].replace(/`/g, '').trim();
+  return f;
+}
+
+function splitRow(line) {
+  let s = line.trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+  const cells = []; let cur = '';
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\' && s[i + 1] === '|') { cur += '|'; i++; }
+    else if (s[i] === '|') { cells.push(cur.trim()); cur = ''; }
+    else cur += s[i];
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function sectionTable(lines, name) {
+  const start = lines.findIndex(l => l.trim() === '## ' + name);
+  if (start < 0) return null;
+  let i = start + 1;
+  while (i < lines.length && !/^\s*\|/.test(lines[i]) && !/^## /.test(lines[i])) i++;
+  if (i >= lines.length || /^## /.test(lines[i])) return null;
+  const header = splitRow(lines[i]); const rows = [];
+  for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++) rows.push(splitRow(lines[i]));
+  return { header, rows, col: (r, c) => r[header.indexOf(c)] ?? '' };
+}
+
+const unq = v => { v = v.trim(); if (/^".*"$/.test(v)) return v.slice(1, -1).replace(/\\"/g, '"'); if (/^'.*'$/.test(v)) return v.slice(1, -1).replace(/''/g, "'"); return v; };
+
+// A task file (FORMATS.md § 1): YAML front matter, then the Open, Acceptance and Log sections.
+function parseTask(path, text) {
+  const id = path.match(/(T-\d{3})\.md$/)[1];
+  const t = { id, path, fm: {}, title: '', status: '', owner: '', updated: '', closed: '', priority: '', spec: [], blockedBy: [], files: {}, agent: 0, human: 0, crit: {}, critList: [], critState: {}, rows: [] };
+  const lines = text.split('\n');
+  if (lines[0] === '---') {
+    let cur = null;
+    for (let i = 1; i < lines.length && lines[i] !== '---'; i++) {
+      const l = lines[i]; let m;
+      if (/^\s*#/.test(l)) continue;
+      if ((m = l.match(/^([a-z_]+):\s*(.*)$/))) {
+        cur = m[1]; let v = m[2].trim();
+        if (!/^["']/.test(v)) v = v.replace(/\s+#.*$/, '');
+        t.fm[cur] = v.startsWith('[') ? v.replace(/\]\s*$/, '').slice(1).split(',').map(unq).filter(Boolean) : v === '' ? null : unq(v);
+      } else if ((m = l.match(/^\s+-\s*(.*)$/)) && cur) { if (!Array.isArray(t.fm[cur])) t.fm[cur] = []; t.fm[cur].push(unq(m[1])); }
+      else if ((m = l.match(/^\s+([^:]+):\s*(.*)$/)) && cur) { if (!t.fm[cur] || typeof t.fm[cur] !== 'object' || Array.isArray(t.fm[cur])) t.fm[cur] = {}; t.fm[cur][m[1].trim()] = unq(m[2]); }
+    }
+    const list = v => Array.isArray(v) ? v : v ? [v] : [];
+    Object.assign(t, { title: t.fm.title || '', status: t.fm.status || '', owner: t.fm.owner || '', updated: t.fm.updated || '', closed: t.fm.closed || '',
+      priority: t.fm.priority || '', spec: list(t.fm.spec).map(s => s.replace(/`/g, '').trim()), blockedBy: list(t.fm.blocked_by), files: t.fm.files && typeof t.fm.files === 'object' && !Array.isArray(t.fm.files) ? t.fm.files : {} });
+  } else {
+    const h1 = lines.find(l => l.startsWith('# ')); if (h1) t.title = h1.slice(2).replace(/^`?T-\d+`?\s*[—-]\s*/, '');
+  }
+  const open = sectionTable(lines, 'Open');
+  if (open) for (const r of open.rows) {
+    const w = open.col(r, 'Who').toLowerCase(); if (w === 'agent') t.agent++; else if (w === 'human') t.human++;
+    t.rows.push({ task: t, key: `${id} ${r[0]}`, id: r[0], order: t.rows.length, step: open.col(r, 'Step'), for: open.col(r, 'For').split(',').map(s => s.trim()).filter(Boolean), who: w, needs: open.col(r, 'Needs') || '—' });
+  }
+  const acc = sectionTable(lines, 'Acceptance');
+  if (acc) for (const r of acc.rows) {
+    const s = acc.col(r, 'State').replace(/`/g, '').trim();
+    t.crit[s] = (t.crit[s] || 0) + 1;
+    if (!(r[0] in t.critState)) { t.critState[r[0]] = s; t.critList.push({ id: r[0], text: acc.col(r, 'Criterion'), state: s }); }
+  }
+  return t;
+}
+
+// OPEN_QUESTIONS.md (FORMATS.md § 2): `### Q-## — …` entries under Open, one table row each under Answered.
+function parseQuestions(p, lines) {
+  let sec = '';
+  const add = q => {
+    const prev = IX.qById[q.id];
+    if (!prev || (prev.status !== 'open' && q.status === 'open')) { if (prev) IX.questions.splice(IX.questions.indexOf(prev), 1); IX.questions.push(q); IX.qById[q.id] = q; }
+  };
+  lines.forEach((l, i) => {
+    const h2 = l.match(/^## (.*)$/); if (h2) { sec = h2[1].trim(); return; }
+    const m = l.match(/^#{2,4} `?(Q-\d+)`?\s*[—-]\s*(.*)$/);
+    if (m) {
+      let end = i + 1; while (end < lines.length && end < i + 12 && !/^#/.test(lines[end])) end++;
+      const f = parseFields(lines.slice(i + 1, end));
+      add({ id: m[1], title: m[2], path: p, anchor: slug(l.replace(/^#+\s*/, '')), status: sec === 'Answered' || /archive\//.test(p) ? 'answered' : 'open', f });
+      return;
+    }
+    if (sec === 'Answered' && /^\s*\|/.test(l)) {
+      const c = splitRow(l); const id = (c[0] || '').replace(/`/g, '');
+      if (/^Q-\d+$/.test(id)) add({ id, title: c[1] || '', path: p, anchor: id.toLowerCase(), status: 'answered', f: { Answer: c[2] || '', Decision: c[3] || '', Date: c[4] || '' } });
+    }
+  });
+}
+
+// DECISIONS.md (FORMATS.md § 3): `### D-### — Title`, then the line `<date> · <status> · <who decided>`.
+function parseDecisions(p, lines) {
+  lines.forEach((l, i) => {
+    const m = l.match(/^#{2,3} `?(D-\d+)`?\s*[—-]\s*(.*)$/); if (!m) return;
+    let date = '', status = '', who = '';
+    for (let j = i + 1; j < Math.min(lines.length, i + 5); j++) {
+      const f = lines[j].match(/^(\d{4}-\d{2}-\d{2})\s*·\s*([^·]+?)\s*·\s*(.+?)\s*$/);
+      if (f) { date = f[1]; status = f[2]; who = f[3]; break; }
+    }
+    const d = { id: m[1], title: m[2], path: p, anchor: slug(l.replace(/^#+\s*/, '')), status: (status.split(/\s/)[0] || '').toLowerCase(), statusText: status, date, who };
+    if (!IX.dById[d.id]) { IX.decisions.push(d); IX.dById[d.id] = d; }
+  });
+}
+
+// The headings of the spec: the use cases `### UC1 — …` and the numbered sections `## 13. Roadmap`, `### 3.1 Workspaces`.
+// The anchors are counted the way the renderer counts them, so a link lands on the heading.
+function parseSpec(lines) {
+  const seen = new Map(); let fence = false;
+  for (const l of lines) {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (fence) continue;
+    const h = l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/); if (!h) continue;
+    let a = slug(h[2]); const n = seen.get(a) || 0; seen.set(a, n + 1); if (n) a += '-' + n;
+    const text = h[2].replace(/`/g, ''); let m;
+    if ((m = text.match(/^(UC\d+)\s*[—-]\s*(.*)$/))) { IX.spec.uc[m[1]] = { id: m[1], title: m[2], anchor: a }; IX.spec.ucList.push(m[1]); }
+    else if ((m = text.match(/^(\d+(?:\.\d+)*)\.?\s+(.*)$/))) IX.spec.sec[m[1]] = { num: m[1], title: m[2], anchor: a, level: h[1].length };
+  }
+}
+
+// The references of one roadmap item: use cases (UC24–UC26 is three) and spec sections ((6.1, 6.2), (12.1–12.3), section 6).
+function itemRefs(text) {
+  const refs = new Set();
+  const t = text.replace(/`[^`]*`/g, ' ').replace(/\bv\d+(?:\.\d+)*\+?/g, ' ');
+  for (const m of t.matchAll(/\bUC(\d+)\s*[–-]\s*UC(\d+)\b/g)) for (let k = +m[1]; k <= +m[2] && k - +m[1] < 50; k++) refs.add('UC' + k);
+  for (const m of t.matchAll(/\bUC(\d+)\b/g)) refs.add('UC' + m[1]);
+  for (const m of t.matchAll(/\b(\d{1,2})\.(\d{1,2})\s*[–-]\s*(\d{1,2})\.(\d{1,2})\b/g)) if (m[1] === m[3]) for (let k = +m[2]; k <= +m[4] && k - +m[2] < 20; k++) refs.add(`§ ${m[1]}.${k}`);
+  for (const m of t.matchAll(/(?:^|[\s(,])(\d{1,2}\.\d{1,2})(?=[\s),;:]|$)/g)) refs.add('§ ' + m[1]);
+  for (const m of t.matchAll(/\bsection (\d{1,2}(?:\.\d{1,2})?)\b/gi)) refs.add('§ ' + m[1]);
+  for (const m of t.matchAll(SEC_RE)) refs.add('§ ' + m[1]);
+  return [...refs];
+}
+// A task's `spec` entry and a roadmap reference match when equal, or when the task cites a subsection of the section.
+const refMatch = (taskRef, itemRef) => taskRef === itemRef || (taskRef.startsWith('§ ') && itemRef.startsWith('§ ') && taskRef.startsWith(itemRef + '.'));
+
+// Spec § 13: a bold line names a version (`**MVP (v0.1) — …**`, `**v0.2**`); the list under it is what the version holds;
+// a `**Acceptance:**` item is its acceptance test.
+function parseRoadmap() {
+  const none = { versions: [], sec: '', anchor: '' };
+  const text = D.docs[SPEC]; if (text === undefined) return none;
+  const lines = text.split('\n');
+  const start = lines.findIndex(l => /^## \d+\.?\s+Roadmap\b/i.test(l)); if (start < 0) return none;
+  const sec = lines[start].match(/^## (\d+)/)[1];
+  const versions = []; let v = null;
+  for (let i = start + 1; i < lines.length && !/^## /.test(lines[i]); i++) {
+    const l = lines[i];
+    const h = l.match(/^\*\*(.+?)\*\*\s*$/);
+    if (h) {
+      const name = (h[1].match(/\bv\d+(?:\.\d+)*\+?/) || [h[1].replace(/\s*[—-].*$/, '')])[0];
+      v = { key: name, name, title: h[1], mvp: /\bMVP\b/.test(h[1]), items: [], acceptance: '', line: i + 1 };
+      versions.push(v); continue;
+    }
+    const it = l.match(/^\s*[-*]\s+(.*)$/);
+    if (it && v) {
+      const acc = it[1].match(/^\*\*Acceptance:?\*\*:?\s*(.*)$/);
+      if (acc) v.acceptance = acc[1]; else v.items.push({ text: it[1], refs: itemRefs(it[1]), line: i + 1 });
+    } else if (v && v.items.length && /^\s{2,}\S/.test(l)) { const last = v.items.at(-1); last.text += ' ' + l.trim(); last.refs = itemRefs(last.text); }
+  }
+  if (versions.length && !versions.some(x => x.mvp)) versions[0].mvp = true;
+  for (const x of versions) x.refs = new Set(x.items.flatMap(i => i.refs));
+  return { versions, sec, anchor: IX.spec.sec[sec] ? IX.spec.sec[sec].anchor : '' };
+}
+
+// The version of spec § 13 a task belongs to (shown on the Release page):
+// 1. priority `must` or `should`: the MVP, because AGENTS.md § 5 defines both by the MVP list of § 13;
+// 2. otherwise the first later version whose list cites one of the task's `spec` entries;
+// 3. no priority, and the MVP list cites one of its `spec` entries: the MVP;
+// 4. otherwise the task is not placed, with the reason.
+function placeTasks() {
+  const { versions } = IX.roadmap; const mvp = versions.find(v => v.mvp);
+  const cites = (t, v) => t.spec.filter(r => [...v.refs].some(i => refMatch(r, i)));
+  for (const t of IX.tasks) {
+    t.release = null; t.placeWhy = '';
+    if (!mvp) { t.placeWhy = 'docs/SPEC.md has no roadmap section'; continue; }
+    if (t.priority === 'must' || t.priority === 'should') { t.release = mvp; t.placeWhy = `priority ${t.priority}: in the MVP list of spec § ${IX.roadmap.sec} (AGENTS.md § 5)`; continue; }
+    const later = versions.find(v => v !== mvp && cites(t, v).length);
+    if (later) { t.release = later; t.placeWhy = `cites ${cites(t, later).join(', ')}, which the ${later.name} list of spec § ${IX.roadmap.sec} names`; continue; }
+    if (!t.priority && cites(t, mvp).length) { t.release = mvp; t.placeWhy = `no priority; cites ${cites(t, mvp).join(', ')}, which the MVP list names`; continue; }
+    t.placeWhy = t.priority === 'later'
+      ? (t.spec.length ? `priority later, and no later version of spec § ${IX.roadmap.sec} names ${t.spec.join(', ')}` : 'priority later, and its spec field is empty (tooling)')
+      : `no priority, and no version of spec § ${IX.roadmap.sec} names ${t.spec.join(', ') || 'its spec entries'}`;
+  }
+}
+
+function buildIndexes() {
+  IX = { tasks: [], taskById: {}, questions: [], qById: {}, decisions: [], dById: {}, spec: { uc: {}, sec: {}, ucList: [] }, lower: {}, titles: {}, back: {}, mentions: {} };
+  const paths = Object.keys(D.docs).sort();
+  for (const p of paths) {
+    const text = D.docs[p];
+    IX.lower[p] = text.toLowerCase();
+    const h1 = text.match(/^# (.+)$/m); IX.titles[p] = h1 ? h1[1].replace(/`/g, '') : baseName(p);
+    if (/^docs\/tasks\/T-\d{3}\.md$/.test(p)) { const t = parseTask(p, text); IX.tasks.push(t); IX.taskById[t.id] = t; IX.titles[p] = t.id + ' — ' + t.title; }
+    const lines = text.split('\n');
+    if (/(^|\/)(archive\/)?OPEN_QUESTIONS[^/]*\.md$/.test(p)) parseQuestions(p, lines);
+    if (/(^|\/)(archive\/)?DECISIONS[^/]*\.md$/.test(p)) parseDecisions(p, lines);
+    if (p === SPEC) parseSpec(lines);
+    // links and ID mentions, for "Referenced by"
+    const dir = dirOf(p);
+    for (const m of text.matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)) {
+      if (/^[a-z]+:/i.test(m[1])) continue;
+      const target = resolvePath(dir, safeDecode(m[1])).replace(/\/$/, '');
+      (IX.back[target] ||= new Set()).add(p);
+    }
+    for (const m of text.matchAll(ID_RE)) (IX.mentions[m[0]] ||= new Set()).add(p);
+  }
+  IX.tasks.sort((a, b) => a.id.localeCompare(b.id));
+  IX.questions.sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+  IX.decisions.sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+  IX.roadmap = parseRoadmap();
+  placeTasks();
+}
+
+const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
+function resolvePath(base, rel) {
+  if (rel.startsWith('/')) { rel = rel.slice(1); base = ''; }
+  const parts = base ? base.split('/') : [];
+  for (const seg of rel.split('/')) { if (seg === '..') parts.pop(); else if (seg && seg !== '.') parts.push(seg); }
+  return parts.join('/') + (rel.endsWith('/') && parts.length ? '/' : '');
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Links
+// ---------------------------------------------------------------------------------------------------------------------
+const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+function docHref(path, anchor, extra) {
+  const ps = new URLSearchParams(); if (anchor) ps.set('a', anchor); if (extra) for (const k in extra) if (extra[k] != null) ps.set(k, extra[k]);
+  const q = ps.toString(); return '#/' + encPath(path) + (q ? '?' + q : '');
+}
+function gitUrl(path, isDir, anchor) {
+  if (!D.repo) return '';
+  const br = D.branch && D.branch !== 'HEAD' ? D.branch : 'main';
+  return `${D.repo}/${isDir ? 'tree' : 'blob'}/${encodeURIComponent(br)}/${encPath(path)}${anchor ? '#' + anchor : ''}`;
+}
+// A spec reference as a task's `spec` field writes it: `UC20` or `§ 12.1`.
+function specRef(ref) {
+  const r = String(ref).trim(); let m;
+  if (/^UC\d+$/.test(r)) return IX.spec.uc[r] ? { href: docHref(SPEC, IX.spec.uc[r].anchor), title: `${r} — ${IX.spec.uc[r].title}` } : null;
+  if ((m = r.match(/^§\s?(\d+(?:\.\d+)*)$/))) { const s = IX.spec.sec[m[1]]; return s ? { href: docHref(SPEC, s.anchor), title: `Spec § ${s.num} ${s.title}` } : null; }
+  return null;
+}
+// Where an ID points: a task file, a question, a decision or a use case of the spec.
+function idHref(id) {
+  if (IX.taskById[id]) return docHref(IX.taskById[id].path);
+  if (IX.qById[id]) return docHref(IX.qById[id].path, IX.qById[id].anchor);
+  if (IX.dById[id]) return docHref(IX.dById[id].path, IX.dById[id].anchor);
+  if (IX.spec.uc[id]) return docHref(SPEC, IX.spec.uc[id].anchor);
+  return null;
+}
+function idTitle(id) {
+  const t = IX.taskById[id]; if (t) return `${id} [${t.status}${t.priority ? ', ' + t.priority : ''}] ${t.title}`;
+  const q = IX.qById[id]; if (q) return `${id} [${q.status}] ${q.title}`;
+  const d = IX.dById[id]; if (d) return `${id} [${d.status}] ${d.title}`;
+  const u = IX.spec.uc[id]; if (u) return `${id} — ${u.title}`;
+  return id;
+}
+
+// Turns a Markdown link target into an <a> opening tag.
+function linkOpen(fromPath, href, plainText) {
+  href = href.trim();
+  if (/^(https?:|mailto:)/i.test(href)) return `<a class="ext" href="${esc(href)}" target="_blank" rel="noopener">`;
+  let path = href, anchor = '';
+  const h = href.indexOf('#'); if (h >= 0) { path = href.slice(0, h); anchor = href.slice(h + 1); }
+  if (!path) return `<a href="${docHref(fromPath, anchor)}">`;
+  let target = resolvePath(dirOf(fromPath), safeDecode(path));
+  const isDirLink = target.endsWith('/'); target = target.replace(/\/$/, '');
+  // [`D-123`](DECISIONS.md) or [`Q-12`](OPEN_QUESTIONS.md): go to the entry, also when it moved to the archive.
+  const id = plainText.trim();
+  if (!anchor && /^(D-\d{3}|Q-\d{2})$/.test(id) && /(DECISIONS|OPEN_QUESTIONS)\.md$/.test(target)) {
+    const e = IX.dById[id] || IX.qById[id]; if (e) return `<a href="${docHref(e.path, e.anchor)}" title="${esc(idTitle(id))}">`;
+  }
+  if (D.docs[target] !== undefined) {
+    const t = /tasks\/(T-\d{3})\.md$/.exec(target);
+    return `<a href="${docHref(target, anchor)}"${t && IX.taskById[t[1]] ? ` title="${esc(idTitle(t[1]))}"` : ''}>`;
+  }
+  if (D.dirSet.has(target) && (isDirLink || !D.fileSet.has(target))) return `<a href="#/${encPath(target)}/">`;
+  if (D.fileSet.has(target)) {
+    const g = gitUrl(target, false, anchor);
+    return `<a class="file" href="${esc(g || '../' + encPath(target))}" target="_blank" rel="noopener" title="${esc(target)}${g ? ' (GitHub)' : ''}">`;
+  }
+  return `<a class="broken" href="${esc('../' + encPath(target))}" target="_blank" title="${'Not found: ' + esc(target)}">`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Markdown
+// ---------------------------------------------------------------------------------------------------------------------
+const LIST_RE = /^(\s*)([-*+]|\d{1,9}[.)])(\s+|$)(.*)$/;
+const startsBlock = l => /^\s*(#{1,6}\s|```|~~~|>|\|)/.test(l) || /^\s*([-*+]|\d{1,9}[.)])\s+\S/.test(l) || /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(l);
+
+function renderMd(text, ctx) {
+  ctx.slugs = new Map(); ctx.headings = [];
+  let lines = text.split('\n');
+  let fm = '';
+  if (lines[0] === '---') {
+    const end = lines.indexOf('---', 1);
+    if (end > 0) { if (!ctx.task) fm = `<pre class="fm"><code>${esc(lines.slice(1, end).join('\n'))}</code></pre>`; lines = lines.slice(end + 1); }
+  }
+  return fm + blocks(lines, ctx);
+}
+
+function blocks(lines, ctx) {
+  let out = '', i = 0;
+  const blank = l => /^\s*$/.test(l);
+  while (i < lines.length) {
+    const l = lines[i]; let m;
+    if (blank(l)) { i++; continue; }
+    if ((m = l.match(/^(\s*)(`{3,}|~{3,})\s*([^\s`]*)/))) {
+      const close = new RegExp('^\\s*' + escRe(m[2][0]) + '{' + m[2].length + ',}\\s*$'); const ind = m[1].length; const buf = [];
+      for (i++; i < lines.length && !close.test(lines[i]); i++) buf.push(lines[i].slice(Math.min(ind, Math.max(0, lines[i].search(/\S|$/)))));
+      i++;
+      out += `<div class="code"><span class="lang">${esc(m[3])}</span><button class="copy">Copy</button><pre><code>${esc(buf.join('\n'))}</code></pre></div>`;
+      continue;
+    }
+    if (/^\s*<!--/.test(l)) { while (i < lines.length && !lines[i].includes('-->')) i++; i++; continue; }
+    if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) {
+      const n = m[1].length; let id = slug(m[2]); const c = ctx.slugs.get(id) || 0; ctx.slugs.set(id, c + 1); if (c) id += '-' + c;
+      ctx.headings.push({ n, id, raw: m[2] });
+      out += `<h${n} id="${esc(id)}"><a class="hl" href="${docHref(ctx.path, id)}">#</a>${inline(m[2], ctx)}</h${n}>`; i++; continue;
+    }
+    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(l)) { out += '<hr>'; i++; continue; }
+    if (/^\s*\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+      const head = splitRow(l);
+      const al = splitRow(lines[i + 1]).map(c => /^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : '');
+      const td = (tag, cells) => '<tr>' + head.map((_, k) => `<${tag}${al[k] ? ` style="text-align:${al[k]}"` : ''}>${inline(cells[k] ?? '', ctx)}</${tag}>`).join('') + '</tr>';
+      let body = '';
+      for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++) body += td('td', splitRow(lines[i]));
+      out += `<div class="tw"><table><thead>${td('th', head)}</thead><tbody>${body}</tbody></table></div>`; continue;
+    }
+    if (/^\s*>/.test(l)) {
+      const buf = []; while (i < lines.length && /^\s*>/.test(lines[i])) buf.push(lines[i++].replace(/^\s*> ?/, ''));
+      out += `<blockquote>${blocks(buf, ctx)}</blockquote>`; continue;
+    }
+    if (LIST_RE.test(l) && /^\s*([-*+]|\d{1,9}[.)])\s+\S/.test(l)) { const r = list(lines, i, ctx); out += r.html; i = r.i; continue; }
+    const buf = [l]; i++;
+    while (i < lines.length && !blank(lines[i]) && !startsBlock(lines[i])) buf.push(lines[i++]);
+    const html = inline(buf.join('\n'), ctx);
+    out += /^\s*<(details|\/details|summary)/i.test(buf[0]) ? html : `<p>${html}</p>`;
+  }
+  return out;
+}
+
+function list(lines, i, ctx) {
+  const first = lines[i].match(LIST_RE);
+  const base = first[1].length, ordered = /\d/.test(first[2]);
+  const sameKind = m => m && m[1].length < base + 2 && /\d/.test(m[2]) === ordered && m[4] !== undefined;
+  const items = []; let cur = null, loose = false, sawBlank = false;
+  while (i < lines.length) {
+    const l = lines[i], m = l.match(LIST_RE);
+    if (sameKind(m) && (m[1].length >= base || !cur)) {
+      if (sawBlank) loose = true;
+      cur = { lines: [m[4]], ind: m[1].length + m[2].length + Math.max(1, Math.min(m[3].length, 4)) }; items.push(cur); sawBlank = false; i++; continue;
+    }
+    if (/^\s*$/.test(l)) {
+      let j = i + 1; while (j < lines.length && /^\s*$/.test(lines[j])) j++;
+      if (j >= lines.length) break;
+      const nm = lines[j].match(LIST_RE);
+      if (sameKind(nm) || lines[j].search(/\S/) >= cur.ind) { cur.lines.push(''); sawBlank = true; i++; continue; }
+      break;
+    }
+    const ind = l.search(/\S/);
+    if (ind >= cur.ind) { cur.lines.push(l.slice(cur.ind)); i++; continue; }
+    if (m && m[1].length >= base + 2) { cur.lines.push(l.slice(Math.min(ind, cur.ind))); i++; continue; }
+    if (sawBlank || ind < base || startsBlock(l)) break;
+    cur.lines.push(l.trim()); i++;   // lazy continuation
+  }
+  const tag = ordered ? 'ol' : 'ul';
+  const start = ordered && parseInt(first[2]) !== 1 ? ` start="${parseInt(first[2])}"` : '';
+  const lis = items.map(it => {
+    let html = blocks(it.lines, ctx);
+    if (!loose) html = html.replace(/^<p>([\s\S]*?)<\/p>/, '$1');
+    html = html.replace(/^\[( |x|X)\]\s/, (_, x) => `<input type="checkbox" disabled${x !== ' ' ? ' checked' : ''}> `);
+    return `<li>${html}</li>`;
+  }).join('');
+  return { html: `<${tag}${start}>${lis}</${tag}>`, i };
+}
+
+function inline(src, ctx) {
+  const store = [];
+  const ph = html => '\u0000' + (store.push(html) - 1) + '\u0001';
+  let s = src;
+  s = s.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_, t, code) => ph(`<code>${esc(code.replace(/^ ([\s\S]*) $/, '$1'))}</code>`));
+  s = s.replace(/<!--[\s\S]*?-->/g, '');
+  s = s.replace(/\\\n/g, ph('<br>'));
+  s = s.replace(/\\([\\`*_{}\[\]()#+\-.!|<>~"])/g, (_, c) => ph(esc(c)));
+  s = s.replace(/<a (?:id|name)="([^"]+)"\s*><\/a>/g, (_, a) => ph(`<a id="${esc(a)}" class="anchor-target"></a>`));
+  s = s.replace(/<\/?(?:br|kbd|sub|sup|details|summary|b|i|em|strong|u|del)\s*\/?>/gi, m => ph(m.toLowerCase()));
+  s = s.replace(/<(https?:\/\/[^>\s]+)>/g, (_, u) => ph(`<a class="ext" href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`));
+  s = esc(s);
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^]*?&quot;)?\)/g, (_, alt, href) => {
+    const h = unent(href); const url = /^https?:/i.test(h) ? h : '../' + encPath(resolvePath(dirOf(ctx.path), safeDecode(h)));
+    return ph(`<img alt="${alt}" src="${esc(url)}">`);
+  });
+  s = s.replace(/\[((?:[^\[\]]|\[[^\]]*\])+)\]\(([^)\s]*)(?:\s+&quot;([^]*?)&quot;)?\)/g, (_, text, href, title) => {
+    const plain = unent(text.replace(/\u0000(\d+)\u0001/g, (_, k) => store[k].replace(/<[^>]+>/g, '')).replace(/[*_]/g, ''));
+    let open = linkOpen(ctx.path, unent(href), unent(plain));
+    if (title) open = open.replace(/^<a /, `<a title="${title}" `);
+    return ph(open + emph(text) + '</a>');
+  });
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<\u0000]+[^\s<.,;:)'"\]\u0000])/g, (_, pre, u) => pre + ph(`<a class="ext" href="${u}" target="_blank" rel="noopener">${u}</a>`));
+  s = emph(s);
+  s = s.replace(/ {2,}\n/g, '<br>');
+  for (let n = 0; n < 5 && s.includes('\u0000'); n++) s = s.replace(/\u0000(\d+)\u0001/g, (_, k) => store[k]);
+  return s;
+}
+function emph(s) {
+  return s.replace(/\*\*(?=\S)([^]*?\S)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w])__(?=\S)([^]*?\S)__(?!\w)/g, '$1<strong>$2</strong>')
+    .replace(/~~(?=\S)([^]*?\S)~~/g, '<del>$1</del>')
+    .replace(/(^|[^\w*])\*(?=[^\s*])((?:[^*]|\*\*)*?[^\s*])\*(?![\w*])/g, '$1<em>$2</em>')
+    .replace(/(^|[^\w])_(?=[^\s_])([^]*?[^\s_]|[^\s_])_(?!\w)/g, '$1<em>$2</em>');
+}
+
+// After render: link bare IDs and spec sections, give table rows an id, sortable tables, copy buttons.
+// `§ n.n` links to the spec where it means the spec: in the spec, in a task file and in TASKS.md (unless a file name
+// stands right before it: `AGENTS.md § 5` is a section of AGENTS.md), and elsewhere only after the word "spec"
+// ("spec § 12.2, § 12.3"). FORMATS.md § 1 or AGENTS.md § 5 is not a section of the spec.
+const afterFile = before => /\.md[`'")\]]*\s*$/.test(before);
+const afterSpec = before => /\bspec(?:ification)?\s+(?:§\s?[\d.]+\s*(?:,|and|–|-)?\s*)*$/i.test(before);
+const specSection = (path, before) => afterSpec(before) || (!afterFile(before) && (path === SPEC || path === 'docs/TASKS.md' || /^docs\/tasks\/T-\d{3}\.md$/.test(path)));
+function enhance(root, ctx) {
+  const ids = new Set($$('[id]', root).map(e => e.id));
+  for (const tr of $$('tbody tr', root)) {
+    const first = tr.cells[0] && tr.cells[0].textContent.trim();
+    if (first && /^[A-Z]{1,3}-?\d{1,3}$/.test(first)) { tr.cells[0].style.whiteSpace = 'nowrap'; const id = first.toLowerCase(); if (!ids.has(id)) { tr.id = id; ids.add(id); } }
+  }
+  const isTask = !!ctx.task;
+  const localRe = /\b([LCOT]\d{1,2})\b/g;
+  const wrap = (node, href, title) => { const a = document.createElement('a'); a.href = href; a.className = 'idl'; if (title) a.title = title; node.replaceWith(a); a.appendChild(node); };
+  // IDs inside <code> with nothing else
+  for (const code of $$('code', root)) {
+    if (code.closest('a,pre,h1,h2,h3,h4,h5,h6')) continue;
+    const t = code.textContent.trim();
+    let href = null, title = null, m;
+    if (ID_ONLY.test(t)) { href = idHref(t); title = idTitle(t); }
+    else if ((m = t.match(/^§\s?(\d{1,2}(?:\.\d{1,2})*)$/)) && specSection(ctx.path, code.previousSibling ? code.previousSibling.textContent : '')) { const r = specRef('§ ' + m[1]); if (r) { href = r.href; title = r.title; } }
+    else if (isTask && /^[LCOT]\d{1,2}$/.test(t) && ids.has(t.toLowerCase())) href = docHref(ctx.path, t.toLowerCase());
+    if (href) wrap(code, href, title);
+  }
+  // bare IDs and spec sections in text
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('a,code,pre,h1,h2,h3,h4,h5,h6,script,select,option') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  const re = new RegExp(ID_RE.source + '|' + SEC_RE.source + (isTask ? '|' + localRe.source : ''), 'g');
+  for (const n of nodes) {
+    const text = n.nodeValue; re.lastIndex = 0; if (!re.test(text)) continue; re.lastIndex = 0;
+    const frag = document.createDocumentFragment(); let last = 0, m, any = false;
+    while ((m = re.exec(text))) {
+      const tok = m[0]; let href = null, title = null;
+      if (tok.startsWith('§')) {
+        const pre = text.slice(0, m.index);
+        const before = /\S/.test(pre) ? pre : (n.previousSibling ? n.previousSibling.textContent : '') + pre;
+        if (specSection(ctx.path, before)) { const r = specRef('§ ' + tok.replace(/^§\s?/, '')); if (r) { href = r.href; title = r.title; } }
+      } else if (/^[LCOT]\d/.test(tok)) { if (ids.has(tok.toLowerCase())) href = docHref(ctx.path, tok.toLowerCase()); }
+      else { href = idHref(tok); title = idTitle(tok); }
+      if (!href) continue;
+      any = true;
+      frag.append(text.slice(last, m.index));
+      const a = document.createElement('a'); a.href = href; a.className = 'idl'; a.textContent = tok; if (title) a.title = title; frag.append(a);
+      last = m.index + tok.length;
+    }
+    if (!any) continue;
+    frag.append(text.slice(last)); n.replaceWith(frag);
+  }
+  for (const b of $$('.code .copy', root)) b.onclick = () => copy(b.parentElement.querySelector('code').textContent, 'code');
+  for (const th of $$('thead th', root)) th.onclick = () => sortTable(th);
+}
+
+function sortTable(th) {
+  const table = th.closest('table'), k = th.cellIndex, tb = table.tBodies[0];
+  const dir = th.classList.contains('asc') ? -1 : 1;
+  $$('th', table).forEach(x => x.classList.remove('asc', 'desc')); th.classList.add(dir > 0 ? 'asc' : 'desc');
+  const rows = [...tb.rows];
+  rows.sort((a, b) => dir * (a.cells[k]?.textContent.trim() || '').localeCompare(b.cells[k]?.textContent.trim() || '', undefined, { numeric: true }));
+  rows.forEach(r => tb.appendChild(r));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Routing
+// ---------------------------------------------------------------------------------------------------------------------
+let current = { kind: '', path: '', params: new URLSearchParams() };
+function parseHash() {
+  const h = location.hash.slice(1);
+  const qi = h.indexOf('?');
+  const head = qi >= 0 ? h.slice(0, qi) : h, params = new URLSearchParams(qi >= 0 ? h.slice(qi + 1) : '');
+  if (head.startsWith('!')) return { kind: 'view', path: head.slice(1), params };
+  if (head.startsWith('/')) { const p = safeDecode(head.slice(1)); return { kind: p.endsWith('/') || p === '' ? 'dir' : 'doc', path: p.replace(/\/$/, ''), params }; }
+  return { kind: 'view', path: 'home', params };
+}
+function go(hash, replace) { if (replace) history.replaceState(null, '', hash); else location.hash = hash; if (replace) route(); }
+
+function route() {
+  if (!D) return;
+  const r = parseHash(); const prev = current; current = r;
+  const sameDoc = prev.kind === 'doc' && r.kind === 'doc' && prev.path === r.path && prev.params.get('raw') === r.params.get('raw') && prev.params.get('q') === r.params.get('q');
+  if (sameDoc) { scrollToAnchor(r.params.get('a')); markSide(); return; }
+  const c = $('#v-content'); $('#v-toc').innerHTML = '';
+  if (r.kind === 'doc') renderDoc(c, r.path, r.params);
+  else if (r.kind === 'dir') renderDir(c, r.path);
+  else (VIEWS[r.path] || VIEWS.home)(c, r.params);
+  if (r.kind !== 'doc' || !r.params.get('a')) $('#v-main').scrollTop = 0;
+  markSide();
+  if (r.kind === 'doc' && D.docs[r.path] !== undefined) pushHistory(r.path);
+}
+
+function pushHistory(path) {
+  const h = LS.get('history', []).filter(p => p !== path); h.unshift(path); LS.set('history', h.slice(0, 15));
+}
+
+function scrollToAnchor(a) {
+  if (!a) return;
+  const el = document.getElementById(a) || document.getElementById(a.toLowerCase());
+  if (!el) return;
+  const tgt = el.classList.contains('anchor-target') ? (el.closest('p')?.nextElementSibling || el) : el;
+  tgt.scrollIntoView({ block: 'start' });
+  const fl = tgt.tagName === 'TR' ? tgt : tgt;
+  fl.classList.remove('flash'); void fl.offsetWidth; fl.classList.add('flash');
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Document view
+// ---------------------------------------------------------------------------------------------------------------------
+function crumbs(path, isDir) {
+  const parts = path ? path.split('/') : [];
+  let acc = '', html = `<a href="#/">repo</a>`;
+  parts.forEach((p, k) => { acc += (acc ? '/' : '') + p; html += ' / ' + (k === parts.length - 1 && !isDir ? `<b>${esc(p)}</b>` : `<a href="#/${encPath(acc)}/">${esc(p)}</a>`); });
+  return `<span class="crumbs">${html}</span>`;
+}
+
+function renderDoc(c, path, params) {
+  const text = D.docs[path];
+  if (text === undefined) {
+    const g = D.fileSet.has(path) ? gitUrl(path) : '';
+    c.innerHTML = `<div class="toolbar">${crumbs(path)}</div><div class="empty">${D.fileSet.has(path) ? 'Not a Markdown document.' : 'Not found: <code>' + esc(path) + '</code>'}
+      ${g ? ` <a href="${esc(g)}" target="_blank">Open on GitHub</a>` : ''} <a href="../${esc(encPath(path))}" target="_blank">Open the local file</a></div>`;
+    return;
+  }
+  const task = IX.tasks.find(t => t.path === path);
+  const ctx = { path, task };
+  const raw = params.get('raw') === '1';
+  const g = gitUrl(path, false, params.get('a'));
+  const vs = D.root ? `vscode://file/${D.root}/${path}` : '';
+  let html = `<div class="toolbar">${crumbs(path)}
+    ${D.dirtySet.has(path) ? '<span class="badge dirty" title="Changed in the working tree since the last commit">modified</span>' : ''}
+    <a class="btn" href="${docHref(path, null, raw ? null : { raw: 1 })}" title="Markdown source (s)">${raw ? 'Rendered' : 'Source'}</a>
+    ${g ? `<a class="btn" href="${esc(g)}" target="_blank" rel="noopener" title="Open on GitHub (g)">GitHub ↗</a><button data-copy="${esc(g)}" data-what="GitHub link">Copy GitHub link</button>` : ''}
+    <button data-copy="${esc(path)}" data-what="path">Copy path</button>
+    ${vs ? `<a class="btn" href="${esc(vs)}" title="Open in VS Code">VS Code</a>` : ''}
+    </div>`;
+  if (task) html += taskCard(task);
+  if (raw) {
+    html += `<pre class="raw">${text.split('\n').map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>`;
+    c.innerHTML = html;
+  } else {
+    html += `<div id="v-hits"></div><article class="md">${renderMd(text, ctx)}</article>`;
+    c.innerHTML = html;
+    enhance($('article.md', c), ctx);
+  }
+  bindCopy(c);
+  renderToc(ctx, path, task);
+  const q = params.get('q');
+  if (q) highlight($('article.md', c) || $('pre.raw', c), q);
+  if (params.get('a')) requestAnimationFrame(() => scrollToAnchor(params.get('a')));
+}
+function bindCopy(c) { for (const b of $$('[data-copy]', c)) b.onclick = () => copy(b.dataset.copy, b.dataset.what); }
+// A task's `spec` entries, each a link to its heading in the spec.
+const specLinks = refs => refs.map(r => { const s = specRef(r); return s ? `<a href="${s.href}" title="${esc(s.title)}">${esc(r)}</a>` : `<span title="Not a heading of docs/SPEC.md">${esc(r)}</span>`; }).join(', ');
+const relHref = v => '#!release?v=' + encodeURIComponent(v.key);
+const relName = v => v.mvp ? `MVP ${v.name}` : v.name;
+const relLink = t => t.release ? `<a href="${relHref(t.release)}" title="${esc(t.placeWhy)}">${esc(relName(t.release))}</a>` : `<a class="muted" href="#!release" title="${esc(t.placeWhy)}">not placed</a>`;
+const critMet = t => t.critList.filter(c => c.state === 'met' || c.state === 'waived').length;
+const critHtml = t => t.critList.length ? `${critMet(t)}/${t.critList.length} met${Object.entries(t.crit).filter(([s]) => !['met', 'waived', 'open'].includes(s)).map(([s, n]) => `, ${n} ${esc(s)}`).join('')}` : '—';
+
+function taskCard(t) {
+  const list = sideItems('tasks').filter(x => x.task);
+  const k = list.findIndex(x => x.task === t);
+  const prev = k > 0 ? list[k - 1] : null, next = k >= 0 && k < list.length - 1 ? list[k + 1] : null;
+  const bl = (t.blockedBy || []).map(b => { const h = idHref(b); const r = resolved(b); return h ? `<a href="${h}" title="${esc(idTitle(b))}${r ? ' (resolved)' : ''}">${r ? `<del>${esc(b)}</del>` : esc(b)}</a>` : esc(b); }).join(', ') || '—';
+  const blocks = IX.tasks.filter(o => (o.blockedBy || []).includes(t.id));
+  const files = Object.entries(t.files || {}).map(([k2, v]) => {
+    const p = String(v).split(/\s+/)[0]; const target = p.replace(/\/$/, '');
+    const href = D.docs[target] !== undefined ? docHref(target) : D.dirSet.has(target) && !D.fileSet.has(target) ? `#/${encPath(target)}/` : (gitUrl(target) || '../' + encPath(target));
+    const ext = !href.startsWith('#');
+    return `<a href="${esc(href)}"${ext ? ' target="_blank" class="file"' : ''} title="${esc(v)}">${esc(k2)}</a>`;
+  }).join(' · ');
+  return `<div class="card">
+    <div class="row">${badge(t.status)} ${t.priority || OPEN_STATUSES.includes(t.status) ? prio(t) : ''}
+      <span class="k">release</span> ${relLink(t)}
+      <span class="k">spec</span> <span>${specLinks(t.spec) || "—"}</span></div>
+    <div class="row" style="margin-top:4px"><span class="k">owner</span> ${esc(t.owner || '—')}
+      <span class="k">updated</span> ${esc(t.updated || '—')} ${t.closed ? `<span class="k">closed</span> ${esc(t.closed)}` : ''}
+      <span class="k">open rows</span> ${t.agent} agent, ${t.human} human <span class="k">criteria</span> ${critHtml(t)}
+      <span class="nav">${prev ? `<a class="btn" href="${docHref(prev.task.path)}" title="${esc(prev.task.id + ' ' + prev.task.title)} ( [ )">◀ ${esc(prev.task.id)}</a>` : ''}
+      ${next ? `<a class="btn" href="${docHref(next.task.path)}" title="${esc(next.task.id + ' ' + next.task.title)} ( ] )">${esc(next.task.id)} ▶</a>` : ''}</span></div>
+    <div class="row" style="margin-top:4px"><span class="k">blocked by</span> <span>${bl}</span>
+      ${blocks.length ? `<span class="k">blocks</span> <span>${blocks.map(o => `<a href="${docHref(o.path)}" title="${esc(idTitle(o.id))}">${o.id}</a>`).join(", ")}</span>` : ''}</div>
+    ${files ? `<div class="row" style="margin-top:4px"><span class="k">files</span> <span>${files}</span></div>` : ''}
+  </div>`;
+}
+
+let tocObserver = null;
+function renderToc(ctx, path, task) {
+  const toc = $('#v-toc');
+  const hs = (ctx.headings || []).filter(h => h.n === 2 || h.n === 3);
+  let html = '';
+  if (hs.length) html += '<h4>Contents</h4>' + hs.map(h => `<a class="l${h.n}" href="${docHref(path, h.id)}" data-id="${esc(h.id)}">${esc(h.raw.replace(/[`*]/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'))}</a>`).join('');
+  const refs = new Set(IX.back[path] || []);
+  if (task) for (const p of IX.mentions[task.id] || []) refs.add(p);
+  refs.delete(path);
+  if (refs.size) html += `<h4>Referenced by (${refs.size})</h4>` + [...refs].sort().map(p => `<a href="${docHref(p, null, task ? { q: task.id } : null)}" title="${esc(p)}">${esc(IX.titles[p] || p)}</a>`).join('');
+  toc.innerHTML = html;
+  if (tocObserver) tocObserver.disconnect();
+  const links = new Map($$('a[data-id]', toc).map(a => [a.dataset.id, a]));
+  if (!links.size) return;
+  tocObserver = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) { $$('a.act', toc).forEach(a => a.classList.remove('act')); links.get(e.target.id)?.classList.add('act'); }
+  }, { root: $('#v-main'), rootMargin: '0px 0px -75% 0px' });
+  for (const id of links.keys()) { const el = document.getElementById(id); if (el) tocObserver.observe(el); }
+}
+
+// In-document search hits: <mark> each term, n / N step through them.
+let hits = [], hitIdx = -1;
+function highlight(root, q) {
+  const terms = queryTerms(q).terms; if (!root || !terms.length) return;
+  const re = new RegExp(terms.map(escRe).join('|'), 'gi');
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) {
+    const t = n.nodeValue; re.lastIndex = 0; if (!re.test(t)) continue; re.lastIndex = 0;
+    const f = document.createDocumentFragment(); let last = 0, m;
+    while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } f.append(t.slice(last, m.index)); const mk = document.createElement('mark'); mk.className = 'hit'; mk.textContent = m[0]; f.append(mk); last = m.index + m[0].length; }
+    f.append(t.slice(last)); n.replaceWith(f);
+  }
+  hits = $$('mark.hit', root); hitIdx = -1;
+  const bar = $('#v-hits'); if (!bar) return;
+  bar.style.display = 'flex';
+  bar.innerHTML = `<span id="v-hitn"></span><button title="Previous (N)">↑</button><button title="Next (n)">↓</button><button title="Clear">✕</button>`;
+  const [up, down, x] = $$('button', bar);
+  up.onclick = () => stepHit(-1); down.onclick = () => stepHit(1);
+  x.onclick = () => { const p = new URLSearchParams(current.params); p.delete('q'); go(docHref(current.path, null, Object.fromEntries(p)), true); };
+  stepHit(1);
+}
+function stepHit(d) {
+  if (!hits.length) { const n = $('#v-hitn'); if (n) n.textContent = 'no match'; return; }
+  hits[hitIdx]?.classList.remove('cur');
+  hitIdx = (hitIdx + d + hits.length) % hits.length;
+  hits[hitIdx].classList.add('cur'); hits[hitIdx].scrollIntoView({ block: 'center' });
+  $('#v-hitn').textContent = `${hitIdx + 1} / ${hits.length}`;
+}
+
+function renderDir(c, path) {
+  const prefix = path ? path + '/' : '';
+  const dirs = new Set(), files = [];
+  for (const f of D.fileSet) if (f.startsWith(prefix)) { const rest = f.slice(prefix.length); const k = rest.indexOf('/'); if (k >= 0) dirs.add(rest.slice(0, k)); else files.push(rest); }
+  const g = gitUrl(path, true);
+  let html = `<div class="toolbar">${crumbs(path, true)}${g ? `<a class="btn" href="${esc(g)}" target="_blank">GitHub ↗</a>` : ''}</div>`;
+  if (!dirs.size && !files.length) { c.innerHTML = html + `<div class="empty">No such folder in the file list: <code>${esc(path)}</code>.</div>`; return; }
+  html += '<div class="board"><table><tbody>';
+  for (const d of [...dirs].sort()) html += `<tr><td>📁 <a href="#/${encPath(prefix + d)}/">${esc(d)}/</a></td><td></td></tr>`;
+  for (const f of files.sort()) {
+    const p = prefix + f; const isDoc = D.docs[p] !== undefined; const gg = gitUrl(p);
+    html += `<tr><td>${isDoc ? `📄 <a href="${docHref(p)}">${esc(f)}</a>` : `<a href="${esc(gg || '../' + encPath(p))}" target="_blank" class="muted">${esc(f)}</a>`}</td><td class="muted">${isDoc ? esc(IX.titles[p]) : ''}</td></tr>`;
+  }
+  html += '</tbody></table></div>';
+  const readme = prefix + 'README.md';
+  if (D.docs[readme] !== undefined) { const ctx = { path: readme }; html += `<hr><article class="md">${renderMd(D.docs[readme], ctx)}</article>`; c.innerHTML = html; enhance($('article.md', c), ctx); }
+  else c.innerHTML = html;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Views
+// ---------------------------------------------------------------------------------------------------------------------
+const VIEWS = {};
+const openTasks = () => IX.tasks.filter(t => OPEN_STATUSES.includes(t.status));
+const byStatus = (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.id.localeCompare(b.id);
+// A blocked_by entry is resolved when it is a done task or an answered question (AGENTS.md § 5).
+const resolved = id => IX.taskById[id] ? IX.taskById[id].status === 'done' : IX.qById[id] ? IX.qById[id].status !== 'open' : false;
+const qOpen = () => IX.questions.filter(q => q.status === 'open');
+const isOpenTask = t => !!t && OPEN_STATUSES.includes(t.status);
+const uniq = a => [...new Set(a)];
+const unresolvedBlockers = t => (t.blockedBy || []).filter(b => !resolved(b));
+const tlink = t => `<a class="tl" href="${docHref(t.path)}" title="${esc(idTitle(t.id))}">${dot(t.status)}${t.id}</a>`;
+const big = s => `<span class="muted" style="font-size:.6em">${s}</span>`;
+
+// What holds an Open row back: an unresolved `blocked_by` of its task, an open task or open question its Needs names,
+// another open row of the same task its Needs names. An empty list means the row can start.
+function rowHeld(r) {
+  const t = r.task, why = [];
+  if (t.status === 'blocked') why.push(...(unresolvedBlockers(t).length ? unresolvedBlockers(t) : ['task is blocked']));
+  for (const m of r.needs.matchAll(/\b(T-\d{3}|Q-\d{2})\b/g)) {
+    const id = m[1]; if (id === t.id) continue;
+    if (id.startsWith('Q-') ? IX.qById[id]?.status === 'open' : isOpenTask(IX.taskById[id])) why.push(id);
+  }
+  for (const m of r.needs.matchAll(/\bO\d+\b/g)) if (m[0] !== r.id && t.rows.some(x => x.id === m[0])) why.push(m[0]);
+  return uniq(why);
+}
+function work() {
+  if (IX.work) return IX.work;
+  const open = openTasks(), rows = open.flatMap(t => t.rows);
+  for (const r of rows) r.held = rowHeld(r);
+  // How many open tasks wait on each task: by `blocked_by` or by a row's Needs.
+  const waiters = {};
+  for (const t of open) {
+    const on = [...unresolvedBlockers(t).filter(b => IX.taskById[b]), ...t.rows.flatMap(r => [...r.needs.matchAll(/\bT-\d{3}\b/g)].map(m => m[0]).filter(id => id !== t.id && isOpenTask(IX.taskById[id])))];
+    for (const d of uniq(on)) (waiters[d] ||= new Set()).add(t.id);
+  }
+  return IX.work = { open, rows, waitedOnBy: id => waiters[id]?.size || 0 };
+}
+
+const rowHref = r => docHref(r.task.path, r.id.toLowerCase());
+const rowLink = r => `<a href="${rowHref(r)}" title="${esc(idTitle(r.task.id))}">${esc(r.key)}</a>`;
+const heldHtml = r => r.held.map(w => /^O\d+$/.test(w) ? `<a href="${docHref(r.task.path, w.toLowerCase())}">${w}</a>` : esc(w)).join(', ');
+const stepHtml = r => inline(r.step, { path: r.task.path });
+const needsHtml = r => r.needs === '—' ? '<span class="muted">—</span>' : inline(r.needs, { path: r.task.path });
+// One ## section of a document, rendered, its links resolved from that document.
+function mdSection(path, name) {
+  const text = D.docs[path]; if (text === undefined) return '';
+  const lines = text.split('\n'), start = lines.findIndex(l => l.trim() === '## ' + name); if (start < 0) return '';
+  let end = start + 1; while (end < lines.length && !/^## /.test(lines[end])) end++;
+  return blocks(lines.slice(start + 1, end), { path, slugs: new Map(), headings: [] });
+}
+function mdSectionText(path, name) {
+  const text = D.docs[path]; if (text === undefined) return '';
+  const lines = text.split('\n'), start = lines.findIndex(l => l.trim() === '## ' + name); if (start < 0) return '';
+  let end = start + 1; while (end < lines.length && !/^## /.test(lines[end])) end++;
+  return lines.slice(start + 1, end).join('\n');
+}
+const statusTable = name => D.docs[STATUS] === undefined ? null : sectionTable(D.docs[STATUS].split('\n'), name);
+function queueCounts() {
+  const { open, rows } = work();
+  const ready = rows.filter(r => r.who === 'agent' && !r.held.length);
+  return { ready, tasks: p => open.filter(t => t.priority === p).length, n: p => ready.filter(r => r.task.priority === p).length };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Release progress: what each version of the spec roadmap holds, and how far its tasks are
+// ---------------------------------------------------------------------------------------------------------------------
+const BAR_ORDER = ['done', 'review', 'in-progress', 'todo', 'blocked', 'dropped'];
+const relTasks = v => IX.tasks.filter(t => t.release === v);
+const notPlaced = () => IX.tasks.filter(t => !t.release);
+function stats(list) {
+  const live = list.filter(t => t.status !== 'dropped');
+  const s = { all: list.length, total: live.length, done: live.filter(t => t.status === 'done').length, byStatus: {}, byPrio: {}, crit: 0, critMet: 0, human: 0, agent: 0 };
+  for (const t of list) {
+    s.byStatus[t.status] = (s.byStatus[t.status] || 0) + 1;
+    const p = t.priority || 'none'; (s.byPrio[p] ||= {})[t.status] = (s.byPrio[p][t.status] || 0) + 1;
+    if (t.status !== 'dropped') { s.crit += t.critList.length; s.critMet += critMet(t); }
+    if (isOpenTask(t)) { s.human += t.human; s.agent += t.agent; }
+  }
+  s.open = s.total - s.done;
+  s.pct = s.total ? Math.round(100 * s.done / s.total) : 0;
+  return s;
+}
+function meter(list, isBig) {
+  const n = list.length; if (!n) return `<div class="meter${isBig ? ' big' : ''}" title="no task"></div>`;
+  const parts = BAR_ORDER.map(s => [s, list.filter(t => t.status === s).length]).filter(([, k]) => k);
+  return `<div class="meter${isBig ? ' big' : ''}" role="img" aria-label="${esc(parts.map(([s, k]) => `${k} ${s}`).join(', '))}" title="${esc(parts.map(([s, k]) => `${s} ${k}`).join(', '))}">${parts.map(([s, k]) => `<span style="flex:${k};background:var(--b-${s},var(--s-${s}))"></span>`).join('')}</div>`;
+}
+function progress(list, isBig) {
+  const s = stats(list);
+  return `<div class="prog">${meter(list, isBig)}<span class="num">${s.done} of ${s.total} done · ${s.pct} %</span></div>`;
+}
+const legend = () => `<div class="legend">${BAR_ORDER.map(s => `<span><span class="bdot" style="background:var(--b-${s},var(--s-${s}))"></span>${s}</span>`).join('')}</div>`;
+const critBar = (met, total) => total ? `<div class="prog"><div class="meter" style="min-width:60px" title="${met} of ${total} criteria met or waived"><span style="flex:${met};background:var(--b-done)"></span><span style="flex:${total - met};background:var(--b-todo)"></span></div><span class="num">${met}/${total}</span></div>` : '<span class="muted">—</span>';
+// The task IDs a text names, a range `T-006`–`T-037` as every ID in it.
+function taskIdsIn(text) {
+  const out = [];
+  const rest = text.replace(/`?T-(\d{3})`?\s*[–-]\s*`?T-(\d{3})`?/g, (_, a, b) => { for (let k = +a; k <= +b && k - +a < 500; k++) out.push('T-' + String(k).padStart(3, '0')); return ' '; });
+  for (const m of rest.matchAll(/\bT-\d{3}\b/g)) out.push(m[0]);
+  return uniq(out);
+}
+// What STATUS.md § Summary says about the MVP: the sentences that name it, the tasks in it and the tasks outside it.
+function statusMvp() {
+  const sum = mdSectionText(STATUS, 'Summary'); const inIds = new Set(), outIds = new Set(), quotes = [];
+  for (const s of sum.split(/(?<=[.;])\s+|\n/)) {
+    if (!/\bMVP\b/.test(s)) continue;
+    const ids = taskIdsIn(s); if (!ids.length) continue;
+    quotes.push(s.trim());
+    for (const id of ids) (/\boutside\b/i.test(s) ? outIds : inIds).add(id);
+  }
+  return { inIds, outIds, quotes };
+}
+// A roadmap item's tasks: every task whose `spec` cites one of the item's references, whatever its version.
+const itemTasks = it => IX.tasks.filter(t => t.spec.some(r => it.refs.some(i => refMatch(r, i))));
+function itemState(it, tasks) {
+  if (!it.refs.length) return '<span class="muted" title="The item names no use case and no section">no reference</span>';
+  const live = tasks.filter(t => t.status !== 'dropped');
+  if (!live.length) return '<span class="warn">no task</span>';
+  const n = live.filter(t => t.status !== 'done').length;
+  return n ? `<span class="badge" style="background:var(--s-in-progress)" title="${n} of ${live.length} tasks open">open</span>` : badge('done');
+}
+const relKey = v => v ? v.key : 'none';
+
+VIEWS.release = (c, params) => {
+  const { versions, sec } = IX.roadmap;
+  if (!versions.length) { c.innerHTML = `<div class="board"><h1>Release progress</h1><div class="empty">No roadmap in <a href="${docHref(SPEC)}">docs/SPEC.md</a>: the viewer looks for a heading <code>## n. Roadmap</code> with a bold line per version.</div></div>`; return; }
+  const v = versions.find(x => x.key === params.get('v')) || versions.find(x => x.mvp);
+  const list = relTasks(v), s = stats(list), open = list.filter(isOpenTask).sort(byPriority), done = list.filter(t => !isOpenTask(t)).sort((a, b) => (b.closed || '').localeCompare(a.closed || '') || b.id.localeCompare(a.id));
+  const secHref = IX.roadmap.anchor ? docHref(SPEC, IX.roadmap.anchor) : docHref(SPEC);
+  const tabs = versions.map(x => { const l = relTasks(x); const st = stats(l); return `<a class="chip ${x === v ? 'on' : ''}" href="${relHref(x)}">${esc(relName(x))} <b>${st.done}/${st.total}</b></a>`; }).join('');
+  const prios = [...PRIORITIES, 'none'].filter(p => s.byPrio[p]);
+  const cell = (p, st) => { const n = (s.byPrio[p] || {})[st] || 0; return n ? `<a href="#!tasks?release=${encodeURIComponent(v.key)}&prio=${p}&status=${st}">${n}</a>` : '<span class="muted">·</span>'; };
+  const matrix = `<table class="matrix"><thead><tr><th>Priority</th>${STATUS_ORDER.map(st => `<th>${badge(st)}</th>`).join('')}<th>Tasks</th><th>Progress</th></tr></thead><tbody>
+    ${prios.map(p => { const l = list.filter(t => (t.priority || 'none') === p); return `<tr><td>${prio(p === 'none' ? {} : { priority: p })}</td>${STATUS_ORDER.map(st => `<td>${cell(p, st)}</td>`).join('')}<td><a href="#!tasks?release=${encodeURIComponent(v.key)}&prio=${p}&status=${STATUS_ORDER.join(',')}"><b>${l.length}</b></a></td><td style="min-width:160px">${progress(l)}</td></tr>`; }).join('') || `<tr><td colspan="${STATUS_ORDER.length + 3}" class="empty">No task is placed in ${esc(v.name)}.</td></tr>`}
+    </tbody></table>`;
+  // What holds the rest back.
+  const humanRows = open.flatMap(t => t.rows.filter(r => r.who === 'human'));
+  const blockedTasks = open.filter(t => unresolvedBlockers(t).length);
+  const heldAgent = open.flatMap(t => t.rows.filter(r => r.who === 'agent')).filter(r => rowHeld(r).length);
+  const inRel = new Set(list.map(t => t.id));
+  const kb = statusTable('Known broken'), dn = statusTable('Do next');
+  const namesRel = text => taskIdsIn(text).some(id => inRel.has(id));
+  const kbRows = kb ? kb.rows.filter(r => r.join('').replace(/[-—\s|]/g, '')) : [];
+  const dnRows = dn ? dn.rows.filter(r => namesRel(r.join(' '))) : [];
+  const ctx = { path: STATUS };
+  const accTasks = list.filter(t => t.spec.includes('§ ' + sec));
+  const items = v.items.map(it => { const ts = itemTasks(it); return `<tr><td>${inline(it.text, { path: SPEC })}</td><td class="mono" style="white-space:normal">${specLinks(it.refs) || '<span class="muted">—</span>'}</td><td>${ts.sort(byPriority).map(tlink).join(' ') || ''}</td><td>${itemState(it, ts)}</td></tr>`; }).join('');
+  const mvpCheck = v.mvp ? (() => {
+    const st = statusMvp(); if (!st.quotes.length) return '';
+    const placed = new Set(list.map(t => t.id));
+    const onlyStatus = [...st.inIds].filter(id => !placed.has(id)), onlyRule = [...placed].filter(id => !st.inIds.has(id)), outButIn = [...st.outIds].filter(id => placed.has(id));
+    const ids = a => a.map(id => IX.taskById[id] ? tlink(IX.taskById[id]) : `<span class="warn" title="no such task file">${esc(id)}</span>`).join(' ') || '<span class="muted">none</span>';
+    return `<div class="card"><h3 style="margin:.1em 0 .4em;font-size:14px">Cross-check with <a href="${docHref(STATUS)}">STATUS.md</a></h3>
+      <blockquote class="md" style="margin:.2em 0 .6em;padding-left:10px;border-left:3px solid var(--border);color:var(--fg2)">${st.quotes.map(q => inline(q, ctx)).join('<br>')}</blockquote>
+      <ul style="margin:0;padding-left:1.2em">
+        <li>STATUS.md names ${st.inIds.size} tasks as the MVP; the rule above places ${placed.size}.</li>
+        <li>Placed by priority, not named by STATUS.md: ${ids(onlyRule)}</li>
+        <li>Named by STATUS.md, not placed in the MVP: ${ids(onlyStatus)}</li>
+        ${st.outIds.size ? `<li>Named by STATUS.md as outside the MVP: ${ids([...st.outIds])}${outButIn.length ? ` <span class="warn">but placed in it: ${ids(outButIn)}</span>` : ' (not placed in it either)'}</li>` : ''}
+      </ul></div>`;
+  })() : '';
+  const np = notPlaced();
+  c.innerHTML = `<div class="board rel"><h1>Release progress ${big(`spec <a href="${secHref}">§ ${esc(sec)}</a>`)}</h1>
+  <div class="filters"><div class="chips">${tabs}${np.length ? `<a class="chip" href="${relHref(v)}&at=np">not placed <b>${np.length}</b></a>` : ''}</div></div>
+  <div class="card"><div class="row"><h3 style="margin:0;font-size:15px">${inline(v.title, { path: SPEC })}</h3><span class="k">spec <a href="${docHref(SPEC)}">SPEC.md</a> line ${v.line}</span></div>
+    ${progress(list, true)}${legend()}
+    <div class="kpis">
+      <div class="kpi"><b>${s.done}/${s.total}</b><span>tasks done${s.byStatus.dropped ? `, ${s.byStatus.dropped} dropped` : ''}</span></div>
+      ${PRIORITIES.filter(p => s.byPrio[p]).map(p => { const l = list.filter(t => t.priority === p && t.status !== 'dropped'); return `<div class="kpi"><b>${l.filter(t => t.status !== 'done').length}</b><span>${p} open of ${l.length}</span></div>`; }).join('')}
+      <div class="kpi"><b>${s.critMet}/${s.crit}</b><span>criteria met or waived</span></div>
+      <div class="kpi"><b>${s.agent} · ${s.human}</b><span>open rows: agent · human</span></div>
+    </div></div>
+  ${matrix}
+  ${v.acceptance ? `<h2>Acceptance</h2><div class="card md">${inline(v.acceptance, { path: SPEC })}
+    ${accTasks.length ? `<div style="margin-top:6px"><span class="k">tasks citing § ${esc(sec)}:</span> ${accTasks.sort(byPriority).map(t => `${tlink(t)} ${inline(t.title, { path: t.path })} ${badge(t.status)}`).join('<br>')}</div>` : ''}</div>` : ''}
+  <h2>What holds the rest back</h2>
+  <div class="grid">
+    <div class="card"><h3>Rows for a person (${humanRows.length})</h3><ul>${humanRows.map(r => `<li>${prio(r.task, true)} ${rowLink(r)} ${stepHtml(r)}</li>`).join('') || '<li class="muted">none</li>'}</ul></div>
+    <div class="card"><h3>Waiting on a person: status review (${open.filter(t => t.status === 'review').length})</h3><ul>${open.filter(t => t.status === 'review').map(t => `<li>${prio(t, true)} ${tlink(t)} ${inline(t.title, { path: t.path })}</li>`).join('') || '<li class="muted">none</li>'}</ul></div>
+    <div class="card"><h3>Blocked by an open task or question (${blockedTasks.length})</h3><ul>${blockedTasks.map(t => `<li>${tlink(t)} waits on ${unresolvedBlockers(t).map(b => idHref(b) ? `<a href="${idHref(b)}" title="${esc(idTitle(b))}">${esc(b)}</a>` : esc(b)).join(', ')}</li>`).join('') || '<li class="muted">none</li>'}</ul></div>
+    <div class="card"><h3>Agent rows held back (${heldAgent.length})</h3><ul>${heldAgent.map(r => `<li>${rowLink(r)} <span class="muted">held by</span> ${heldHtml(r)}</li>`).join('') || '<li class="muted">none</li>'}</ul></div>
+    <div class="card"><h3><a href="${docHref(STATUS, 'known-broken')}">Known broken</a> (${kbRows.length})</h3><ul>${kbRows.map(r => `<li>${inline(kb.col(r, 'Defect'), ctx)} <span class="muted">${inline(kb.col(r, 'Where'), ctx)}</span> · task ${inline(kb.col(r, 'Task') || '—', ctx)}</li>`).join('') || '<li class="muted">none</li>'}</ul></div>
+    <div class="card"><h3><a href="${docHref(STATUS, 'do-next')}">Do next</a> rows for these tasks (${dnRows.length})</h3><ul>${dnRows.map(r => `<li>${inline(dn.col(r, 'Task'), ctx)} ${inline(dn.col(r, 'Next step'), ctx)}</li>`).join('') || '<li class="muted">none</li>'}</ul></div>
+  </div>
+  <h2>Open tasks (${open.length})</h2>
+  <table><thead><tr><th>Priority</th><th>ID</th><th>Title</th><th>Status</th><th>Open rows</th><th>Criteria met</th><th>Blocked by</th></tr></thead><tbody>
+  ${open.map(t => `<tr class="pr-${t.priority || 'none'}"><td>${prio(t)}</td><td class="mono">${tlink(t)}</td><td>${inline(t.title, { path: t.path })}</td><td>${badge(t.status)}</td>
+    <td class="muted" style="white-space:nowrap">${t.agent} agent, ${t.human} human</td><td>${critBar(critMet(t), t.critList.length)}</td><td class="mono">${(t.blockedBy || []).map(b => resolved(b) ? `<del class="muted" title="resolved">${esc(b)}</del>` : esc(b)).join(', ')}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No open task.</td></tr>'}
+  </tbody></table>
+  <details${done.length < 12 ? ' open' : ''}><summary><h2 style="display:inline">Done and dropped (${done.length})</h2></summary>
+  <table><thead><tr><th>Priority</th><th>ID</th><th>Title</th><th>Status</th><th>Closed</th><th>Criteria met</th></tr></thead><tbody>
+  ${done.map(t => `<tr class="pr-${t.priority || 'none'}"><td>${prio(t)}</td><td class="mono">${tlink(t)}</td><td>${inline(t.title, { path: t.path })}</td><td>${badge(t.status)}</td><td class="muted mono">${esc(t.closed || '')}</td><td>${critBar(critMet(t), t.critList.length)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">None.</td></tr>'}
+  </tbody></table></details>
+  <h2>The ${esc(v.name)} list of spec § ${esc(sec)} (${v.items.length} items)</h2>
+  <p class="note">Each item's references are the use cases and sections it names; its tasks are every task whose <code>spec</code> cites one of them, whatever the task's version. A task citing a subsection counts for the section.</p>
+  <table><thead><tr><th>Item</th><th>References</th><th>Tasks citing them</th><th>State</th></tr></thead><tbody>${items}</tbody></table>
+  ${mvpCheck ? `<h2>STATUS.md</h2>${mvpCheck}` : ''}
+  <h2 id="np">Not placed in a version (${np.length})</h2>
+  <table><thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Priority</th><th>Spec</th><th>Why</th></tr></thead><tbody>
+  ${np.map(t => `<tr><td class="mono">${tlink(t)}</td><td>${inline(t.title, { path: t.path })}</td><td>${badge(t.status)}</td><td>${prio(t)}</td><td class="mono">${specLinks(t.spec) || '—'}</td><td class="muted">${esc(t.placeWhy)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Every task is placed.</td></tr>'}
+  </tbody></table>
+  <h2>How a task is placed</h2>
+  <div class="card md"><ol style="margin:.2em 0">
+    <li>A task with priority <code>must</code> or <code>should</code> is in the MVP: <a href="${docHref('AGENTS.md', '5-value-sets')}">AGENTS.md § 5</a> defines both priorities by the MVP list of spec § ${esc(sec)}.</li>
+    <li>Any other task is in the first later version whose list in spec § ${esc(sec)} names one of the task's <code>spec</code> entries: a use case <code>UC##</code>, or a section such as <code>12.1</code> (the task writes <code>§ 12.1</code>).</li>
+    <li>A task with no priority whose <code>spec</code> the MVP list names is in the MVP.</li>
+    <li>Every other task is <a href="${relHref(v)}&at=np">not placed</a>, with the reason: a <code>later</code> task that implements nothing a later version lists, or a tooling task with an empty <code>spec</code>.</li>
+  </ol>
+  <p class="note">The versions, their lists and their acceptance tests are read from the roadmap section of <a href="${docHref(SPEC)}">docs/SPEC.md</a>; priority and <code>spec</code> from each task's front matter. On the MVP page, the sentences of STATUS.md § Summary that name the MVP are compared with the result. A dropped task is listed but not counted in the progress.</p></div>
+  </div>`;
+  enhance(c, { path: '' });
+  if (params.get('at')) requestAnimationFrame(() => document.getElementById(params.get('at'))?.scrollIntoView({ block: 'start' }));
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Feature progress: per use case, per spec section, per optional feature
+// ---------------------------------------------------------------------------------------------------------------------
+const FEATURES_TS = 'packages/schema/src/features.ts';
+// The optional features of features.ts: `{ key: '…', specName: '…', defaultOn: true }`.
+function optionalFeatures() {
+  const text = (D.texts || {})[FEATURES_TS]; if (!text) return null;
+  return [...text.matchAll(/\{\s*key:\s*'([^']+)',\s*specName:\s*'([^']+)',\s*defaultOn:\s*(true|false)\s*\}/g)].map(m => ({ key: m[1], name: m[2], defaultOn: m[3] === 'true' }));
+}
+// The roadmap version whose list names a feature: its first two words, else its first word without a plural s.
+const flat = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function featureVersion(name) {
+  const w = flat(name).split(' ');
+  for (const phrase of uniq([w.slice(0, 2).join(' '), w[0].replace(/s$/, '')])) {
+    for (const v of IX.roadmap.versions) { const it = v.items.find(i => (' ' + flat(i.text) + ' ').includes(' ' + phrase)); if (it) return { v, it, phrase }; }
+  }
+  return null;
+}
+const versionsOf = ref => IX.roadmap.versions.filter(v => [...v.refs].some(i => refMatch(ref, i) || i === ref));
+const verTags = vs => vs.map(v => `<a class="tag" href="${relHref(v)}">${esc(v.name)}</a>`).join(' ') || '<span class="muted">—</span>';
+
+function featureRows(refs, tasksFor, label) {
+  return refs.map(ref => {
+    const ts = tasksFor(ref).sort(byPriority), live = ts.filter(t => t.status !== 'dropped');
+    const done = live.filter(t => t.status === 'done').length, cm = live.reduce((n, t) => n + critMet(t), 0), ct = live.reduce((n, t) => n + t.critList.length, 0);
+    const rows = live.filter(isOpenTask).reduce((n, t) => n + t.agent + t.human, 0);
+    return { ref, ts, live, done, cm, ct, rows, label: label(ref), vs: versionsOf(ref) };
+  });
+}
+function featureTable(rows, refCell) {
+  return `<table><thead><tr><th>Ref</th><th>Title</th><th>In spec § ${esc(IX.roadmap.sec || '')}</th><th>Tasks citing it</th><th>Tasks done</th><th>Criteria met</th><th>Open rows</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td class="mono">${refCell(r.ref)}</td><td>${inline(r.label, { path: SPEC })}</td><td>${verTags(r.vs)}</td><td>${r.ts.map(tlink).join(' ') || '<span class="warn">none</span>'}</td>
+    <td style="min-width:150px">${r.live.length ? `<div class="prog">${meter(r.live)}<span class="num">${r.done}/${r.live.length}</span></div>` : '<span class="muted">—</span>'}</td><td style="min-width:110px">${critBar(r.cm, r.ct)}</td><td class="mono">${r.rows || '<span class="muted">0</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nothing matches.</td></tr>'}
+  </tbody></table>`;
+}
+VIEWS.features = (c, params) => {
+  const show = params.get('show') || 'all', ver = params.get('v') || '';
+  const keep = r => (show === 'all' || (show === 'tasks' && r.live.length) || (show === 'none' && !r.live.length) || (show === 'open' && r.live.some(isOpenTask)) || (show === 'done' && r.live.length && r.done === r.live.length))
+    && (!ver || r.vs.some(v => v.key === ver));
+  const ucAll = featureRows(IX.spec.ucList, id => IX.tasks.filter(t => t.spec.includes(id)), id => IX.spec.uc[id].title);
+  const uc = ucAll.filter(keep);
+  const secRefs = uniq(IX.tasks.flatMap(t => t.spec.filter(r => r.startsWith('§ ')))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const secAll = featureRows(secRefs, ref => IX.tasks.filter(t => t.spec.includes(ref)), ref => { const s = IX.spec.sec[ref.slice(2)]; return s ? s.title : '(not a heading of the spec)'; });
+  const secs = secAll.filter(keep);
+  const set = (k, val) => { const p = new URLSearchParams(params); if (val) p.set(k, val); else p.delete(k); return '#!features?' + p; };
+  const chip = (val, label, n) => `<a class="chip ${show === val ? 'on' : ''}" href="${set('show', val === 'all' ? '' : val)}">${label} <b>${n}</b></a>`;
+  const cnt = f => ucAll.filter(r => (f === 'all' || (f === 'tasks' && r.live.length) || (f === 'none' && !r.live.length) || (f === 'open' && r.live.some(isOpenTask)) || (f === 'done' && r.live.length && r.done === r.live.length))).length;
+  const refCell = ref => { const s = specRef(ref); return s ? `<a href="${s.href}" title="${esc(s.title)}">${esc(ref)}</a>` : esc(ref); };
+  const feats = optionalFeatures();
+  const featHtml = feats === null
+    ? `<p class="muted">The feature list <code>${FEATURES_TS}</code> is not in this data. Run <code>npm --prefix tools/tasklint run viewer</code>, or open the repository folder.</p>`
+    : `<table><thead><tr><th>Key</th><th>Name in spec § 3.1</th><th>Default</th><th title="Files under apps/server/src that call featureRoutes(app, '<key>', …)">Routes registered</th><th title="The first roadmap item that names the feature, matched by its first words">Roadmap item</th><th title="Task files that name the key in backticks">Tasks naming the key</th></tr></thead><tbody>
+      ${feats.map(f => {
+        const routes = (D.featureRoutes || {})[f.key] || [];
+        const fv = featureVersion(f.name);
+        const ts = IX.tasks.filter(t => D.docs[t.path].includes('`' + f.key + '`')).sort(byPriority);
+        return `<tr><td class="mono">${esc(f.key)}</td><td>${esc(f.name)}</td><td>${f.defaultOn ? 'on' : '<b>off</b>'}</td>
+          <td>${routes.map(p => `<a class="file" href="${esc(gitUrl(p) || '../' + encPath(p))}" target="_blank" rel="noopener" title="${esc(p)}">${esc(p.replace(/^apps\/server\/src\//, ''))}</a>`).join('<br>') || '<span class="muted">none</span>'}</td>
+          <td>${fv ? `${verTags([fv.v])} <span class="muted" title="${esc(fv.it.text)}">${esc(fv.it.text.replace(/`/g, '').slice(0, 60))}${fv.it.text.length > 60 ? '…' : ''}</span>` : '<span class="muted">not found</span>'}</td>
+          <td>${ts.map(tlink).join(' ') || '<span class="muted">none</span>'}</td></tr>`;
+      }).join('')}
+      </tbody></table>
+      <p class="note">${feats.length} optional features in <a class="file" href="${esc(gitUrl(FEATURES_TS) || '../' + FEATURES_TS)}" target="_blank" rel="noopener">${FEATURES_TS}</a>. <b>Routes registered</b> lists the server files that register the feature's routes with <code>featureRoutes</code>; a feature with none has no server part yet${D.mode === 'folder' ? ' (read from the folder)' : ''}. <b>Roadmap item</b> and <b>Tasks naming the key</b> are matched by text and are a guide, not a rule.</p>`;
+  c.innerHTML = `<div class="board rel"><h1>Feature progress</h1>
+  <p class="muted">For each use case and each spec section: the tasks whose <code>spec</code> field cites it, how many are done, and how many acceptance criteria of those tasks are <code>met</code> or <code>waived</code> (the <i>State</i> column of each task's Acceptance table). Dropped tasks are not counted. <b>In spec § ${esc(IX.roadmap.sec || '')}</b> is the roadmap version whose list names it.</p>
+  <div class="filters"><div class="chips">${chip('all', 'all', cnt('all'))}${chip('tasks', 'with a task', cnt('tasks'))}${chip('none', 'no task', cnt('none'))}${chip('open', 'open work', cnt('open'))}${chip('done', 'all done', cnt('done'))}</div>
+    <select id="f-ver" aria-label="Roadmap version"><option value="">any version</option>${IX.roadmap.versions.map(v => `<option value="${esc(v.key)}" ${v.key === ver ? 'selected' : ''}>${esc(relName(v))}</option>`).join('')}</select>
+    <a class="chip" href="#!features">reset</a></div>
+  <h2>Use cases ${big(`${uc.length} of ${ucAll.length}`)}</h2>
+  ${featureTable(uc, refCell)}
+  <h2>Spec sections cited by tasks ${big(`${secs.length} of ${secAll.length}`)}</h2>
+  ${featureTable(secs, refCell)}
+  <h2 id="optional">Optional features of a workspace</h2>
+  ${featHtml}
+  </div>`;
+  enhance(c, { path: '' });
+  $('#f-ver', c).onchange = e => go(set('v', e.target.value), true);
+  if (params.get('at')) requestAnimationFrame(() => document.getElementById(params.get('at'))?.scrollIntoView({ block: 'start' }));
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Home, board, queue, rows, questions, decisions, recent commits, link check
+// ---------------------------------------------------------------------------------------------------------------------
+VIEWS.home = c => {
+  const changed = [];
+  for (const cm of D.recent) for (const f of cm.files) if (D.docs[f] !== undefined && !changed.includes(f)) changed.push(f);
+  const entry = ['docs/STATUS.md', 'AGENTS.md', 'CLAUDE.md', 'docs/INDEX.md', 'docs/TASKS.md', 'docs/SPEC.md', 'docs/OPEN_QUESTIONS.md', 'docs/DECISIONS.md', 'docs/FORMATS.md', 'docs/ENVIRONMENT.md', 'docs/CHANGELOG.md', 'README.md'].filter(p => D.docs[p] !== undefined);
+  const inprog = IX.tasks.filter(t => t.status === 'in-progress' || t.status === 'todo' || t.status === 'review').sort(byPriority);
+  const open = openTasks();
+  const chips = STATUS_ORDER.map(s => { const n = IX.tasks.filter(t => t.status === s).length; return n ? `<a class="chip" href="#!tasks?status=${s}">${dot(s)} ${s} <b>${n}</b></a>` : ''; }).join('');
+  const pchips = [...PRIORITIES, ''].map(p => { const n = open.filter(t => t.priority === p).length; return n || p ? `<a class="chip" href="#!tasks?prio=${p || 'none'}">${p ? prio({ priority: p }) : prio({})} <b>${n}</b></a>` : ''; }).join('');
+  const sec = n => mdSection(STATUS, n);
+  const q = queueCounts();
+  const updated = (D.docs[STATUS] || '').match(/^\*\*Updated:\*\*\s*([\d-]+)/m);
+  const statusPanel = D.docs[STATUS] === undefined ? '' : `<div class="card status md">
+      <div class="row"><h3><a href="${docHref(STATUS)}">Project status</a></h3>${updated ? `<span class="k">updated ${esc(updated[1])}</span>` : ''}</div>
+      ${sec('Summary')}
+      <h4>Do next</h4>${sec('Do next')}
+      <details><summary>Agent queue</summary>${sec('Agent queue')}</details>
+      <details><summary>Known broken</summary>${sec('Known broken')}</details>
+    </div>`;
+  const vs = IX.roadmap.versions, np = notPlaced();
+  const mvp = vs.find(v => v.mvp);
+  const mvpOpen = mvp ? relTasks(mvp).filter(isOpenTask).sort(byPriority) : [];
+  const relCard = vs.length ? `<div class="card"><h3><a href="#!release">Release progress</a> <span class="k">spec § ${esc(IX.roadmap.sec)}</span></h3>
+      ${vs.map(v => { const l = relTasks(v), s = stats(l); return `<div style="margin:6px 0"><a href="${relHref(v)}"><b>${esc(relName(v))}</b></a> <span class="muted">${s.total ? `${s.done} of ${s.total} tasks done · ${s.critMet}/${s.crit} criteria met` : 'no task yet'}</span>${s.total ? progress(l, v.mvp) : ''}</div>`; }).join('')}
+      ${mvpOpen.length ? `<div style="margin-top:6px"><span class="k">MVP open:</span> ${mvpOpen.map(t => `${prio(t, true)} ${tlink(t)}`).join(' ')}</div>` : ''}
+      <div style="margin-top:6px"><a href="#!release">Release progress →</a> · <a href="#!features">feature progress</a>${np.length ? ` · <a href="#!release?at=np">${np.length} not placed</a>` : ''}</div></div>` : '';
+  c.innerHTML = `<div class="board"><h1>Valmu</h1>
+  ${statusPanel}
+  <div class="grid">
+    ${relCard}
+    <div class="card"><h3>Tasks</h3>
+      <div style="margin:6px 0"><b>open, by priority</b><div class="chips" style="margin-top:3px">${pchips}</div></div>
+      <div style="margin:6px 0"><b>all, by status</b><div class="chips" style="margin-top:3px">${chips}</div></div>
+      <div style="margin-top:8px"><a href="#!tasks">Task board →</a> · <a href="#!rows?who=human">rows for a person</a> · <a href="#!queue">agent queue</a></div></div>
+    <div class="card"><h3><a href="#!queue">Agent queue</a></h3>
+      <p>Agent rows that can start: <b>must ${q.n('must')}</b>, <b>should ${q.n('should')}</b>, later ${q.n('later')}.</p>
+      <a href="#!queue">Queue and what holds the rest →</a></div>
+    <div class="card"><h3>Open questions (${qOpen().length})</h3><ul>${qOpen().map(qq => `<li><a href="${docHref(qq.path, qq.anchor)}">${qq.id}</a> ${inline(qq.title, { path: qq.path })}</li>`).join('') || `<li class="muted">none · <a href="#!questions?all=1">${IX.questions.length} answered</a></li>`}</ul></div>
+    <div class="card"><h3>Open tasks, by priority</h3><ul>${inprog.map(t => `<li>${prio(t, true)} ${dot(t.status)} <a href="${docHref(t.path)}">${t.id}</a> ${inline(t.title, { path: t.path })}</li>`).join('') || '<li class="muted">none</li>'}</ul></div>
+    <div class="card"><h3>Start here</h3><ul>${entry.map(p => `<li><a href="${docHref(p)}">${esc(p)}</a></li>`).join('')}</ul></div>
+    ${changed.length ? `<div class="card"><h3>Documents changed in the last ${D.recent.length} commits</h3><ul>${changed.slice(0, 25).map(p => `<li><a href="${docHref(p)}">${esc(IX.titles[p])}</a> <span class="muted">${esc(p)}</span></li>`).join('')}</ul></div>` : ''}
+    ${D.dirty.length ? `<div class="card"><h3>Uncommitted changes (${D.dirty.length})</h3><ul>${D.dirty.map(p => `<li>${D.docs[p] !== undefined ? `<a href="${docHref(p)}">${esc(p)}</a>` : esc(p)}</li>`).join('')}</ul></div>` : ''}
+  </div></div>`;
+  enhance(c, { path: '' });
+};
+
+VIEWS.tasks = (c, params) => {
+  const st = params.get('status') ? params.get('status').split(',') : OPEN_STATUSES;
+  const owner = params.get('owner') || '', who = params.get('who') || '', rel = params.get('release') || '', text = (params.get('f') || '').toLowerCase();
+  const sort = params.get('sort') || 'priority', desc = params.get('desc') === '1';
+  const group = params.get('group') ?? LS.get('taskGroup', 'priority');
+  const pr = params.get('prio') ? params.get('prio').split(',') : [...PRIORITIES, 'none'];
+  const pkey = t => t.priority || 'none';
+  const base = IX.tasks.filter(t => (!owner || t.owner === owner) && (!who || t[who] > 0) && (!rel || relKey(t.release) === rel)
+    && (!text || (t.id + ' ' + t.title + ' ' + t.spec.join(' ')).toLowerCase().includes(text)));
+  const rows = base.filter(t => st.includes(t.status) && pr.includes(pkey(t)));
+  const rowsOf = t => t.agent + t.human;
+  const blocksOf = t => IX.tasks.filter(o => OPEN_STATUSES.includes(o.status) && (o.blockedBy || []).includes(t.id)).map(o => o.id);
+  const sorters = { priority: byPriority, status: (a, b) => byStatus(a, b) || prank(a.priority) - prank(b.priority), id: (a, b) => a.id.localeCompare(b.id), updated: (a, b) => (b.updated || '').localeCompare(a.updated || '') || byPriority(a, b),
+    title: (a, b) => a.title.localeCompare(b.title), rows: (a, b) => rowsOf(b) - rowsOf(a) || byPriority(a, b), blocks: (a, b) => blocksOf(b).length - blocksOf(a).length || byPriority(a, b),
+    crit: (a, b) => (critMet(a) / (a.critList.length || 1)) - (critMet(b) / (b.critList.length || 1)) || byPriority(a, b) };
+  rows.sort(sorters[sort] || byPriority); if (desc) rows.reverse();
+  const set = (k, v, more) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); if (more) for (const m in more) more[m] ? p.set(m, more[m]) : p.delete(m); return '#!tasks?' + p; };
+  const owners = [...new Set(IX.tasks.map(t => t.owner).filter(Boolean))];
+  const toggle = s => { const n = st.includes(s) ? st.filter(x => x !== s) : [...st, s]; return set('status', n.join(',') || 'none'); };
+  const ptoggle = s => { const n = pr.includes(s) ? pr.filter(x => x !== s) : [...pr, s]; return set('prio', n.length === PRIORITIES.length + 1 ? '' : n.join(',') || 'x'); };
+  const cnt = s => base.filter(t => t.status === s && pr.includes(pkey(t))).length;
+  const pcnt = p => base.filter(t => pkey(t) === p && st.includes(t.status)).length;
+  const groupKey = { priority: t => t.priority || 'no priority', status: t => t.status, release: t => t.release ? relName(t.release) : 'not placed' }[group];
+  const head = [['priority', 'Priority'], ['id', 'ID'], ['title', 'Title'], ['status', 'Status'], ['', 'Release'], ['', 'Spec'], ['', 'Blocked by'], ['blocks', 'Blocks'], ['rows', 'Open rows'], ['crit', 'Criteria'], ['updated', 'Updated']];
+  const thHtml = head.map(([k, l]) => k ? `<th data-s="${k}" class="${sort === k ? (desc ? 'desc' : 'asc') : ''}" title="Sort by ${l.toLowerCase()}">${l}${sort === k ? (desc ? ' ▼' : ' ▲') : ''}</th>` : `<th>${l}</th>`).join('');
+  const rowHtml = t => `<tr class="pr-${pkey(t)}"><td>${prio(t)}</td><td class="mono"><a href="${docHref(t.path)}">${t.id}</a></td><td>${inline(t.title, { path: t.path })}</td><td>${badge(t.status)}</td>
+      <td>${relLink(t)}</td><td class="mono" style="white-space:normal">${specLinks(t.spec)}</td>
+      <td class="mono">${(t.blockedBy || []).map(b => resolved(b) ? `<del class="muted" title="resolved">${esc(b)}</del>` : esc(b)).join(', ')}</td><td class="mono" title="Open tasks blocked by it">${blocksOf(t).join(', ')}</td>
+      <td class="muted" style="white-space:nowrap">${t.agent || t.human ? `${t.agent} agent, ${t.human} human` : ''}</td><td style="min-width:90px">${critBar(critMet(t), t.critList.length)}</td><td class="muted mono">${esc(t.updated)}</td></tr>`;
+  let body = '';
+  if (groupKey && rows.length) {
+    const groups = new Map(); for (const t of rows) { const k = groupKey(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
+    const order = group === 'priority' ? [...PRIORITIES, 'no priority'] : group === 'status' ? STATUS_ORDER : [...IX.roadmap.versions.map(relName), 'not placed'];
+    for (const k of order.filter(k => groups.has(k))) {
+      const g = groups.get(k), a = g.reduce((s, t) => s + t.agent, 0), h = g.reduce((s, t) => s + t.human, 0);
+      body += `<tr class="group"><td colspan="${head.length}">${group === 'priority' && k !== 'no priority' ? prio({ priority: k }) : group === 'status' ? badge(k) : esc(k)} &nbsp;${g.length} task${g.length === 1 ? '' : 's'} · ${a} agent rows · ${h} human rows</td></tr>` + g.map(rowHtml).join('');
+    }
+  } else body = rows.map(rowHtml).join('');
+  c.innerHTML = `<div class="board"><h1>Tasks ${big(`${rows.length} shown`)}</h1>
+  <div class="filters">
+    <div class="chips">${[...PRIORITIES, 'none'].map(p => `<a class="chip ${pr.includes(p) ? 'on' : ''}" href="${ptoggle(p)}">${prio(p === 'none' ? {} : { priority: p })} ${pcnt(p)}</a>`).join('')}
+      <a class="chip" href="${set('prio', 'must,should')}" title="The MVP priorities">must + should</a></div>
+  </div>
+  <div class="filters">
+    <div class="chips">${STATUS_ORDER.map(s => `<a class="chip ${st.includes(s) ? 'on' : ''}" href="${toggle(s)}">${dot(s)} ${s} ${cnt(s)}</a>`).join('')}
+      <a class="chip" href="${set('status', '')}">open</a><a class="chip" href="${set('status', STATUS_ORDER.join(','))}">all</a></div>
+  </div>
+  <div class="filters">
+    <select id="b-release" aria-label="Release"><option value="">any release</option>${IX.roadmap.versions.map(v => `<option value="${esc(v.key)}" ${v.key === rel ? 'selected' : ''}>${esc(relName(v))}</option>`).join('')}<option value="none" ${rel === 'none' ? 'selected' : ''}>not placed</option></select>
+    <select id="b-who" aria-label="Open rows"><option value="">any open rows</option><option value="agent" ${who === 'agent' ? 'selected' : ''}>has agent rows</option><option value="human" ${who === 'human' ? 'selected' : ''}>has human rows</option></select>
+    ${owners.length > 1 ? `<select id="b-owner" aria-label="Owner"><option value="">any owner</option>${owners.map(o => `<option ${o === owner ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : ''}
+    <select id="b-group" title="Group rows" aria-label="Group rows">${[['priority', 'group by priority'], ['status', 'group by status'], ['release', 'group by release'], ['', 'no grouping']].map(([v, l]) => `<option value="${v}" ${v === (group === 'none' ? '' : group) ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <input id="b-text" type="search" placeholder="Filter ID, title or spec" aria-label="Filter ID, title or spec" value="${esc(params.get('f') || '')}">
+    <a class="chip" href="#!tasks" title="Clear every filter">reset</a>
+  </div>
+  <table><thead><tr>${thHtml}</tr></thead><tbody>
+  ${body || `<tr><td colspan="${head.length}" class="empty">No task matches.</td></tr>`}
+  </tbody></table></div>`;
+  enhance(c, { path: '' });
+  const bind = (id, k) => { const e = $(id, c); if (e) e.onchange = () => go(set(k, e.value), true); };
+  bind('#b-who', 'who'); bind('#b-owner', 'owner'); bind('#b-release', 'release');
+  $('#b-group', c).onchange = e => { LS.set('taskGroup', e.target.value); go(set('group', e.target.value || 'none'), true); };
+  const tx = $('#b-text', c); let tm; tx.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { go(set('f', tx.value), true); const n = $('#b-text'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); };
+  for (const th of $$('th[data-s]', c)) th.onclick = e => { e.stopPropagation(); go(set('sort', th.dataset.s, { desc: th.dataset.s === sort && !desc ? '1' : '' }), true); };
+};
+
+// The agent rows that can start, must first, then the rows of the tasks most open tasks wait on. STATUS.md's own
+// Agent queue table is shown first: it is the owner's list.
+VIEWS.queue = c => {
+  const { rows, waitedOnBy } = work(), { ready, tasks, n } = queueCounts();
+  const queued = ready.slice().sort((a, b) => prank(a.task.priority) - prank(b.task.priority) || waitedOnBy(b.task.id) - waitedOnBy(a.task.id)
+    || (a.task.status === 'in-progress' ? 0 : 1) - (b.task.status === 'in-progress' ? 0 : 1) || a.task.id.localeCompare(b.task.id) || a.order - b.order);
+  const held = rows.filter(r => r.who === 'agent' && r.held.length).sort((a, b) => prank(a.task.priority) - prank(b.task.priority) || a.task.id.localeCompare(b.task.id) || a.order - b.order);
+  const statusQueue = mdSection(STATUS, 'Agent queue');
+  c.innerHTML = `<div class="board"><h1>Agent queue</h1>
+  ${statusQueue ? `<div class="card md status"><div class="row"><h3><a href="${docHref(STATUS, 'agent-queue')}">STATUS.md § Agent queue</a></h3></div>${statusQueue}</div>` : ''}
+  <h2 style="font-size:1.15em">Agent rows that can start ${big(`must ${n('must')}, should ${n('should')}, later ${n('later')}`)}</h2>
+  <p class="muted">Computed from the Open tables of the ${tasks('must') + tasks('should') + tasks('later')} open tasks (must ${tasks('must')}, should ${tasks('should')}, later ${tasks('later')}). A row is held when its task is <code>blocked</code>, or its <i>Needs</i> names an open task, an open question or another open row of the task.</p>
+  <table><thead><tr><th>Priority</th><th>Row</th><th>Step</th><th>Needs</th><th title="Open tasks that wait on this task">Waited on by</th></tr></thead><tbody>
+  ${queued.map(r => `<tr class="pr-${r.task.priority || 'none'}"><td>${prio(r.task)}</td><td class="mono">${rowLink(r)}</td><td>${stepHtml(r)}</td><td>${needsHtml(r)}</td><td class="mono">${waitedOnBy(r.task.id)}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="empty">No agent row can start.</td></tr>'}
+  </tbody></table>
+  <h2 style="font-size:1.15em;margin-top:20px">Held back ${big(`${held.length} agent rows`)}</h2>
+  <table><thead><tr><th>Priority</th><th>Row</th><th>Step</th><th>Held by</th></tr></thead><tbody>
+  ${held.map(r => `<tr class="pr-${r.task.priority || 'none'}"><td>${prio(r.task)}</td><td class="mono">${rowLink(r)}</td><td>${stepHtml(r)}</td><td>${heldHtml(r)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">None.</td></tr>'}
+  </tbody></table></div>`;
+  enhance(c, { path: '' });
+};
+
+// Every Open row of every open task, filtered: what a person has to do, what an agent has to do, what holds each back.
+VIEWS.rows = (c, params) => {
+  const who = params.get('who') || '', pr = params.get('prio') || '', st = params.get('state') || '', rel = params.get('release') || '', text = (params.get('f') || '').toLowerCase();
+  const set = (k, v) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); return '#!rows?' + p; };
+  const rows = work().rows.filter(r => (!who || r.who === who) && (!pr || pr.split(',').includes(r.task.priority || 'none')) && (!rel || relKey(r.task.release) === rel)
+    && (!st || (st === 'ready' ? !r.held.length : r.held.length))
+    && (!text || (r.key + ' ' + r.step + ' ' + r.needs + ' ' + r.task.title).toLowerCase().includes(text)))
+    .sort((a, b) => prank(a.task.priority) - prank(b.task.priority) || (a.held.length ? 1 : 0) - (b.held.length ? 1 : 0) || a.task.id.localeCompare(b.task.id) || a.order - b.order);
+  const select = (id, cur, label, opts) => `<select id="${id}" aria-label="${esc(label)}"><option value="">${label}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  c.innerHTML = `<div class="board"><h1>Open rows ${big(`${rows.length} shown`)}</h1>
+  <div class="filters">
+    ${select('r-who', who, 'agent and human', [['human', 'human'], ['agent', 'agent']])}
+    ${select('r-prio', pr, 'any priority', [['must', 'must'], ['must,should', 'must and should'], ['should', 'should'], ['later', 'later']])}
+    ${select('r-state', st, 'can start or held', [['ready', 'can start'], ['held', 'held']])}
+    ${select('r-release', rel, 'any release', [...IX.roadmap.versions.map(v => [v.key, relName(v)]), ['none', 'not placed']])}
+    <input id="r-text" type="search" placeholder="Filter row, step or needs" aria-label="Filter row, step or needs" value="${esc(params.get('f') || '')}">
+    <a class="chip" href="#!rows" title="Clear every filter">reset</a>
+  </div>
+  <table><thead><tr><th>Priority</th><th>Row</th><th>Who</th><th>Step</th><th>For</th><th>Needs</th><th>Held by</th></tr></thead><tbody>
+  ${rows.map(r => `<tr class="pr-${r.task.priority || 'none'}"><td>${prio(r.task)}</td><td class="mono">${rowLink(r)}</td><td>${esc(r.who)}</td><td>${stepHtml(r)}</td><td class="muted mono">${esc(r.for.join(', '))}</td><td>${needsHtml(r)}</td><td>${r.held.length ? heldHtml(r) : '<span class="muted">can start</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No row matches.</td></tr>'}
+  </tbody></table></div>`;
+  enhance(c, { path: '' });
+  for (const [id, k] of [['#r-who', 'who'], ['#r-prio', 'prio'], ['#r-state', 'state'], ['#r-release', 'release']]) $(id, c).onchange = e => go(set(k, e.target.value), true);
+  const tx = $('#r-text', c); let tm; tx.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { go(set('f', tx.value), true); const n = $('#r-text'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); };
+};
+
+VIEWS.questions = (c, params) => {
+  const all = params.get('all') === '1';
+  const rows = all ? IX.questions : qOpen();
+  const ctx = q => ({ path: q.path });
+  c.innerHTML = `<div class="board"><h1>${all ? 'All' : 'Open'} questions ${big(rows.length)}</h1>
+  <div class="filters"><a class="chip ${all ? '' : 'on'}" href="#!questions">open ${qOpen().length}</a><a class="chip ${all ? 'on' : ''}" href="#!questions?all=1">all, answered too ${IX.questions.length}</a>
+  <a class="chip" href="${docHref('docs/OPEN_QUESTIONS.md')}">OPEN_QUESTIONS.md</a></div>
+  <table><thead><tr><th>ID</th><th>Question</th><th>Status</th><th>Asked</th><th>Default until answered / Answer</th><th>Decision</th><th>Date</th></tr></thead><tbody>
+  ${rows.map(q => `<tr><td class="mono"><a href="${docHref(q.path, q.anchor)}">${q.id}</a></td><td>${inline(q.title, ctx(q))}${q.f['Why it matters'] ? `<div class="muted" style="font-size:12px">${inline(q.f['Why it matters'], ctx(q))}</div>` : ''}</td><td>${badge(q.status)}</td>
+    <td class="muted">${inline(q.f.Asked || '', ctx(q))}</td><td>${inline(q.status === 'open' ? (q.f['Default until answered'] || '') : (q.f.Answer || ''), ctx(q))}</td>
+    <td class="mono">${inline(q.f.Decision || '', ctx(q))}</td><td class="muted mono">${esc(q.f.Date || '')}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">No open question. <a href="#!questions?all=1">Show the answered ones.</a></td></tr>`}
+  </tbody></table></div>`;
+  enhance(c, { path: '' });
+};
+
+VIEWS.decisions = (c, params) => {
+  const f = (params.get('f') || '').toLowerCase(), st = params.get('status') || '';
+  const rows = IX.decisions.filter(d => (!st || d.status === st) && (!f || (d.id + ' ' + d.title).toLowerCase().includes(f)));
+  const statuses = [...new Set(IX.decisions.map(d => d.status))];
+  c.innerHTML = `<div class="board"><h1>Decisions ${big(rows.length)}</h1>
+  <div class="filters"><div class="chips"><a class="chip ${st ? '' : 'on'}" href="#!decisions">all</a>${statuses.map(s => `<a class="chip ${s === st ? 'on' : ''}" href="#!decisions?status=${s}">${dot(s)} ${s}</a>`).join('')}</div>
+  <input id="d-text" type="search" placeholder="Filter ID or title" aria-label="Filter ID or title" value="${esc(params.get('f') || '')}"></div>
+  <table><thead><tr><th>ID</th><th>Decision</th><th>Status</th><th>Date</th><th>Decided by</th><th>File</th></tr></thead><tbody>
+  ${rows.map(d => `<tr><td class="mono"><a href="${docHref(d.path, d.anchor)}">${d.id}</a></td><td>${inline(d.title, { path: d.path })}</td><td>${badge(d.status)}${d.statusText && d.statusText.toLowerCase() !== d.status ? ` <span class="muted">${inline(d.statusText.replace(/^\S+\s*/, ''), { path: d.path })}</span>` : ''}</td>
+    <td class="muted mono">${esc(d.date)}</td><td class="muted">${esc(d.who)}</td><td class="muted">${esc(baseName(d.path))}</td></tr>`).join('')}
+  </tbody></table></div>`;
+  enhance(c, { path: '' });
+  const tx = $('#d-text', c); let tm;
+  tx.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { const p = new URLSearchParams(params); tx.value ? p.set('f', tx.value) : p.delete('f'); go('#!decisions?' + p, true); const n = $('#d-text'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); };
+};
+
+VIEWS.recent = c => {
+  const fileLink = f => D.docs[f] !== undefined ? `<a href="${docHref(f)}">${esc(f)}</a>` : (gitUrl(f) ? `<a class="muted" href="${esc(gitUrl(f))}" target="_blank" rel="noopener">${esc(f)}</a>` : `<span class="muted">${esc(f)}</span>`);
+  c.innerHTML = `<div class="board"><h1>Recent commits</h1>
+  ${D.dirty.length ? `<div class="card"><b>Uncommitted (${D.dirty.length})</b><br>${D.dirty.map(fileLink).join('<br>')}</div>` : ''}
+  ${D.recent.length ? D.recent.map(cm => `<div class="card"><div class="row"><span class="mono">${D.repo ? `<a href="${esc(D.repo)}/commit/${esc(cm.hash)}" target="_blank" rel="noopener">${esc(cm.hash)}</a>` : esc(cm.hash)}</span>
+     <span class="muted mono">${esc(cm.date)}</span><b>${esc(cm.subject)}</b><span class="muted">${esc(cm.author)}</span></div>
+     <details style="margin-top:4px"><summary class="muted">${cm.files.length} files</summary>${cm.files.map(fileLink).join('<br>')}</details></div>`).join('')
+    : '<div class="empty">No git history in this data. A folder read live has none; run <code>npm --prefix tools/tasklint run viewer</code> for it.</div>'}
+  </div>`;
+  enhance(c, { path: '' });
+};
+
+// Every relative link of every document, checked against the file list and the headings of the target.
+function linkCheck() {
+  const broken = []; let checked = 0;
+  const cache = {};
+  const anchorsOf = p => cache[p] ||= (() => {
+    const s = new Set(), seen = new Map(); let fence = false;
+    for (const l of D.docs[p].split('\n')) {
+      if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+      if (fence) continue;
+      const h = l.match(/^#{1,6}\s+(.*?)\s*#*\s*$/); if (h) { const id = slug(h[1]); const n = seen.get(id) || 0; seen.set(id, n + 1); s.add(n ? id + '-' + n : id); }
+      for (const m of l.matchAll(/<a (?:id|name)="([^"]+)"/g)) s.add(m[1]);
+      const r = l.match(/^\|\s*`?([A-Z]{1,3}-?\d{1,3})`?\s*\|/); if (r) s.add(r[1].toLowerCase());
+    }
+    return s;
+  })();
+  for (const p of Object.keys(D.docs).sort()) {
+    let inFence = false;
+    D.docs[p].split('\n').forEach((l, n) => {
+      if (/^\s*(```|~~~)/.test(l)) inFence = !inFence;
+      if (inFence) return;
+      const clean = l.replace(/`[^`]*`/g, '');
+      for (const m of clean.matchAll(/\]\(([^)\s]*)\)/g)) {
+        const href = m[1]; if (!href || /^[a-z]+:/i.test(href)) continue;
+        checked++;
+        const h = href.indexOf('#'); const path = h >= 0 ? href.slice(0, h) : href; const anchor = h >= 0 ? href.slice(h + 1) : '';
+        const target = path ? resolvePath(dirOf(p), safeDecode(path)).replace(/\/$/, '') : p;
+        const exists = D.fileSet.has(target) || D.dirSet.has(target);
+        if (!exists) { broken.push({ p, n: n + 1, href, why: 'no such file' }); continue; }
+        if (anchor && D.docs[target] !== undefined && !anchorsOf(target).has(safeDecode(anchor))) broken.push({ p, n: n + 1, href, why: 'no such anchor' });
+      }
+    });
+  }
+  return { broken, checked };
+}
+VIEWS.links = c => {
+  const { broken, checked } = linkCheck();
+  c.innerHTML = `<div class="board"><h1>Link check</h1>
+  <p class="muted">${checked} relative links checked in ${Object.keys(D.docs).length} documents against the file list${D.mode === 'bundle' ? ' (tracked and untracked, not ignored)' : ''}. Links inside code are skipped. <b id="v-broken">${broken.length}</b> broken.</p>
+  <table><thead><tr><th>Document</th><th>Line</th><th>Link</th><th>Problem</th></tr></thead><tbody>
+  ${broken.map(b => `<tr><td><a href="${docHref(b.p, null, { raw: 1 })}">${esc(b.p)}</a></td><td class="mono">${b.n}</td><td class="mono">${esc(b.href)}</td><td class="muted">${b.why}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No broken link.</td></tr>'}
+  </tbody></table></div>`;
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Full-text search
+// ---------------------------------------------------------------------------------------------------------------------
+function queryTerms(q) {
+  const terms = [], filters = {};
+  for (const m of q.matchAll(/(\w+):("[^"]*"|\S+)|"([^"]+)"|(\S+)/g)) {
+    if (m[1] && ['path', 'in'].includes(m[1].toLowerCase())) filters[m[1].toLowerCase()] = m[2].replace(/"/g, '').toLowerCase();
+    else terms.push((m[3] || m[0]).toLowerCase());
+  }
+  return { terms, filters };
+}
+function search(q) {
+  const { terms, filters } = queryTerms(q); if (!terms.length) return [];
+  const out = [];
+  for (const p in D.docs) {
+    const lp = p.toLowerCase();
+    if (filters.path && !lp.includes(filters.path)) continue;
+    if (filters.in === 'tasks' && !/\/tasks\//.test(p)) continue;
+    if (filters.in === 'archive' && !/archive\//.test(p)) continue;
+    const low = IX.lower[p]; let score = 0, ok = true;
+    for (const t of terms) {
+      let n = 0, k = low.indexOf(t); while (k >= 0 && n < 200) { n++; k = low.indexOf(t, k + t.length); }
+      if (!n) { ok = false; break; }
+      score += Math.min(n, 30) + (IX.titles[p].toLowerCase().includes(t) ? 40 : 0) + (lp.includes(t) ? 25 : 0);
+    }
+    if (!ok) continue;
+    const lines = D.docs[p].split('\n'); const snips = [];
+    for (let i = 0; i < lines.length && snips.length < 3; i++) if (terms.some(t => lines[i].toLowerCase().includes(t))) snips.push(lines[i].trim().slice(0, 240));
+    if (/\/archive\//.test(p)) score *= .7;
+    out.push({ p, score, snips });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+VIEWS.search = (c, params) => {
+  const q = params.get('q') || '';
+  if ($('#v-search') !== document.activeElement) $('#v-search').value = q;
+  const res = search(q);
+  const { terms } = queryTerms(q);
+  const re = terms.length ? new RegExp(terms.map(escRe).join('|'), 'gi') : null;
+  const hl = s => re ? esc(s).replace(new RegExp(terms.map(t => escRe(esc(t))).join('|'), 'gi'), m => `<mark class="hit">${m}</mark>`) : esc(s);
+  c.innerHTML = `<div class="board"><h1>Search <span class="muted" style="font-size:.6em">${res.length} documents</span></h1>
+  <p class="muted">All words must appear. <code>"exact phrase"</code>, <code>path:docs/tasks</code>, <code>in:tasks</code>, <code>in:archive</code>.</p>
+  ${res.slice(0, 150).map(r => `<div class="res"><a href="${docHref(r.p, null, { q })}"><b>${esc(IX.titles[r.p])}</b></a> <span class="p">${esc(r.p)}</span>
+    ${r.snips.map(s => `<div class="s">${hl(s)}</div>`).join('')}</div>`).join('') || (q ? '<div class="empty">Nothing found.</div>' : '')}</div>`;
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sidebar: files / tasks / questions / decisions
+// ---------------------------------------------------------------------------------------------------------------------
+let sideMode = LS.get('side', 'tasks');
+let sideTaskGroup = LS.get('sideTaskGroup', 'priority');
+function sideItems(mode) {
+  const f = ($('#v-filter').value || '').toLowerCase();
+  const match = s => !f || f.split(/\s+/).every(w => s.toLowerCase().includes(w));
+  if (mode === 'tasks') {
+    // Grouped by priority (the default) or by status; the other is shown on each item.
+    const items = []; let grp = null;
+    const byP = sideTaskGroup === 'priority';
+    const key = t => byP ? (t.priority || 'no priority') : t.status;
+    for (const t of openTasks().sort(byP ? byPriority : byStatus)) {
+      if (!match(t.id + ' ' + t.title + ' ' + t.status + ' ' + t.priority)) continue;
+      if (key(t) !== grp) { grp = key(t); items.push({ group: `${grp} (${openTasks().filter(x => key(x) === grp).length})` }); }
+      items.push({ task: t, href: docHref(t.path), path: t.path, html: `${byP ? dot(t.status) : `<span class="pbar" style="--p-c:var(--p-${t.priority || 'none'})" title="${esc(t.priority || 'no priority')}"></span>`}<span class="id">${t.id}</span><span class="t" title="${esc(t.title)}">${esc(t.title.replace(/`/g, ''))}</span><span class="cnt">${t.agent ? t.agent + 'a' : ''}${t.human ? ' ' + t.human + 'h' : ''}</span>` });
+    }
+    return items;
+  }
+  if (mode === 'questions') {
+    const items = []; const show = (list, g) => { const l = list.filter(q => match(q.id + ' ' + q.title)); if (l.length) items.push({ group: g }); for (const q of l) items.push({ href: docHref(q.path, q.anchor), path: q.path, anchor: q.anchor, html: `${dot(q.status)}<span class="id">${q.id}</span><span class="t" title="${esc(q.title)}">${esc(q.title.replace(/`/g, ''))}</span>` }); };
+    show(qOpen(), `open (${qOpen().length})`);
+    if (f) show(IX.questions.filter(q => q.status !== 'open'), 'answered');
+    else items.push({ group: 'answered: type to filter, or the Questions board' });
+    return items;
+  }
+  if (mode === 'decisions') return IX.decisions.filter(d => match(d.id + ' ' + d.title)).map(d => ({ href: docHref(d.path, d.anchor), path: d.path, anchor: d.anchor, html: `${dot(d.status)}<span class="id">${d.id}</span><span class="t" title="${esc(d.title)}">${esc(d.title.replace(/`/g, ''))}</span>` }));
+  return Object.keys(D.docs).sort().filter(p => match(p + ' ' + IX.titles[p])).map(p => ({ href: docHref(p), path: p, file: true }));
+}
+function renderSide() {
+  $$('#v-side .modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === sideMode));
+  const list = $('#v-list'); const items = sideItems(sideMode);
+  if (sideMode === 'files' && !$('#v-filter').value) {
+    // folder tree
+    const tree = {};
+    for (const it of items) { let n = tree; const parts = it.path.split('/'); for (const d of parts.slice(0, -1)) n = n[d + '/'] ||= {}; n[parts.at(-1)] = it; }
+    const cur = current.kind === 'doc' ? current.path : '';
+    const walk = (n, pre) => Object.keys(n).sort((a, b) => (b.endsWith('/') - a.endsWith('/')) || a.localeCompare(b)).map(k => {
+      if (k.endsWith('/')) { const p = pre + k; const open = cur.startsWith(p) || (!/tasks\/$|archive\/$/.test(p) && p.split('/').length <= 3); return `<details ${open ? 'open' : ''}><summary>${esc(k)} <span class="cnt">${Object.keys(n[k]).length}</span></summary>${walk(n[k], p)}</details>`; }
+      const it = n[k]; return `<a href="${it.href}" data-path="${esc(it.path)}" title="${esc(IX.titles[it.path])}"><span class="t">${esc(k)}</span></a>`;
+    }).join('');
+    list.innerHTML = walk(tree, '');
+  } else {
+    const toggleGrp = sideMode === 'tasks' ? `<div style="padding:2px 6px;font-size:11px" class="cnt">group by <a href="#" data-sg="priority" style="${sideTaskGroup === 'priority' ? 'font-weight:600' : ''}">priority</a> · <a href="#" data-sg="status" style="${sideTaskGroup === 'status' ? 'font-weight:600' : ''}">status</a></div>` : '';
+    list.innerHTML = toggleGrp + items.map(it => it.group ? `<div class="grp">${esc(it.group)}</div>` : `<a href="${it.href}" data-path="${esc(it.path)}"${it.anchor ? ` data-anchor="${esc(it.anchor)}"` : ''}>${it.html || `<span class="t" title="${esc(IX.titles[it.path])}">${esc(it.path)}</span>`}</a>`).join('') || '<div class="empty" style="padding:10px">Nothing matches.</div>';
+  }
+  for (const a of $$('[data-sg]', list)) a.onclick = e => { e.preventDefault(); sideTaskGroup = a.dataset.sg; LS.set('sideTaskGroup', sideTaskGroup); renderSide(); };
+  markSide();
+}
+function markSide() {
+  let found = null;
+  for (const a of $$('#v-list a')) {
+    const on = current.kind === 'doc' && a.dataset.path === current.path && (!a.dataset.anchor || a.dataset.anchor === current.params.get('a'));
+    a.classList.toggle('cur', on); if (on && !found) found = a;
+  }
+  if (found) { const r = found.getBoundingClientRect(), lr = $('#v-list').getBoundingClientRect(); if (r.top < lr.top || r.bottom > lr.bottom) found.scrollIntoView({ block: 'center' }); }
+}
+function setSide(mode) { sideMode = mode; LS.set('side', mode); $('#v-filter').value = ''; renderSide(); }
+function stepSide(d) {
+  const items = $$('#v-list a[data-path]'); if (!items.length) return;
+  let k = items.findIndex(a => a.classList.contains('cur'));
+  k = k < 0 ? (d > 0 ? 0 : items.length - 1) : Math.min(items.length - 1, Math.max(0, k + d));
+  location.hash = items[k].getAttribute('href');
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Palette (Ctrl+K): documents, tasks, questions, decisions, headings, commands
+// ---------------------------------------------------------------------------------------------------------------------
+const COMMANDS = [
+  ['Home', '#!home'], ['Task board', '#!tasks'], ['Release progress', '#!release'], ['Release progress: tasks not placed', '#!release?at=np'],
+  ['Feature progress', '#!features'], ['Feature progress: use cases with no task', '#!features?show=none'], ['Feature progress: optional features', '#!features?at=optional'],
+  ['Agent queue', '#!queue'], ['Open rows', '#!rows'], ['Open rows: for a person', '#!rows?who=human'],
+  ['Tasks: must', '#!tasks?prio=must'], ['Tasks: must and should', '#!tasks?prio=must,should'], ['Tasks: later', '#!tasks?prio=later'], ['Tasks: rows for a person', '#!tasks?who=human'], ['Tasks: rows for an agent', '#!tasks?who=agent'],
+  ['Tasks: all, closed too', '#!tasks?status=' + STATUS_ORDER.join(',')], ['Tasks: grouped by release', '#!tasks?group=release&status=' + STATUS_ORDER.join(',')], ['Open questions', '#!questions'], ['All questions', '#!questions?all=1'],
+  ['Decisions', '#!decisions'], ['Recent commits', '#!recent'], ['Link check', '#!links'],
+  ['Toggle light / dark', () => toggleTheme()], ['Open repository folder (live)', () => pickFolder()], ['Keyboard shortcuts', () => showHelp()],
+];
+function paletteItems(q) {
+  const items = [];
+  const mode = q[0] === '>' ? 'cmd' : q[0] === '#' ? 'head' : '';
+  const words = (mode ? q.slice(1) : q).toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const score = (label, sub) => {
+    const L = label.toLowerCase(), S = (sub || '').toLowerCase(); let s = 0;
+    for (const w of words) { const i = L.indexOf(w); if (i >= 0) s += i === 0 ? 30 : 15; else if (S.includes(w)) s += 5; else return -1; }
+    return s;
+  };
+  const add = (kind, label, sub, href, boost = 0) => { const s = score(label, sub); if (s >= 0) items.push({ kind, label, sub, href, s: s + boost }); };
+  if (mode !== 'head') for (const [l, h] of COMMANDS) add('command', l, '', h, mode === 'cmd' ? 0 : -3);
+  if (mode !== 'head') for (const v of IX.roadmap.versions) add('command', 'Release progress: ' + relName(v), v.title, relHref(v), mode === 'cmd' ? 0 : -3);
+  if (mode === 'cmd') return items.sort((a, b) => b.s - a.s);
+  if (current.kind === 'doc') for (const a of $$('#v-content article.md :is(h1,h2,h3,h4)')) add('heading', a.textContent.replace(/^#/, ''), '', docHref(current.path, a.id), mode === 'head' ? 0 : -6);
+  if (mode === 'head') return items.sort((a, b) => b.s - a.s);
+  for (const t of IX.tasks) add('task', `${t.id} ${t.title.replace(/`/g, '')}`, t.status + (t.priority ? ' · ' + t.priority : ''), docHref(t.path), OPEN_STATUSES.includes(t.status) ? 6 - prank(t.priority) : 0);
+  for (const qq of IX.questions) add('question', `${qq.id} ${qq.title.replace(/`/g, '')}`, qq.status, docHref(qq.path, qq.anchor), qq.status === 'open' ? 6 : 0);
+  for (const d of IX.decisions) add('decision', `${d.id} ${d.title.replace(/`/g, '')}`, d.status, docHref(d.path, d.anchor));
+  for (const u of IX.spec.ucList) add('use case', `${u} ${IX.spec.uc[u].title}`, 'spec § 4', docHref(SPEC, IX.spec.uc[u].anchor), 2);
+  for (const s of Object.values(IX.spec.sec)) add('spec', `§ ${s.num} ${s.title}`, 'docs/SPEC.md', docHref(SPEC, s.anchor), 1);
+  for (const p of Object.keys(D.docs)) if (!/\/tasks\//.test(p)) add('doc', baseName(p), p + ' ' + IX.titles[p], docHref(p), 4);
+  if (!words.length) {
+    const hist = LS.get('history', []).filter(p => D.docs[p] !== undefined);
+    return [...hist.map(p => ({ kind: 'recent', label: IX.titles[p], sub: p, href: docHref(p) })), ...items.filter(i => i.kind === 'command')];
+  }
+  return items.sort((a, b) => b.s - a.s || a.label.localeCompare(b.label, undefined, { numeric: true })).slice(0, 80);
+}
+function openPalette(prefix = '') {
+  closeOverlay();
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'v-overlay';
+  ov.innerHTML = `<div class="dialog"><input placeholder="Go to a task, question, decision, use case or document.  > commands   # headings" aria-label="Go to" autocomplete="off"><div class="items"></div>
+    <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> choose · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close · start with <kbd>&gt;</kbd> for commands, <kbd>#</kbd> for headings in this document</div></div>`;
+  document.body.appendChild(ov);
+  const inp = $('input', ov), box = $('.items', ov); let list = [], sel = 0;
+  const draw = () => {
+    list = paletteItems(inp.value); sel = Math.min(sel, Math.max(0, list.length - 1));
+    box.innerHTML = list.map((it, k) => `<div class="it ${k === sel ? 'sel' : ''}" data-k="${k}"><span class="k">${it.kind}</span><span class="l">${esc(it.label)}</span><span class="s">${esc(it.sub || '')}</span></div>`).join('') || '<div class="it">Nothing matches.</div>';
+    box.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+  };
+  const pick = k => { const it = list[k]; if (!it) return; closeOverlay(); if (typeof it.href === 'function') it.href(); else location.hash = it.href; };
+  inp.oninput = () => { sel = 0; draw(); };
+  inp.onkeydown = e => {
+    if (e.key === 'ArrowDown') { sel = Math.min(list.length - 1, sel + 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'Enter') pick(sel);
+    else if (e.key === 'Escape') closeOverlay();
+  };
+  box.onclick = e => { const it = e.target.closest('[data-k]'); if (it) pick(+it.dataset.k); };
+  ov.onclick = e => { if (e.target === ov) closeOverlay(); };
+  inp.value = prefix; draw(); inp.focus();
+}
+function closeOverlay() { $('#v-overlay')?.remove(); }
+function showHelp() {
+  closeOverlay();
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'v-overlay';
+  const rows = [['Ctrl K, Ctrl P', 'Go to anything'], ['/', 'Search all documents'], ['[  ]', 'Previous / next item of the sidebar list'],
+    ['Alt 1 – 4', 'Sidebar: files, tasks, questions, decisions'], ['t  r  f', 'Task board, release progress, feature progress'], ['a  o', 'Agent queue, open rows'],
+    ['q  d  l', 'Questions, decisions, recent commits (log)'], ['h', 'Home'],
+    ['s', 'Markdown source of this document'], ['g', 'This document on GitHub'], ['c', 'Copy the GitHub link'], ['n  N', 'Next / previous search hit in the document'],
+    ['Alt ←  Alt →', 'Back / forward'], ['?', 'This help']];
+  ov.innerHTML = `<div class="dialog" role="dialog" aria-label="Keyboard shortcuts"><div class="help"><h3 style="margin-top:0">Keyboard</h3><table>${rows.map(([k, v]) => `<tr><td>${k.split('  ').map(x => `<kbd>${esc(x)}</kbd>`).join(' ')}</td><td>${v}</td></tr>`).join('')}</table>
+  <p class="muted" style="font-size:12px">Links: <code>#/docs/STATUS.md?a=anchor</code> opens a document at a heading. Every ID in the text is a link: tasks <code>T-###</code>, questions <code>Q-##</code>, decisions <code>D-###</code>, use cases <code>UC##</code>, and spec sections <code>§ n.n</code> (in the spec, in task files and TASKS.md, and elsewhere after the word “spec”). In a task file the row IDs (O#, C#, T#, L#) link to their row.</p></div></div>`;
+  ov.onclick = closeOverlay; document.body.appendChild(ov);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Folder mode (File System Access API) and splash
+// ---------------------------------------------------------------------------------------------------------------------
+const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.turbo', 'test-results', 'playwright-report']);
+// Agent working state under .claude/ that .gitignore excludes.
+const SKIP_PATHS = new Set(['.claude/worktrees', '.claude/runs', '.claude/scratch']);
+// The same data as `tasklint viewer`: the feature list, and the server files that register a feature's routes.
+const TEXT_FILES = ['packages/schema/src/features.ts'];
+const featureKeysIn = text => [...new Set([...text.split(/\r?\n/).filter(l => !/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n').matchAll(/featureRoutes\(\s*\w+\s*,\s*'([a-z0-9-]+)'/g)].map(m => m[1]))];
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open('valmu-viewer', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k) { try { const db = await idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch { return undefined; } }
+async function idbPut(k, v) { try { const db = await idb(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch { } }
+
+let folderHandle = null;
+async function pickFolder() {
+  if (!window.showDirectoryPicker) { alert('This browser cannot read a folder. Use Edge or Chrome, or run: npm --prefix tools/tasklint run viewer'); return; }
+  if (D && D.mode === 'folder' && folderHandle) return readFolder(folderHandle);
+  try { const h = await showDirectoryPicker({ id: 'valmu', mode: 'read' }); await readFolder(h); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+}
+async function readFolder(handle) {
+  if ((await handle.queryPermission({ mode: 'read' })) !== 'granted' && (await handle.requestPermission({ mode: 'read' })) !== 'granted') return;
+  const files = [], docs = {}, texts = {}, featureRoutes = {};
+  try { await handle.getFileHandle('AGENTS.md'); } catch { if (!confirm(`"${handle.name}" has no AGENTS.md: it is not the repository root. Read it anyway?`)) return; }
+  toast('Reading ' + handle.name + '…');
+  const read = async h => (await (await h.getFile()).text()).replace(/\r\n/g, '\n');
+  async function walk(dir, prefix) {
+    for await (const [name, h] of dir.entries()) {
+      const p = prefix + name;
+      if (h.kind === 'directory') { if (!SKIP.has(name) && !SKIP_PATHS.has(p)) await walk(h, p + '/'); continue; }
+      files.push(p);
+      if (/\.md$/i.test(name)) docs[p] = await read(h);
+      else if (TEXT_FILES.includes(p)) texts[p] = await read(h);
+      else if (p.startsWith('apps/server/src/') && p.endsWith('.ts')) for (const k of featureKeysIn(await read(h))) (featureRoutes[k] ||= []).push(p);
+    }
+  }
+  await walk(handle, '');
+  let repo = D?.repo || '', branch = D?.branch || '';
+  try {
+    const git = await handle.getDirectoryHandle('.git');
+    const cfg = await (await (await git.getFileHandle('config')).getFile()).text();
+    const m = cfg.match(/\[remote "github"\][^[]*?url\s*=\s*(\S+)/) || cfg.match(/\[remote "origin"\][^[]*?url\s*=\s*(\S+)/);
+    if (m) repo = m[1].replace(/^git@github\.com:/, 'https://github.com/').replace(/\.git$/, '');
+    const head = await (await (await git.getFileHandle('HEAD')).getFile()).text(); const b = head.match(/ref: refs\/heads\/(\S+)/); if (b) branch = b[1];
+  } catch { }
+  folderHandle = handle; idbPut('folder', handle);
+  setData({ generated: new Date().toLocaleTimeString(), files: files.sort(), docs, texts, featureRoutes, repo, branch, recent: D?.mode === 'bundle' ? D.recent : [] }, 'folder');
+  toast(`${Object.keys(docs).length} documents read`);
+}
+async function splash() {
+  const stored = await idbGet('folder');
+  $('#v-content').innerHTML = `<div id="v-splash"><h1>Valmu docs</h1>
+    <p>No document data loaded. The viewer reads either:</p>
+    <ol><li><b>viewer-data.js</b> next to this page. Write it from the repository root with<pre>npm --prefix tools/tasklint run viewer</pre>
+      (after <code>npm --prefix tools/tasklint ci</code> once). Then reload this page.</li>
+      <li><b>The repository folder, live</b> (Edge or Chrome): <button id="s-pick">Open folder…</button>
+      ${stored ? ` <button id="s-re">Reopen “${esc(stored.name)}”</button>` : ''}</li></ol></div>`;
+  $('#s-pick').onclick = pickFolder;
+  if (stored) $('#s-re').onclick = () => readFolder(stored);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Theme, keys, wiring
+// ---------------------------------------------------------------------------------------------------------------------
+function applyTheme() { const t = LS.get('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; }
+function toggleTheme() { LS.set('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); }
+
+const KEY_VIEWS = { t: '#!tasks', r: '#!release', f: '#!features', a: '#!queue', o: '#!rows', q: '#!questions', d: '#!decisions', l: '#!recent', h: '#!home' };
+document.addEventListener('keydown', e => {
+  const inInput = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'p')) { e.preventDefault(); openPalette(); return; }
+  if (e.key === 'Escape') { if ($('#v-overlay')) closeOverlay(); else if (inInput) document.activeElement.blur(); return; }
+  if (e.altKey && /^[1-4]$/.test(e.key)) { e.preventDefault(); setSide(['files', 'tasks', 'questions', 'decisions'][+e.key - 1]); return; }
+  if (inInput || e.ctrlKey || e.metaKey || e.altKey || $('#v-overlay') || !D) return;
+  const doc = current.kind === 'doc' && D.docs[current.path] !== undefined;
+  const k = e.key;
+  if (k === '/') { e.preventDefault(); $('#v-search').focus(); $('#v-search').select(); }
+  else if (k === '?') showHelp();
+  else if (k === '[') stepSide(-1);
+  else if (k === ']') stepSide(1);
+  else if (KEY_VIEWS[k]) location.hash = KEY_VIEWS[k];
+  else if (k === 'n' && hits.length) stepHit(1);
+  else if (k === 'N' && hits.length) stepHit(-1);
+  else if (k === 's' && doc) location.hash = docHref(current.path, null, current.params.get('raw') ? null : { raw: 1 });
+  else if (k === 'g' && doc && gitUrl(current.path)) window.open(gitUrl(current.path, false, current.params.get('a')), '_blank');
+  else if (k === 'c' && doc && gitUrl(current.path)) copy(gitUrl(current.path, false, current.params.get('a')), 'GitHub link');
+});
+
+window.addEventListener('hashchange', () => { hits = []; route(); });
+$$('[data-go]').forEach(b => b.onclick = () => location.hash = '#' + b.dataset.go);
+$$('#v-side .modes button').forEach(b => b.onclick = () => setSide(b.dataset.mode));
+$('#v-filter').oninput = renderSide;
+$('#v-filter').onkeydown = e => { if (e.key === 'Enter') { const a = $('#v-list a[data-path]'); if (a) location.hash = a.getAttribute('href'); } };
+$('#v-palette').onclick = () => openPalette();
+$('#v-theme').onclick = toggleTheme;
+$('#v-helpbtn').onclick = showHelp;
+$('#v-folder').onclick = pickFolder;
+$('#v-menu').onclick = () => $('#v-side').classList.toggle('show');
+if (matchMedia('(max-width:820px)').matches) $('#v-menu').style.display = '';
+let searchTimer;
+$('#v-search').oninput = e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { const q = e.target.value.trim(); if (!q) return; const h = '#!search?q=' + encodeURIComponent(q); if (current.kind === 'view' && current.path === 'search') go(h, true); else location.hash = h; }, 180);
+};
+$('#v-search').onkeydown = e => { if (e.key === 'Enter') { const a = $('#v-content .res a'); if (a) location.hash = a.getAttribute('href'); } };
+
+applyTheme();
+if (window.VIEWER_DATA) setData(window.VIEWER_DATA, 'bundle');
+else splash();
+</script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+/* The editor's content in both themes (task T-015; spec § 6.2 "Every component is themed: … editor
+   in both modes, code highlighting"). Every colour is a theme token variable; no colour value is
+   written here (T-009 C3). `.md-formatted` is the formatted view (TipTap / ProseMirror), `.md-view`
+   the read-only rendering of a note in lists; both share the content rules. TipTap's own CSS is not
+   injected (`injectCSS: false`); the rules it would add are here, with tokens. */
+
+.md-formatted {
+  position: relative;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-variant-ligatures: none;
+  outline: none;
+  min-height: 6rem;
+  padding: 8px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  color: var(--color-fg);
+}
+
+.md-formatted:focus-visible,
+.md-formatted:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.md-formatted [contenteditable='false'] {
+  white-space: normal;
+}
+
+.md-formatted .ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+}
+
+.md-formatted .ProseMirror-gapcursor::after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid var(--color-fg);
+}
+
+.md-formatted.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+.md-formatted .ProseMirror-selectednode {
+  outline: 2px solid var(--color-accent);
+}
+
+.md-formatted .ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.md-content {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.md-content > * + *,
+.md-content li > * + * {
+  margin-top: 0.5em;
+}
+
+.md-content h1 {
+  font-size: 1.4em;
+  font-weight: 700;
+}
+
+.md-content h2 {
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.md-content h3,
+.md-content h4,
+.md-content h5,
+.md-content h6 {
+  font-size: 1.05em;
+  font-weight: 700;
+}
+
+.md-content ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+
+.md-content ol {
+  list-style: decimal;
+  padding-left: 1.6em;
+}
+
+.md-content ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.2em;
+}
+
+.md-content ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.4em;
+  align-items: flex-start;
+}
+
+.md-content ul[data-type='taskList'] li > label {
+  flex: none;
+  margin-top: 0.15em;
+}
+
+.md-content ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.md-content blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 0.8em;
+  color: var(--color-muted);
+}
+
+.md-content a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.md-content code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.92em;
+  padding: 0 3px;
+  border-radius: 3px;
+  background-color: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+.md-content pre {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-surface-2);
+  color: var(--color-fg);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.md-content pre code {
+  padding: 0;
+  background-color: transparent;
+  font-size: inherit;
+}
+
+.md-content hr {
+  border: none;
+  border-top: 1px solid var(--color-line);
+}
+
+.md-content img {
+  max-width: 100%;
+}
+
+.md-content table {
+  border-collapse: collapse;
+  min-width: 40%;
+}
+
+.md-content th,
+.md-content td {
+  border: 1px solid var(--color-line);
+  padding: 3px 8px;
+  vertical-align: top;
+}
+
+.md-content th {
+  background-color: var(--color-surface-2);
+  font-weight: 600;
+  text-align: left;
+}
+
+.md-content .selectedCell {
+  background-color: var(--color-surface-2);
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* Entity links and mentions: chips with the current title (spec § 9). */
+.md-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background-color: var(--color-surface-2);
+  color: var(--color-fg);
+  font-size: 0.92em;
+  line-height: 1.5;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.md-chip:hover {
+  text-decoration: underline;
+}
+
+/* T-017: a link to a task shows the task's live status before its title (spec UC31); the text of the chip stays the title. */
+.md-chip[data-status-symbol]::before {
+  content: attr(data-status-symbol) " ";
+}
+
+.md-chip-deleted {
+  text-decoration: line-through;
+  color: var(--color-muted);
+}
+
+.md-chip-missing {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+  text-decoration: underline wavy;
+  text-decoration-color: var(--color-danger);
+  cursor: default;
+}
+
+/* Markdown outside the subset (spec § 9 "raw block"). */
+.md-raw-block {
+  border: 1px dashed var(--color-line);
+  border-radius: 6px;
+  padding: 4px 8px 6px;
+  background-color: var(--color-surface-2);
+}
+
+.md-raw-label {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.md-raw-block pre {
+  margin: 2px 0 0;
+  padding: 0;
+  border: none;
+  background-color: transparent;
+}
+
+/* Code highlighting (highlight.js classes from lowlight) with the code tokens. */
+.hljs-keyword,
+.hljs-built_in,
+.hljs-literal,
+.hljs-selector-tag,
+.hljs-type,
+.hljs-doctag {
+  color: var(--color-code-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition,
+.hljs-template-tag {
+  color: var(--color-code-string);
+}
+
+.hljs-number,
+.hljs-meta,
+.hljs-link {
+  color: var(--color-code-number);
+}
+
+.hljs-comment,
+.hljs-quote,
+.hljs-deletion {
+  color: var(--color-code-comment);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-property,
+.hljs-params {
+  color: var(--color-code-title);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}
+
+/* T-016: attachments in a text. An image keeps its own size up to the width of the text; a file is a
+   download button that reads like a link; one that cannot be read shows its name, marked. */
+.md-attachment-image {
+  max-width: 100%;
+  height: auto;
+  vertical-align: bottom;
+}
+
+.md-attachment-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.md-attachment-link:disabled,
+.md-attachment-missing,
+.md-attachment-image[data-state='missing'] {
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.md-attachment-missing {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px dashed var(--color-line);
+  border-radius: 4px;
+}

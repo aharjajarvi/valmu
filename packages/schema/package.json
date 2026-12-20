@@ -1,0 +1,17 @@
+{
+  "name": "@valmu/schema",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./migrations": "./src/migrations/index.ts",
+    "./tables": "./src/tables.ts",
+    "./markdown": "./src/markdown/index.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  }
+}

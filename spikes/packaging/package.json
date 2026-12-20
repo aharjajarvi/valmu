@@ -1,0 +1,14 @@
+{
+  "name": "valmu-spike-packaging",
+  "version": "0.0.0",
+  "private": true,
+  "description": "T-003 throwaway spike: self-contained Windows folder with a bundled runtime and better-sqlite3",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.1.1"
+  }
+}

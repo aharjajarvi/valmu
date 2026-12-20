@@ -1,0 +1,48 @@
+/*
+ * Fonts of the screenshot baselines (spec § 12.8; T-018 L31, F3). `applyScreenshotFonts` in
+ * e2e/screenshot-fonts.ts adds this file to the page before a `toHaveScreenshot` image and sets
+ * `data-screenshot-fonts` on <html> to the platform (`win32` or `linux`); the app's own CSS is unchanged.
+ *
+ * Each platform's rules name only that platform's fonts, every machine of which has them: Segoe UI and
+ * Consolas on Windows; Liberation Sans and Liberation Mono on Linux (the Debian and Ubuntu package
+ * `fonts-liberation`, which the CI workflow and the check image install). A font of the other platform
+ * is never asked for, so a machine that has it, or a fontconfig alias of its name, cannot change the
+ * image. e2e/screenshot-fonts.ts keeps the same list (`PINNED_FONTS`) and checks, for real elements of
+ * the page, the font Chromium actually draws with, bold included.
+ *
+ * The app sets the font of `body` with its own rule (`@apply font-sans` in apps/web/src/index.css), so
+ * a rule on `html` alone is not inherited by the text (T-018 F3: on Linux the shell was drawn with the
+ * app's `system-ui`). Hence `body` and the utility classes, with `!important`, which wins over every
+ * rule of the app that sets a font.
+ */
+:root[data-screenshot-fonts="win32"],
+:root[data-screenshot-fonts="win32"] body,
+:root[data-screenshot-fonts="win32"] .font-sans {
+  /* biome-ignore lint/complexity/noImportantStyles: the screenshot fonts override the app's rules */
+  font-family: "Segoe UI", sans-serif !important;
+}
+
+:root[data-screenshot-fonts="win32"] .font-mono,
+:root[data-screenshot-fonts="win32"] code,
+:root[data-screenshot-fonts="win32"] kbd,
+:root[data-screenshot-fonts="win32"] samp,
+:root[data-screenshot-fonts="win32"] pre {
+  /* biome-ignore lint/complexity/noImportantStyles: the screenshot fonts override the app's rules */
+  font-family: Consolas, monospace !important;
+}
+
+:root[data-screenshot-fonts="linux"],
+:root[data-screenshot-fonts="linux"] body,
+:root[data-screenshot-fonts="linux"] .font-sans {
+  /* biome-ignore lint/complexity/noImportantStyles: the screenshot fonts override the app's rules */
+  font-family: "Liberation Sans", sans-serif !important;
+}
+
+:root[data-screenshot-fonts="linux"] .font-mono,
+:root[data-screenshot-fonts="linux"] code,
+:root[data-screenshot-fonts="linux"] kbd,
+:root[data-screenshot-fonts="linux"] samp,
+:root[data-screenshot-fonts="linux"] pre {
+  /* biome-ignore lint/complexity/noImportantStyles: the screenshot fonts override the app's rules */
+  font-family: "Liberation Mono", monospace !important;
+}

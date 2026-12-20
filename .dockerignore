@@ -1,0 +1,4 @@
+# The image is built from the Linux package only (see Dockerfile).
+*
+!dist/package/valmu-*-linux-x64/
+!dist/package/valmu-*-linux-arm64/
