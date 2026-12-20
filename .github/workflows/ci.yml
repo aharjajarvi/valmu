@@ -58,6 +58,18 @@ jobs:
       # one skip there only; Linux screenshots are compared in the `docker-suites` job below. So this
       # job installs no screenshot fonts and keeps no Linux baselines.
       - run: npm run check -- --suites ${{ matrix.suites }}
+      # T-056: the full output of each suite, also of a passing job. `check` prints only its summary;
+      # what a test writes for the logs (for example the times of the HTTP crash test) is in these files.
+      - name: Keep the suite logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-logs-${{ matrix.os }}-${{ matrix.part }}
+          path: |
+            test-results/check/
+            test-results/check-report.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Keep the failure artefacts
         if: failure()
         uses: actions/upload-artifact@v4

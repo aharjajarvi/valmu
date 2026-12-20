@@ -126,6 +126,10 @@ A CI run that writes a missing baseline keeps it as the artefact `new-baselines-
 `new-baselines-windows-latest`): `gh run download <run id> -n new-baselines-docker -D <new empty folder>`.
 The failure artefacts of each CI job are kept as `test-results-<os>-<part>` and `test-results-docker-<part>`,
 where `<part>` is `static-unit-api`, `migration` or `e2e` (`T-038`).
+The suite logs of every Windows and Ubuntu job, passed or failed, are kept for 30 days as `check-logs-<os>-<part>`:
+`test-results/check/<suite>.log` and the check report (`T-056`). What a test prints, for example the times of the
+HTTP crash test, is only there: `gh run download <run id> -n check-logs-windows-latest-static-unit-api -D <new empty folder>`.
+The Docker jobs keep their logs only when they fail.
 
 **Message keys** (spec § 6.2). A user-facing string is a key in both
 [`packages/i18n/src/fi.json`](../packages/i18n/src/fi.json) and [`en.json`](../packages/i18n/src/en.json),
