@@ -7,7 +7,6 @@
 <!-- tasklint:index:begin -->
 | ID | Title | Status | Priority | Spec | Blocked by |
 |---|---|---|---|---|---|
-| [`T-018`](tasks/T-018.md) | Package and release: Windows and Linux packages, Docker image, release routine | in-progress | must | § 3.2, § 12.6, § 12.7, § 12.8 | `T-003` |
 | [`T-032`](tasks/T-032.md) | Script the MVP acceptance day as an end-to-end scenario | review | must | § 13, § 12.5 | — |
 | [`T-055`](tasks/T-055.md) | The storeUpload unit test waits a fixed 20 ms for the temporary file | todo | should | § 12 | — |
 | [`T-050`](tasks/T-050.md) | Close two test gaps: the site visit link check and the changed fields of the tag dialog | todo | should | UC6, UC24 | — |
@@ -19,6 +18,7 @@
 | [`T-051`](tasks/T-051.md) | Tidy three leftovers of the GUI overhaul | todo | later | § 6, § 6.1, UC30 | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |
 | [`T-053`](tasks/T-053.md) | Fix the place and width of the task editor panel on a wide window | blocked | later | § 6, UC25 | `Q-26`, `T-042` |
+| [`T-018`](tasks/T-018.md) | Package and release: Windows and Linux packages, Docker image, release routine | done | must | § 3.2, § 12.6, § 12.7, § 12.8 | `T-003` |
 | [`T-052`](tasks/T-052.md) | Run the Docker check on the development PC and take Linux screenshots only there | done | should | § 12.8 | — |
 | [`T-046`](tasks/T-046.md) | Add icons to item types, tabs and row actions, and make the project header compact | done | must | § 6, § 6.2, UC30 | `T-043`, `T-044`, `T-045` |
 | [`T-042`](tasks/T-042.md) | Publish the code as a fresh public repository | done | must | — | — |

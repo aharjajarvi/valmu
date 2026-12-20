@@ -383,9 +383,9 @@ The server variables (§ Server environment variables) apply as well; the launch
 
 CI: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs every suite and the packaged-build test on Windows and Linux,
 every suite in the Debian container, and the image test. [`.github/workflows/release.yml`](../.github/workflows/release.yml)
-builds the three artefacts from a tag `v<x.y.z>` only after those jobs pass. `ci.yml` first passed every job in run 43690754854
-(2026-11-15); `release.yml` first ran on the test tag `v0.0.0` (run 43694210100). The runs and the
-fixes are in [`T-018`](tasks/T-018.md). To read a run (read only):
+builds the three artefacts from a tag `v<x.y.z>` only after those jobs pass. `ci.yml` passed every job in run 50604372195
+(2026-12-20); `release.yml` built the three artefacts from the test tag `v0.0.0` in run 50606872237 (2026-12-20). The runs and the
+fixes are in [`T-018`](tasks/T-018.md) and [`T-042`](tasks/T-042.md). To read a run (read only):
 `gh run list --workflow ci`, `gh run view <run id> --log-failed`, `gh run download <run id> -D <new empty folder>`.
 
 ## Task files
