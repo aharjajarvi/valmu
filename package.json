@@ -33,7 +33,8 @@
     "test:package-acceptance": "playwright test --config scripts/package/acceptance.config.ts",
     "release": "tsx scripts/release.ts",
     "smoke:keystore": "tsx scripts/keystore-smoke.ts",
-    "timing:attachments": "tsx scripts/attachment-start-timing.ts"
+    "timing:attachments": "tsx scripts/attachment-start-timing.ts",
+    "screenshots": "npm run build:web && tsx scripts/screenshots.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",
