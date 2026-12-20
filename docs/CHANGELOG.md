@@ -7,6 +7,7 @@
 
 ## 2026-12-20
 
+- `T-049` is `done`: the first log file of the single-instance test grew by the line "attachment hash finished" of the background hash (`T-036`), written after `listening`. The test now holds the hash with `VALMU_TEST_ATTACHMENT_HASH=manual`, releases it between its snapshots, and lets each log file grow only by lines the first instance printed (L2–L5). No app code changed.
 - `T-051` is `done`: `global.timer` is hidden while the time screen is not built, as the "go to" keys of unbuilt screens are (`D-077`); the person and organization pages have no back link (the breadcrumb has back) and the key `person.back` is removed; the workspace switcher's arrow is a `lucide-react` icon. The four shell baselines are new: Windows from this PC, Linux from the Docker check image, each looked at.
 - `T-050` is `done`: with `sites` off the Overview has no site visit link, and with `sites` on it has one; the test checks both instead of a navigation entry that no longer exists. A new test holds the tag write answers and checks that the edit dialog sends only the fields changed since it opened (L2–L5). No app code changed.
 - `T-055` is `done`: `storeUpload` waits until its temporary file is open before it reads the body. The test failed under load because the file was opened late, and an upload that failed before the open could leave a `.upload-*.tmp` file until the next start; neither happens now. The test waits for the reader of the body instead of a fixed 20 ms, and a new test covers a body that fails before the open (L2–L4).
