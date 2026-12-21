@@ -5,6 +5,11 @@
 > **Update when:** something ships ([AGENTS.md](../AGENTS.md) § 6).
 > **Length rule:** exempt — append-only register ([FORMATS.md](FORMATS.md) § 3).
 
+## 2026-12-21
+
+- New task `T-062` (`should`): find why the 23 kB note took 1580 ms to toggle to raw on the Windows runner in `ci` run 50675558164, from the run's trace and a reproduction on this PC, before any change to the test's 1500 ms limit. No code changed.
+- `ci` run 50675558164, the first after the coordinator run of 2026-12-20 was pushed, passed every job but `e2e (windows-latest)`: the test "a 23 kB note toggles without noticeable delay" took 1580 ms against its 1500 ms limit (*Known broken* in `STATUS.md`). `T-038` L23 logs it and the four `ci` runs before it: none counts toward C1, and the Windows end-to-end job is the slowest in each. No code changed.
+
 ## 2026-12-20
 
 - New tasks from the findings of the coordinator run of 2026-12-20: `T-058` (`should`, the tasks grid's "Project or area" and "Owner" cells reported empty), `T-059` (`should`, the tag rename-after-recolour test passes with its guard broken), `T-060` (`should`, user steps to load and run the released Docker image) and `T-061` (`later`, `verify.sh` prints a stale check report after a relative log path). No code changed.
