@@ -3,10 +3,13 @@
 // `@` open the pickers, and links show as chips with the current title"). TipTap on the schema of
 // `extensions.ts`; the content is the parsed Markdown, and every change is serialised back.
 import type { Editor, JSONContent } from '@tiptap/core';
+import type { Node as PmNode } from '@tiptap/pm/model';
+import { Selection } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import type { MdNode } from '@valmu/schema/markdown';
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
 import { attachmentIdOf, type FileSource, filesOf } from './attach.ts';
-import { fromEditorContent, toEditorContent } from './content.ts';
+import { blockAtLine, blockStartLine, fromEditorContent, toEditorContent } from './content.ts';
 import { type EditorHooks, editorExtensions } from './extensions.ts';
 import { type Trigger, tidyTitle, triggerBefore } from './text.ts';
 
@@ -25,8 +28,8 @@ export interface ViewHandle {
   currentLine(): { title: string; end: number } | null;
   /** Appends a link to a task at the end of the line that ended at `end`. */
   appendLink(end: number, task: { id: string; title: string }): void;
-  /** The index of the top-level block (formatted) or the line (raw) at the cursor. */
-  cursorBlock(): number;
+  /** The line (0-based) of the stored text at the cursor; in the formatted view, the first line of the top-level block at the cursor. */
+  cursorLine(): number;
   focus(): void;
   /** T-016: inserts inline Markdown (the stored form of attachments) at a position of this view. */
   insertMarkdown(at: number | null, markdown: string): void;
@@ -39,8 +42,8 @@ interface Props {
   label: string;
   testId: string;
   hooks: EditorHooks;
-  /** Where the cursor starts: the index of a top-level block. */
-  startBlock: number | null;
+  /** Where the cursor starts: a line of the stored text (0-based); the cursor goes to the top-level block on that line. */
+  startLine: number | null;
   onTrigger(trigger: TriggerAt | null): void;
   /** Keys while a picker is open; true when the picker used it. */
   onPickerKey(event: KeyboardEvent): boolean;
@@ -52,6 +55,11 @@ function leafText(node: { type: { name: string }; attrs: Record<string, unknown>
   if (node.type.name === 'entityLink' || node.type.name === 'mention') return String(node.attrs['label'] ?? '');
   if (node.type.name === 'hardBreak') return ' ';
   return '￼';
+}
+
+/** The top-level blocks of the document as Markdown trees, read one at a time. */
+function* topBlocks(doc: PmNode): Generator<MdNode> {
+  for (let i = 0; i < doc.childCount; i++) yield doc.child(i).toJSON() as MdNode;
 }
 
 function triggerOf(editor: Editor): TriggerAt | null {
@@ -77,7 +85,8 @@ export const FormattedView = forwardRef<ViewHandle, Props>(function FormattedVie
   const editor = useEditor(
     {
       extensions,
-      content: toEditorContent(props.value),
+      // T-062: each editor starts empty and gets the text in the layout effect below, once.
+      content: '',
       editable: !props.readOnly,
       injectCSS: false,
       editorProps: {
@@ -141,6 +150,26 @@ export const FormattedView = forwardRef<ViewHandle, Props>(function FormattedVie
   );
   editorRef.current = editor;
 
+  // T-062: the text goes into each new editor after `EditorContent` has mounted it (a child's mount
+  // runs before its parent's layout effects), and before the browser paints. Given at creation, the
+  // text was parsed again on every render, and the whole document was drawn twice: once by the view
+  // and again when `EditorContent` set the node views. Loading it is not a step of the undo history,
+  // and the cursor starts at the top, as in an editor created with the text.
+  const loaded = useRef<Editor | null>(null);
+  useLayoutEffect(() => {
+    if (!editor || editor.isDestroyed || loaded.current === editor) return;
+    loaded.current = editor;
+    lastValue.current = latest.current.value;
+    editor
+      .chain()
+      .setContent(toEditorContent(lastValue.current), { emitUpdate: false })
+      .command(({ tr }) => {
+        tr.setSelection(Selection.atStart(tr.doc)).setMeta('addToHistory', false);
+        return true;
+      })
+      .run();
+  }, [editor]);
+
   // A new text from outside (another tab, a conflict choice) replaces the content without a change event.
   useEffect(() => {
     if (!editor || props.value === lastValue.current) return;
@@ -152,17 +181,32 @@ export const FormattedView = forwardRef<ViewHandle, Props>(function FormattedVie
     editor?.setEditable(!props.readOnly, false);
   }, [editor, props.readOnly]);
 
-  // The cursor starts near where it was in the other view (spec § 9 "Switching keeps the cursor near the same place").
+  // T-062: the editor is destroyed before `EditorContent` unmounts. A parent's layout cleanup runs
+  // before its children unmount, and `EditorContent` skips a destroyed editor; on a live one it sets
+  // `nodeViews: {}`, which draws the whole document again just before it goes: for a long note, a
+  // large part of the switch to the raw view. A destroyed editor that is shown again (Strict Mode's
+  // second mount in development) is made anew by `useEditor`, whose dependencies are not empty, and
+  // the cursor is placed again in the new one. An editor that `useEditor` replaced is destroyed already.
   const started = useRef(false);
+  useLayoutEffect(() => {
+    if (!editor) return;
+    return () => {
+      if (editor.isDestroyed) return;
+      editor.destroy();
+      started.current = false;
+    };
+  }, [editor]);
+
+  // The cursor starts near where it was in the other view (spec § 9 "Switching keeps the cursor near the same place").
   useEffect(() => {
-    if (!editor || started.current || props.startBlock === null) return;
+    if (!editor || editor.isDestroyed || started.current || props.startLine === null) return;
     started.current = true;
     const doc = editor.state.doc;
-    const index = Math.min(props.startBlock, doc.childCount - 1);
+    const index = Math.min(blockAtLine(topBlocks(doc), props.startLine), doc.childCount - 1);
     let pos = 0;
     for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
     editor.commands.focus(Math.min(pos + 1, doc.content.size));
-  }, [editor, props.startBlock]);
+  }, [editor, props.startLine]);
 
   useImperativeHandle(
     ref,
@@ -202,7 +246,7 @@ export const FormattedView = forwardRef<ViewHandle, Props>(function FormattedVie
           ])
           .run();
       },
-      cursorBlock: () => (editor ? editor.state.selection.$from.index(0) : 0),
+      cursorLine: () => (editor ? blockStartLine(topBlocks(editor.state.doc), editor.state.selection.$from.index(0)) : 0),
       focus: () => editor?.commands.focus(),
       insertMarkdown: (at, markdown) => {
         if (!editor || markdown === '') return;

@@ -116,8 +116,11 @@ test.describe('§ 12.5 Editor toggle', () => {
     await expect(editor.getByTestId('editor-link-chip')).toHaveText([SEED_ITEMS.factoryIt, SEED_TASKS.trial]);
     await expect(editor.getByTestId('editor-mention')).toHaveText(`@${SEED_PEOPLE.supplierContact}`);
 
-    // The shortcut of the table, Ctrl+Alt+M, switches to the stored text with line numbers.
+    // T-062: loading the text into the view is not a step of the undo history; Ctrl+Z at once leaves it as it is.
     await editor.click();
+    await page.keyboard.press('ControlOrMeta+KeyZ');
+    await expect(editor.getByTestId('editor-raw-block')).toHaveCount(3);
+    // The shortcut of the table, Ctrl+Alt+M, switches to the stored text with line numbers.
     await page.keyboard.press('Control+Alt+KeyM');
     await expect(page.getByTestId('markdown-editor')).toHaveAttribute('data-mode', 'raw');
     await expect(rawContent(page)).toContainText(`[[task:`);
@@ -168,6 +171,14 @@ test.describe('§ 12.5 Editor toggle', () => {
     const note = await createNote(instance, s, { containerId: s.covec, type: 'reference', title: 'Pitkä', bodyMd: longNote() });
     await openApp(page, instance, `/notes/${note.id}`);
     await expect(page.getByTestId('note-editor')).toBeVisible();
+    // T-062: the formatted view is not drawn again as it goes (CI run 50675558164 spent its time there).
+    await page.getByTestId('note-editor').evaluate((root) => {
+      const counter = window as unknown as { t062Added: number };
+      counter.t062Added = 0;
+      new MutationObserver((records) => {
+        for (const record of records) counter.t062Added += record.addedNodes.length;
+      }).observe(root, { childList: true, subtree: true });
+    });
     for (const mode of ['raw', 'formatted'] as const) {
       const started = Date.now();
       await page.getByTestId('editor-toggle').click();
@@ -175,7 +186,28 @@ test.describe('§ 12.5 Editor toggle', () => {
       await expect(mode === 'raw' ? rawContent(page) : page.getByTestId('note-editor')).toContainText('Osa 1');
       expect(Date.now() - started, `to ${mode}`).toBeLessThan(1500);
     }
+    expect(await page.evaluate(() => (window as unknown as { t062Added: number }).t062Added), 'nodes added to the formatted view that went').toBe(0);
     expect((await apiNote(instance, s, note.id)).version).toBe(note.version);
+  });
+
+  test('switching keeps the cursor on the same block, both ways', async ({ page, instance }) => {
+    const s = await seeded(instance);
+    const text = '# Eka\n\nToka kappale\n\n## Kolmas\n\n- neljäs\n- viides\n\nKuudes';
+    const note = await createNote(instance, s, { containerId: s.covec, type: 'note', title: 'Kohdistin', bodyMd: text });
+    await openApp(page, instance, `/notes/${note.id}`);
+    const editor = page.getByTestId('note-editor');
+    // Formatted → raw: the cursor in the heading "Kolmas" goes to the start of its line.
+    await editor.getByText('Kolmas').click();
+    await page.getByTestId('editor-toggle').click();
+    await expect(page.getByTestId('markdown-editor')).toHaveAttribute('data-mode', 'raw');
+    await page.keyboard.type('X');
+    await expect.poll(async () => (await apiNote(instance, s, note.id)).bodyMd).toBe(text.replace('## Kolmas', 'X## Kolmas'));
+    // Raw → formatted: the cursor on line 2, "Toka kappale", goes to the start of block 1, its paragraph.
+    await rawContent(page).getByText('Toka kappale').click();
+    await page.getByTestId('editor-toggle').click();
+    await expect(page.getByTestId('markdown-editor')).toHaveAttribute('data-mode', 'formatted');
+    await page.keyboard.type('Y');
+    await expect.poll(async () => (await apiNote(instance, s, note.id)).bodyMd).toBe(text.replace('## Kolmas', 'X## Kolmas').replace('Toka kappale', 'YToka kappale'));
   });
 });
 

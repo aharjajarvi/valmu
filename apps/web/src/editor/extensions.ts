@@ -30,6 +30,38 @@ import type { AttachmentHooks } from './attach.ts';
 /** The highlighter of code blocks: the common languages of highlight.js, rendered as `hljs-*` classes coloured by theme tokens. */
 export const lowlight = createLowlight(common);
 
+type Highlighted = ReturnType<typeof lowlight.highlight>;
+
+/** How many highlighted code texts are remembered. */
+export const HIGHLIGHT_CACHE_SIZE = 200;
+const highlighted = new Map<string, Highlighted>();
+
+function remembered(key: string, make: () => Highlighted): Highlighted {
+  const hit = highlighted.get(key);
+  if (hit) {
+    highlighted.delete(key);
+    highlighted.set(key, hit);
+    return hit;
+  }
+  const value = make();
+  highlighted.set(key, value);
+  if (highlighted.size > HIGHLIGHT_CACHE_SIZE) highlighted.delete(highlighted.keys().next().value as string);
+  return value;
+}
+
+/**
+ * T-062: the highlighter of the formatted view, which remembers its results. The code block plugin
+ * highlights every code block of the document again at each start of the view, at each change of
+ * its plugins, and at each change inside a code block, and a block without a language is guessed
+ * against every language (`highlightAuto`). The plugin only reads the trees it gets.
+ */
+export const rememberingLowlight = {
+  highlight: (language: string, text: string): Highlighted => remembered(`${language}\u0000${text}`, () => lowlight.highlight(language, text)),
+  highlightAuto: (text: string): Highlighted => remembered(`\u0000${text}`, () => lowlight.highlightAuto(text)),
+  listLanguages: (): string[] => lowlight.listLanguages(),
+  registered: (language: string): boolean => lowlight.registered(language),
+};
+
 /** What the node views need from the page: the current titles of link targets, and opening one. */
 export interface EditorHooks {
   /** The current title of a link target (T-017: and a task's status); `missing` when it does not exist; undefined while unknown. */
@@ -297,7 +329,7 @@ export function editorExtensions(hooks: EditorHooks = NO_HOOKS): AnyExtension[] 
     Link.configure({ autolink: false, linkOnPaste: false, openOnClick: false, protocols: ['attachment'] }),
     Heading,
     Blockquote,
-    CodeBlockLowlight.configure({ lowlight, defaultLanguage: null }),
+    CodeBlockLowlight.configure({ lowlight: rememberingLowlight, defaultLanguage: null }),
     // A line break inside a paragraph is Shift+Enter only: Ctrl+Enter is "save and close" of the
     // shortcut table (spec § 6.1), so the editor leaves it to the page.
     HardBreak.extend({ addKeyboardShortcuts: () => ({ 'Shift-Enter': ({ editor }) => editor.commands.setHardBreak() }) }),

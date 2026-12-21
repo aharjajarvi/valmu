@@ -144,7 +144,7 @@ export const RawView = forwardRef<ViewHandle, Props>(function RawView(props, ref
         const at = view.state.doc.lineAt(Math.min(end, view.state.doc.length)).to;
         view.dispatch({ changes: { from: at, insert: ` ${taskLinkText(task)}` } });
       },
-      cursorBlock: () => {
+      cursorLine: () => {
         const view = viewRef.current;
         return view ? view.state.doc.lineAt(view.state.selection.main.head).number - 1 : 0;
       },

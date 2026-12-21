@@ -13,7 +13,6 @@ import { useI18n } from '../i18n/context.tsx';
 import { useBindings } from '../shortcuts/engine.tsx';
 import { strokeFromEvent } from '../shortcuts/keys.ts';
 import { type FileSource, pastedFileNames, useAttachFiles, useAttachmentHooks } from './attach.ts';
-import { blockStartLines } from './content.ts';
 import { useLinkSearch, useLinkTitles, useStatusMark, useTargetName } from './data.ts';
 import type { EditorHooks } from './extensions.ts';
 import { FormattedView, type TriggerAt, type ViewHandle } from './FormattedView.tsx';
@@ -64,7 +63,7 @@ export function MarkdownEditor({ value, onChange, label, testId = 'markdown-edit
   const { titles } = useLinkTitles(value);
   const statusMark = useStatusMark();
   const viewRef = useRef<ViewHandle>(null);
-  // Where the cursor starts in a view that mounts; T-037 O1: the first block when `autoFocus`.
+  // Where the cursor starts in a view that mounts, as a line of the stored text; T-037 O1: the first line when `autoFocus`.
   const [startAt, setStartAt] = useState<number | null>(autoFocus && !readOnly ? 0 : null);
   const valueRef = useRef(value);
   valueRef.current = value;
@@ -166,22 +165,13 @@ export function MarkdownEditor({ value, onChange, label, testId = 'markdown-edit
   );
 
   // --- the toggle ---------------------------------------------------------------------------------
+  // T-062: the position goes over as a line of the stored text, which each view reads from its own
+  // document; the click does not parse the whole text again.
   const toggle = useCallback(() => {
-    const at = viewRef.current?.cursorBlock() ?? 0;
-    const lines = blockStartLines(value);
-    if (mode === 'formatted') {
-      setStartAt(lines[Math.min(at, lines.length - 1)] ?? 0);
-      setMode('raw');
-    } else {
-      let block = 0;
-      lines.forEach((line, i) => {
-        if (line <= at) block = i;
-      });
-      setStartAt(block);
-      setMode('formatted');
-    }
+    setStartAt(viewRef.current?.cursorLine() ?? 0);
+    setMode(mode === 'formatted' ? 'raw' : 'formatted');
     setTrigger(null);
-  }, [mode, setMode, value]);
+  }, [mode, setMode]);
 
   const onKeyDownCapture = (e: ReactKeyboardEvent) => {
     const stroke = strokeFromEvent(e.nativeEvent);
@@ -287,7 +277,7 @@ export function MarkdownEditor({ value, onChange, label, testId = 'markdown-edit
         <span className="text-[11.5px] text-muted">{mode === 'raw' ? t('editor.mode.raw') : t('editor.mode.formatted')}</span>
       </div>
       {mode === 'formatted' ? (
-        <FormattedView ref={viewRef} key="formatted" {...viewProps} startBlock={startAt} />
+        <FormattedView ref={viewRef} key="formatted" {...viewProps} startLine={startAt} />
       ) : (
         <RawView ref={viewRef} key={`raw-${readOnly}`} {...viewProps} startLine={startAt} />
       )}
