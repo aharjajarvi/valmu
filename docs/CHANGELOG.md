@@ -7,6 +7,7 @@
 
 ## 2026-12-21
 
+- `T-062` is in progress: the 1580 ms of the failed toggle went into the click's own work on the page, not the server (L2). The click no longer parses the whole note to find the cursor's block, the formatted view is not drawn again as it goes, it loads its text once instead of at every render, and the code-block highlighter keeps its last results. At the 10× slowdown that reproduced the failure, the toggle to raw takes 930–1198 ms instead of 1370–1694; to formatted, 1729–1845 instead of 2041–2379 (L3, L4). The test's 1500 ms limit is unchanged. Open: `Q-27` (how C2 is judged) and the next `ci` run.
 - New task `T-062` (`should`): find why the 23 kB note took 1580 ms to toggle to raw on the Windows runner in `ci` run 50675558164, from the run's trace and a reproduction on this PC, before any change to the test's 1500 ms limit. No code changed.
 - `ci` run 50675558164, the first after the coordinator run of 2026-12-20 was pushed, passed every job but `e2e (windows-latest)`: the test "a 23 kB note toggles without noticeable delay" took 1580 ms against its 1500 ms limit (*Known broken* in `STATUS.md`). `T-038` L23 logs it and the four `ci` runs before it: none counts toward C1, and the Windows end-to-end job is the slowest in each. No code changed.
 
