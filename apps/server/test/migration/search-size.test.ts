@@ -87,9 +87,12 @@ describe(`search index size: a workspace with ${TASKS} tasks and ${NOTES} notes`
         slowest = Math.max(slowest, ms);
         times.push(`"${q}" ${Math.round(ms)} ms (${r.results.length}${r.truncated ? '+' : ''})`);
       }
+      // T-063: the parts of the rebuild, so that a slow run shows where its time went: wall time,
+      // CPU time and file operations of each part.
+      const parts = rebuilt.parts.map((p) => `${p.part} ${Math.round(p.ms)} ms (cpu ${Math.round(p.cpuMs)} ms, r${p.reads} w${p.writes})`);
       console.log(
         `search size: ${TASKS} tasks, ${NOTES} notes: written with the triggers in ${Math.round(written)} ms; full rebuild ${Math.round(rebuild)} ms; ` +
-          `index ${(indexBytes / 1e6).toFixed(1)} MB of a ${(fileBytes / 1e6).toFixed(1)} MB file; queries: ${times.join(', ')}`,
+          `index ${(indexBytes / 1e6).toFixed(1)} MB of a ${(fileBytes / 1e6).toFixed(1)} MB file; queries: ${times.join(', ')}; rebuild parts: ${parts.join(', ')}`,
       );
       expect(rebuild).toBeLessThan(REBUILD_LIMIT_MS);
       expect(slowest).toBeLessThan(QUERY_LIMIT_MS);

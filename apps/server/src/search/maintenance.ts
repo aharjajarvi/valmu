@@ -44,9 +44,48 @@ export function refreshSearchStems(db: Db): number {
   return pending.length;
 }
 
+/** The parts of a rebuild, in the order they run (T-063). */
+export const REBUILD_PARTS = ['documents', 'stems', 'stem rows', ...SEARCH_FTS_TABLES.map((t) => t.fts), 'commit'] as const;
+export type RebuildPart = (typeof REBUILD_PARTS)[number];
+
+/**
+ * The cost of one part of a rebuild (T-063: the rebuild took ten times longer on the Windows CI
+ * runner than on Ubuntu, and these show which part and whether it waits or computes). `cpuMs` is
+ * the CPU time of the whole process and `reads` and `writes` its file operations
+ * (`process.resourceUsage`: system calls on Windows, blocks from or to the disk on Linux); the
+ * rebuild is synchronous, so in practice they are its own.
+ */
+export interface RebuildPartCost {
+  part: RebuildPart;
+  ms: number;
+  cpuMs: number;
+  reads: number;
+  writes: number;
+}
+
 export interface RebuildResult {
   documents: number;
   ms: number;
+  /** Every part of `REBUILD_PARTS`, in order; inside a caller's transaction `commit` has nothing to do. */
+  parts: RebuildPartCost[];
+}
+
+/** Measures the parts of a rebuild: `next(part)` ends `part` and starts the next one. */
+function partClock() {
+  const sample = () => {
+    const u = process.resourceUsage();
+    return { at: performance.now(), cpu: (u.userCPUTime + u.systemCPUTime) / 1000, reads: u.fsRead, writes: u.fsWrite };
+  };
+  let last = sample();
+  const parts: RebuildPartCost[] = [];
+  return {
+    parts,
+    next(part: RebuildPart): void {
+      const now = sample();
+      parts.push({ part, ms: now.at - last.at, cpuMs: now.cpu - last.cpu, reads: now.reads - last.reads, writes: now.writes - last.writes });
+      last = now;
+    },
+  };
 }
 
 /**
@@ -57,6 +96,7 @@ export interface RebuildResult {
  */
 export function rebuildSearchIndex(db: Db): RebuildResult {
   const started = performance.now();
+  const clock = partClock();
   const run = () => {
     const projection = searchProjectionSql(sourcesOf(db));
     // Rows the tables no longer give, or give with other values (EXCEPT compares NULLs as equal).
@@ -72,20 +112,27 @@ export function rebuildSearchIndex(db: Db): RebuildResult {
     db.exec('DELETE FROM search_doc_stem WHERE doc_id NOT IN (SELECT doc_id FROM search_doc)');
     const stored = new Map((db.prepare('SELECT doc_id, stems FROM search_doc_stem').all() as { doc_id: number; stems: string }[]).map((r) => [r.doc_id, r.stems]));
     const rows = db.prepare('SELECT doc_id, title, body FROM search_doc').all() as TextRow[];
+    clock.next('documents');
+    const stems = rows.map((row) => stemsOf(row.title, row.body));
+    clock.next('stems');
     const remove = db.prepare('DELETE FROM search_doc_stem WHERE doc_id = ?');
     const insert = db.prepare('INSERT INTO search_doc_stem (doc_id, stems) VALUES (?, ?)');
-    for (const row of rows) {
-      const stems = stemsOf(row.title, row.body);
+    rows.forEach((row, i) => {
       const was = stored.get(row.doc_id);
-      if (was === stems) continue;
+      if (was === stems[i]) return;
       if (was !== undefined) remove.run(row.doc_id);
-      insert.run(row.doc_id, stems);
+      insert.run(row.doc_id, stems[i]);
+    });
+    clock.next('stem rows');
+    for (const { fts } of SEARCH_FTS_TABLES) {
+      db.prepare(`INSERT INTO ${fts} (${fts}) VALUES ('rebuild')`).run();
+      clock.next(fts);
     }
-    for (const { fts } of SEARCH_FTS_TABLES) db.prepare(`INSERT INTO ${fts} (${fts}) VALUES ('rebuild')`).run();
     return rows.length;
   };
   const documents = db.inTransaction ? run() : db.transaction(run).immediate();
-  return { documents, ms: performance.now() - started };
+  clock.next('commit');
+  return { documents, ms: performance.now() - started, parts: clock.parts };
 }
 
 /**

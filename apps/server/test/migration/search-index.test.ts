@@ -3,7 +3,7 @@
 // content; the verification of every update rebuilds the index and checks it (row O5); the invariant
 // `search-index` fails when the index drifts from the tables in any of the ways a test can break it;
 // a rebuild repairs the data of the index but not a missing trigger; and the canonical dump leaves
-// the index out.
+// the index out. T-063: a rebuild reports the cost of each of its parts.
 import path from 'node:path';
 import { MIGRATIONS, type Migration } from '@valmu/schema/migrations';
 import { searchTriggerStatements } from '@valmu/schema';
@@ -11,6 +11,7 @@ import { SEED_TASKS, seedDataDirectory } from '@valmu/testkit';
 import { describe, expect, it } from 'vitest';
 import { checkInvariants, dumpDatabase, INVARIANTS, openDatabase, readStoredState, upgradeDatabase } from '../../src/db/index.ts';
 import { rebuildSearchIndex, refreshSearchStems, search, searchIndexProblems } from '../../src/index.ts';
+import { REBUILD_PARTS } from '../../src/search/maintenance.ts';
 import { dumpFile, HEAD, makeWorkspaceDb, NOW, now } from './helpers/sets.ts';
 import { tempDir } from './helpers/temp.ts';
 
@@ -246,6 +247,25 @@ describe(`invariant: ${text('search-index')}`, () => {
       );
       rebuildSearchIndex(db);
       expect(violations(db)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+});
+
+describe('a rebuild reports the cost of each of its parts (T-063)', () => {
+  it("every part once and in order, in its own transaction and in a caller's", () => {
+    const { file } = seeded();
+    const db = openDatabase(file);
+    try {
+      const own = rebuildSearchIndex(db);
+      expect(own.parts.map((p) => p.part)).toEqual([...REBUILD_PARTS]);
+      for (const p of own.parts) for (const n of [p.ms, p.cpuMs, p.reads, p.writes]) expect(n).toBeGreaterThanOrEqual(0);
+      expect(own.parts.reduce((sum, p) => sum + p.ms, 0)).toBeLessThanOrEqual(own.ms);
+      const inner = db.transaction(() => rebuildSearchIndex(db))();
+      expect(inner.parts.map((p) => p.part)).toEqual([...REBUILD_PARTS]);
+      expect(inner.documents).toBe(own.documents);
+      expect(searchIndexProblems(db)).toEqual([]);
     } finally {
       db.close();
     }
