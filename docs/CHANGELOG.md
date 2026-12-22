@@ -7,6 +7,7 @@
 
 ## 2026-12-22
 
+- New task `T-063` (`should`): find why the search index rebuild took 32.2 s on the Windows runner in `ci` run 50992222523, from the times the test prints in earlier runs and a measurement, before any change to its 30 s limit. No code changed.
 - `T-062` is `done`: `ci` run 50992222523 on `2a71930` passed `e2e (windows-latest)`, the editor toggle test included (L9). The run failed `migration (windows-latest)` instead: the search index rebuild test took 32.2 s against its 30 s limit (*Known broken*, task proposed; `T-038` L24). No code changed.
 - `Q-27` answered (`D-094`): the editor toggle test keeps its 1500 ms limit in both directions, `T-062` C2 is met, and the next `ci` run on Windows is its check (`T-062` O4). No code changed.
 
