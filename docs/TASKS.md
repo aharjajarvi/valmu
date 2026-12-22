@@ -8,7 +8,7 @@
 | ID | Title | Status | Priority | Spec | Blocked by |
 |---|---|---|---|---|---|
 | [`T-032`](tasks/T-032.md) | Script the MVP acceptance day as an end-to-end scenario | review | must | § 13, § 12.5 | — |
-| [`T-063`](tasks/T-063.md) | Find why the search index rebuild took 32.2 s on the Windows runner | todo | should | § 12.2, § 11 | — |
+| [`T-063`](tasks/T-063.md) | Find why the search index rebuild took 32.2 s on the Windows runner | in-progress | should | § 12.2, § 11 | — |
 | [`T-060`](tasks/T-060.md) | Document how a user loads and runs the released Docker image | todo | should | § 3.2 | — |
 | [`T-059`](tasks/T-059.md) | Make the tag rename-after-recolour test reach the case it names | todo | should | UC24 | — |
 | [`T-058`](tasks/T-058.md) | Show the project or area and the owner in the cells of the tasks grid | todo | should | UC24, § 6 | — |
