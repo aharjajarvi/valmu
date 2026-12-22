@@ -7,6 +7,7 @@
 
 ## 2026-12-22
 
+- The search index rebuild holds its transaction in a larger page cache and gives the connection its own back afterwards (`T-063` O3, `D-095`): its index parts no longer spill to the WAL before the commit, and on this PC it makes 33 % fewer write calls and takes 1.5 s instead of 1.7 s. `synchronous` and the limits of the test are unchanged; the next `ci` runs on Windows judge it.
 - `ci` run 51017114943 on `7b2e591` passed every job in 12:50 (`T-038` L25). It printed the parts of the search index rebuild: on the Windows runner the commit waited 4.3 s on file writes with 125 ms of CPU, and every other part computed as fast as on Ubuntu; the rebuild took 5.5 s, against 23.5 to 32.2 s in earlier runs (`T-063` L7). `T-063` goes on with the commit. No code changed.
 - `T-063` is in progress: the search index rebuild took 24.9, 23.5 and 32.2 s on the Windows runner in the three `ci` runs that kept their logs, against 1.9 to 3.2 s on Ubuntu and 1.7 s on this PC, where every part only computes (L2, L3). `rebuildSearchIndex` reports the wall time, CPU time and file reads and writes of each part, and `search-size.test.ts` prints them, so the next `ci` run shows which part is slow on Windows (L4). The limits are unchanged.
 - New task `T-063` (`should`): find why the search index rebuild took 32.2 s on the Windows runner in `ci` run 50992222523, from the times the test prints in earlier runs and a measurement, before any change to its 30 s limit. No code changed.

@@ -101,6 +101,7 @@
 | D-092 | The test build 0.0.0 is a GitHub pre-release, made by hand from the artefacts of the `release` run (`T-018`) | 2026-12-20 |
 | D-093 | A task is edited in a centred dialog that steps through the list, not in a side panel (`T-053`, `Q-26`) | 2026-12-20 |
 | D-094 | The editor toggle test keeps its 1500 ms limit in both directions; the `ci` run on Windows is its check (`T-062`, `Q-27`) | 2026-12-22 |
+| D-095 | The search index rebuild holds its transaction in a larger page cache, then gives the connection its own back (`T-063`) | 2026-12-22 |
 
 ---
 
@@ -1501,3 +1502,12 @@ Shell conventions:
 **Why:** the owner chose the default on 2026-12-22 ("Q-27, use default"). The failure on CI was the toggle to raw, which the change of `T-062` brought from 1370–1694 ms to 930–1198 ms at the 10× slowdown that reproduced it. The toggle to formatted stays at 1729–1845 ms at that slowdown, of which Playwright's trace snapshots are about 460–530 ms (`T-062` L3, L5); the slowdown is a stand-in for the runner, not the runner.
 **Alternatives not taken:** B, more work on the toggle to formatted in a new task (caching `toEditorContent`, or measuring inside the page without the trace); C, a higher limit for the toggle to formatted only.
 **Changes:** `OPEN_QUESTIONS.md` (`Q-27` answered); task `T-062` (C2 met).
+
+### D-095 — The search index rebuild holds its transaction in a larger page cache, then gives the connection its own back (`T-063`)
+
+2026-12-22 · accepted · aharjajarvi
+
+**Decision:** `rebuildSearchIndex` sets the connection's `cache_size` to `rebuildCachePages` for its own transaction: twice the pages of the database file, at most 256 MiB, never less than the connection's own value. It sets the connection's own value back afterwards, also when the rebuild throws. `synchronous`, the journal mode and every other setting of the connection are unchanged.
+**Why:** on the Windows runner the rebuild's commit waited on file writes (`T-063` L7), and with the cache of 16 MB the transaction spilled the full-text index pages to the WAL and read them back before the commit. With the larger cache the index parts write nothing before the commit; on the development PC the rebuild makes 33 % fewer write and 68 % fewer read calls and about 27 % fewer bytes, and takes 1.5 s instead of 1.7 s (`T-063` L9). The owner asked for the work ("Do T-063 O3").
+**Risk taken:** a rebuild of a large workspace holds up to 256 MiB of pages in memory for its length. Whether it shortens the wait on the Windows runner is judged on the next `ci` runs (`T-063` C2, trap T2).
+**Changes:** task `T-063`; [`apps/server/src/search/maintenance.ts`](../apps/server/src/search/maintenance.ts).
