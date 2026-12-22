@@ -81,7 +81,7 @@ function withoutLogFiles(state: FileState): FileState {
  * writes it to its log file (logger.ts `teeWrite`), but the test reads the output pipe later, so
  * this asks again until every line is matched or `timeoutMs` has passed.
  */
-async function linesNotPrinted(instance: IsolatedInstance, text: string, timeoutMs = 5_000): Promise<string[]> {
+async function linesNotPrinted(instance: IsolatedInstance, text: string, timeoutMs = 15_000): Promise<string[]> {
   const end = Date.now() + timeoutMs;
   for (;;) {
     const printed = new Map<string, number>();
@@ -106,7 +106,7 @@ function runSecondStart(dataDir: string): Promise<Exit> {
   child.stderr?.on('data', (d: Buffer) => (output += d.toString()));
   return new Promise((resolve) => {
     // A second start that does not exit (no lock) is killed and reported with code null.
-    const timer = setTimeout(() => child.kill(), 15_000);
+    const timer = setTimeout(() => child.kill(), 45_000);
     // 'close', after the output pipes are read to the end ('exit' can come first; T-018 L27).
     child.once('close', (code) => {
       clearTimeout(timer);

@@ -140,7 +140,7 @@ async function settle(page: Page): Promise<void> {
         last = now;
         return same;
       },
-      { intervals: [250, 250, 250, 500, 500], timeout: 15_000 },
+      { intervals: [250, 250, 250, 500, 500], timeout: 45_000 },
     )
     .toBe(true);
 }

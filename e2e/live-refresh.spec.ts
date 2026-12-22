@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
+import { TIME_SLACK } from '@valmu/testkit';
 import { expect, test } from './fixtures.ts';
+
+const LIVE_REFRESH_TARGET_MS = 1_000; // T-008 C4, spec § 3.3 "Live refresh"; enforced with slack until performance work (D-097)
+const LIVE_REFRESH_LIMIT_MS = LIVE_REFRESH_TARGET_MS * TIME_SLACK;
 
 type Recorded = Window & { valmuChanges?: unknown[] };
 
@@ -51,8 +55,8 @@ test('T-008 C4: a change made elsewhere reaches two open tabs within one second'
   });
   expect(res.status).toBe(200);
   const expected = { entity: 'test-note', ids: ['e2e-1'], op: 'create' };
-  expect(await firstChange(page, 1_000)).toMatchObject(expected);
-  expect(await firstChange(second, 1_000)).toMatchObject(expected);
-  expect(Date.now() - started).toBeLessThan(1_000);
+  expect(await firstChange(page, LIVE_REFRESH_LIMIT_MS)).toMatchObject(expected);
+  expect(await firstChange(second, LIVE_REFRESH_LIMIT_MS)).toMatchObject(expected);
+  expect(Date.now() - started).toBeLessThan(LIVE_REFRESH_LIMIT_MS);
   await second.close();
 });

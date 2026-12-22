@@ -54,7 +54,7 @@ describe('seedFromTemplate (T-038)', () => {
       seedFromTemplate(copy, options);
       expect(content(copy)).toEqual(expected);
     }
-  }, 60_000);
+  }, 180_000);
 
   it('keeps templates of other options apart', () => {
     const a = temp();
@@ -62,5 +62,5 @@ describe('seedFromTemplate (T-038)', () => {
     seedFromTemplate(a, { seed: 1, clock: DEFAULT_TEST_CLOCK });
     seedFromTemplate(b, { seed: 3, clock: DEFAULT_TEST_CLOCK });
     expect(content(a)).not.toEqual(content(b));
-  }, 60_000);
+  }, 180_000);
 });

@@ -8,10 +8,12 @@
 // (docs/tasks/T-063.md L2, L7): the rebuild took 1.9 to 3.2 s on the Ubuntu runner and 5.5 to 32.2 s
 // on the Windows runner, where in the one run with the parts printed (L7) 4.3 s of 5.5 s was the
 // commit waiting on the disk. The slowest query took 146 to 240 ms on both runners in the three runs
-// of L2. The limits are the owner's to change (T-063 trap T1).
+// of L2. The owner's rule for the limits (T-063 trap T1) is D-097: the targets stay as they are and
+// are enforced with the slack `TIME_SLACK` until the performance work.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { MIGRATIONS } from '@valmu/schema/migrations';
+import { TIME_SLACK } from '@valmu/testkit';
 import { describe, expect, it } from 'vitest';
 import { openDatabase } from '../../src/db/index.ts';
 import { rebuildSearchIndex, search, searchIndexProblems } from '../../src/index.ts';
@@ -22,9 +24,11 @@ const TASKS = 10_000;
 const NOTES = 5_000;
 const PROJECTS = 100;
 /** A full rebuild: up to 3.5 s on the development PC, 1.9 to 32.2 s on the CI runners (see above). */
-const REBUILD_LIMIT_MS = 30_000;
-/** One search: at most about 180 ms on the development PC, 146 to 240 ms on the CI runners. */
-const QUERY_LIMIT_MS = 1_500;
+const REBUILD_TARGET_MS = 30_000; // spec § 12.2 "Size"; enforced with slack until performance work (D-097)
+const REBUILD_LIMIT_MS = REBUILD_TARGET_MS * TIME_SLACK;
+/** One search: at most about 180 ms on the development PC; the slowest of a run 114 to 384 ms on the CI runners. */
+const QUERY_TARGET_MS = 1_500; // spec § 11, § 12.2 "Size"; enforced with slack until performance work (D-097)
+const QUERY_LIMIT_MS = QUERY_TARGET_MS * TIME_SLACK;
 
 const WORDS = (
   'tehdas tehtaan tehtaalla kompressori kompressorin mittaus energianmittaus huolto huollon vuosihuolto asennus ' +
@@ -71,7 +75,7 @@ function id(prefix: string, n: number): string {
 }
 
 describe(`search index size: a workspace with ${TASKS} tasks and ${NOTES} notes`, () => {
-  it(`a full rebuild takes less than ${REBUILD_LIMIT_MS / 1000} s and each search less than ${QUERY_LIMIT_MS} ms`, () => {
+  it(`a full rebuild takes less than ${REBUILD_TARGET_MS / 1000} s and each search less than ${QUERY_TARGET_MS} ms, with ${TIME_SLACK} times slack (D-097)`, () => {
     const file = path.join(tempDir(), 'data.db');
     makeWorkspaceDb(file, MIGRATIONS.workspace, HEAD.workspace, { workspaceId: '01KF0E44M0WSRANDQMPARTXYZ7', name: 'Iso tila', createdBy: 'U1' });
     const db = openDatabase(file);

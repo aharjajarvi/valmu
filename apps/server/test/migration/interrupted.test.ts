@@ -23,7 +23,7 @@ let childBundle: TestBundle | undefined;
 
 beforeAll(async () => {
   childBundle = await buildTestBundle(CHILD, 'upgrade-child');
-}, 120_000);
+}, 360_000);
 
 afterAll(() => {
   childBundle?.dispose();
@@ -92,10 +92,12 @@ const POOL = Math.min(8, Math.max(2, availableParallelism()));
  * kill point is one child process (from the bundle since T-038; under `node --import tsx` it took
  * about 1 s to load the database code on the development PC). Measured on 2026-11-13 (T-018 L30): `workspace-v3` has 133 kill points and took
  * 41 s on the development PC with 8 children at once (56 s with the fixed batches before), and more
- * than 120 s on the GitHub Windows runner (4 processors) with the batches; its limit is 326 s.
+ * than 120 s on the GitHub Windows runner (4 processors) with the batches. D-097: 3 times that rule;
+ * `workspace-v3` has 385 kill points (limit 2 490 s) and took up to 221.6 s on the Windows runner
+ * (`ci` run 50992222523).
  */
 function timeoutFor(set: string, phases: MigrationPhase[], fromVersion: number): number {
-  return 60_000 + 2_000 * killPoints(set, phases, fromVersion).length;
+  return 3 * (60_000 + 2_000 * killPoints(set, phases, fromVersion).length);
 }
 
 /** The dump without `verified_at`, which a kill right after the commit leaves empty. */

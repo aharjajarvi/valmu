@@ -66,8 +66,8 @@ async function workspaces(i: IsolatedInstance) {
   return WorkspaceListResponse.parse((await call(i, 'GET', '/api/workspaces')).body).workspaces;
 }
 
-/** How long a round of the HTTP crash test waits for its confirmed writes before it fails (T-056). */
-const CONFIRM_LIMIT_MS = 20_000;
+/** How long a round of the HTTP crash test waits for its confirmed writes before it fails (T-056); 3 times the 20 000 of T-056 (D-097). */
+const CONFIRM_LIMIT_MS = 60_000;
 
 /**
  * One round of the HTTP crash test (T-056): ten writers send tasks until the server is killed. The
@@ -122,7 +122,7 @@ async function crashRound(
 }
 
 describe('§ 12.4 Backup under load: a backup taken while a script writes continuously passes integrity_check and the invariants (C1)', () => {
-  it('five backups during continuous writes; each decrypted copy is clean and holds a consistent state', { timeout: 120_000 }, async () => {
+  it('five backups during continuous writes; each decrypted copy is clean and holds a consistent state', { timeout: 360_000 }, async () => {
     const i = await start({});
     const [w] = (await workspaces(i)).filter((x) => x.settings?.features.length);
     if (!w) throw new Error('no workspace');
@@ -185,7 +185,7 @@ describe('§ 12.4 Backup under load: a backup taken while a script writes contin
 });
 
 describe('§ 12.4 Restore: a backup restores into an empty install; the canonical dump equals the dump at backup time; attachments present and hash-verified (C3)', () => {
-  it('the instance backup (applied at the next start), then every workspace from its backup folder, with the passphrase', { timeout: 120_000 }, async () => {
+  it('the instance backup (applied at the next start), then every workspace from its backup folder, with the passphrase', { timeout: 360_000 }, async () => {
     const source = temp('valmu-test-');
     seedDataDirectory(source, { seed: 1, clock: DEFAULT_TEST_CLOCK });
     const a = await start({ dataDir: source });
@@ -315,7 +315,7 @@ function crashOnce(writer: string, lane: Lane, acks: number): Promise<string[]> 
 }
 
 describe('§ 12.4 Crash during writes: killed mid-write several hundred times; after each restart integrity_check is clean, the invariants hold and every acknowledged write is there (C6)', () => {
-  it('300 hard kills of a process writing through the write path, in parallel lanes of their own data directory', { timeout: 600_000 }, async () => {
+  it('300 hard kills of a process writing through the write path, in parallel lanes of their own data directory', { timeout: 1_800_000 }, async () => {
     const seed = temp('valmu-test-crash-');
     seedDataDirectory(seed, { seed: 1, clock: DEFAULT_TEST_CLOCK, workspaces: 1 });
     const instance = new Database(path.join(seed, 'instance.db'), { readonly: true });
@@ -374,7 +374,7 @@ describe('§ 12.4 Crash during writes: killed mid-write several hundred times; a
     process.stdout.write(`crash test: ${ITERATIONS} kills in ${laneCount} lanes, ${((Date.now() - started) / 1000).toFixed(1)} s (writer ${timing.crash} ms, checks ${timing.check} ms, summed over lanes)\n`);
   });
 
-  it('5 hard kills of the server itself mid-write over HTTP: every write it answered 201 is there after the restart', { timeout: 120_000 }, async () => {
+  it('5 hard kills of the server itself mid-write over HTTP: every write it answered 201 is there after the restart', { timeout: 360_000 }, async () => {
     const dataDir = temp('valmu-test-');
     seedDataDirectory(dataDir, { seed: 1, clock: DEFAULT_TEST_CLOCK, workspaces: 1 });
     const acknowledged = new Set<string>();

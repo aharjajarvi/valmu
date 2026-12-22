@@ -18,7 +18,7 @@ function runServer(env: NodeJS.ProcessEnv): Promise<Exit> {
   child.stdout?.on('data', (d: Buffer) => (output += d.toString()));
   child.stderr?.on('data', (d: Buffer) => (output += d.toString()));
   return new Promise((resolve) => {
-    const timer = setTimeout(() => child.kill(), 20_000);
+    const timer = setTimeout(() => child.kill(), 60_000);
     // 'close', after the output pipes are read to the end ('exit' can come first; T-018 L27).
     child.once('close', (code) => {
       clearTimeout(timer);

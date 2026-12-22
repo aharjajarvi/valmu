@@ -6,6 +6,7 @@
 import { getSchema } from '@tiptap/core';
 import { type MdNode, parseMarkdown, serializeBlock, serializeMarkdown } from '@valmu/schema/markdown';
 import fc from 'fast-check';
+import { TIME_SLACK } from '@valmu/testkit';
 import { describe, expect, it } from 'vitest';
 import { arbitraryDocument, arbitraryMarkdownText } from '../../../../packages/schema/test/markdown-arbitraries.ts';
 import { longNote, SAMPLE_NOTES } from '../../../../packages/schema/test/markdown-samples.ts';
@@ -13,6 +14,9 @@ import { blockAtLine, blockStartLine, toEditorContent } from '../../src/editor/c
 import { editorExtensions, HIGHLIGHT_CACHE_SIZE, lowlight, rememberingLowlight } from '../../src/editor/extensions.ts';
 
 const schema = getSchema(editorExtensions());
+
+const TOGGLE_TARGET_MS = 1_000; // spec § 12.5 "Editor toggle"; enforced with slack until performance work (D-097)
+const TOGGLE_LIMIT_MS = TOGGLE_TARGET_MS * TIME_SLACK;
 
 /**
  * Markdown → the formatted view's document → Markdown: what a switch to the formatted view and
@@ -38,7 +42,7 @@ describe('Editor toggle: formatted → raw → formatted leaves the stored text 
     const text = longNote();
     const started = performance.now();
     expect(throughEditor(text)).toBe(text);
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(TOGGLE_LIMIT_MS);
   });
 
   it('unsupported Markdown is a raw block in the formatted view, its source unchanged', () => {

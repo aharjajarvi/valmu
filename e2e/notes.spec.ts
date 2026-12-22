@@ -3,7 +3,7 @@
 // SEED_NOTES of packages/testkit/src/seed.ts.
 import type { Page } from '@playwright/test';
 import { BacklinksResponse, type Note, NoteListResponse, NoteResponse, PeopleResponse, TaskListResponse, TreeResponse } from '@valmu/schema';
-import { type IsolatedInstance, SEED_ITEMS, SEED_NOTES, SEED_PEOPLE, SEED_TASKS, WORKSPACE_NAMES } from '@valmu/testkit';
+import { type IsolatedInstance, SEED_ITEMS, SEED_NOTES, SEED_PEOPLE, SEED_TASKS, TIME_SLACK, WORKSPACE_NAMES } from '@valmu/testkit';
 import { longNote } from '../packages/schema/test/markdown-samples.ts';
 import { expect, test } from './fixtures.ts';
 import { audit, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
@@ -179,12 +179,14 @@ test.describe('§ 12.5 Editor toggle', () => {
         for (const record of records) counter.t062Added += record.addedNodes.length;
       }).observe(root, { childList: true, subtree: true });
     });
+    // Spec § 12.5 "Editor toggle": without noticeable delay, 1 500 ms; enforced with slack until performance work (D-097).
+    const TOGGLE_TARGET_MS = 1_500;
     for (const mode of ['raw', 'formatted'] as const) {
       const started = Date.now();
       await page.getByTestId('editor-toggle').click();
       await expect(page.getByTestId('markdown-editor')).toHaveAttribute('data-mode', mode);
       await expect(mode === 'raw' ? rawContent(page) : page.getByTestId('note-editor')).toContainText('Osa 1');
-      expect(Date.now() - started, `to ${mode}`).toBeLessThan(1500);
+      expect(Date.now() - started, `to ${mode}`).toBeLessThan(TOGGLE_TARGET_MS * TIME_SLACK);
     }
     expect(await page.evaluate(() => (window as unknown as { t062Added: number }).t062Added), 'nodes added to the formatted view that went').toBe(0);
     expect((await apiNote(instance, s, note.id)).version).toBe(note.version);

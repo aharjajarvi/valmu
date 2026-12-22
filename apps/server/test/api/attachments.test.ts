@@ -472,7 +472,7 @@ describe('T-018 W1: no file handle stays open after a download (Windows refuses 
         } catch (err) {
           return (err as NodeJS.ErrnoException).code;
         }
-      }, { timeout: 5_000 })
+      }, { timeout: 15_000 })
       .toBe('moved');
     // And the file is still served whole afterwards.
     expect((await content(ctx, id)).bytes.equals(big)).toBe(true);

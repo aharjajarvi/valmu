@@ -27,9 +27,10 @@ export const SERVER_BUNDLE_ENV = 'VALMU_TEST_SERVER_BUNDLE';
 /**
  * Milliseconds to wait for a server's "listening" line when a test sets no `startTimeoutMs`.
  * Measured on 2026-11-14 (T-038): a start takes about 1.4 s on the development PC from the sources
- * and about 0.4 s from a bundle, seed included; the limit is for a loaded CI runner.
+ * and about 0.4 s from a bundle, seed included; the limit is for a loaded CI runner. D-097: 3 times
+ * the earlier 20 s.
  */
-export const DEFAULT_START_TIMEOUT_MS = 20_000;
+export const DEFAULT_START_TIMEOUT_MS = 60_000;
 
 export interface InstanceOptions {
   /** Fixed clock time (ISO 8601), or null for the system clock. Default {@link DEFAULT_TEST_CLOCK}. */

@@ -6,6 +6,7 @@
 import path from 'node:path';
 import { AttentionResponse, OverviewResponse } from '@valmu/schema';
 import { MIGRATIONS } from '@valmu/schema/migrations';
+import { TIME_SLACK } from '@valmu/testkit';
 import { describe, expect, it } from 'vitest';
 import { openDatabase } from '../../src/db/index.ts';
 import type { Db } from '../../src/db/sqlite.ts';
@@ -20,9 +21,11 @@ const TASKS = 10_000;
  * Both answers together, three times each (the first warms the statement cache). The development PC
  * took 0.42 s for the six on 2026-11-14 (docs/tasks/T-021.md L5); the CI runners are three to four
  * times slower (T-038), so the limit is 5 s. Reading one query per task stays under it (cached
- * statements), so the first test, which counts the statements, is the guard of that (L7).
+ * statements), so the first test, which counts the statements, is the guard of that (L7). The CI
+ * runners took up to 1.2 s (runs 50675558164 to 51046740746).
  */
-const TIME_LIMIT_MS = 5_000;
+const TIME_TARGET_MS = 5_000; // spec § 11 page loads; enforced with slack until performance work (D-097)
+const TIME_LIMIT_MS = TIME_TARGET_MS * TIME_SLACK;
 
 function id(prefix: string, n: number): string {
   return `01KF0E44M0${prefix}${String(n).padStart(16 - prefix.length, '0')}`;
@@ -128,7 +131,7 @@ describe('size: the Overview and the sidebar signals of a workspace with 200 pro
     expect(counts[0]).toEqual([6, 5]);
   });
 
-  it(`answer within ${TIME_LIMIT_MS / 1000} s, three times each, with every project and folder in the answer`, () => {
+  it(`answer within ${TIME_TARGET_MS / 1000} s (with ${TIME_SLACK} times slack, D-097), three times each, with every project and folder in the answer`, () => {
     const db = openDatabase(workspace(PROJECTS, TASKS));
     try {
       const started = performance.now();

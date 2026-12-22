@@ -13,6 +13,11 @@ export default defineConfig({
   globalSetup: './e2e/global-setup.ts',
   forbidOnly: true,
   retries: 0,
+  // D-097 (the owner on 2026-12-22: longer timeouts now, performance tuning later): 3 times Playwright
+  // 1.65.0's default of 30 000 ms per test (`defaultTimeout = 3e4`, node_modules/playwright/lib/common/index.js)
+  // and over 4 times the longest test without its own limit in the `ci` runs 50675558164 to 51046740746
+  // (16.1 s on Windows). `test.slow()` makes it 270 000.
+  timeout: 90_000,
   fullyParallel: true,
   reporter: [['list']],
   use: {
@@ -29,5 +34,7 @@ export default defineConfig({
   // and the GitHub Windows runner share one Windows set; it is not a `stylePath` here, because its
   // rules are chosen per platform and the font check must see the page as it is photographed (T-018 F3).
   snapshotPathTemplate: `{testDir}/{testFilePath}-snapshots/{arg}{-projectName}{-platform}${screenshotEnv ? `-${screenshotEnv}` : ''}{ext}`,
-  expect: { toHaveScreenshot: { threshold: 0 } },
+  // `timeout` (D-097): 3 times the default of 5 000 ms of each `expect` that waits
+  // (`defaultExpectTimeout = 5e3`, node_modules/playwright/lib/matchers/expect.js).
+  expect: { timeout: 15_000, toHaveScreenshot: { threshold: 0 } },
 });

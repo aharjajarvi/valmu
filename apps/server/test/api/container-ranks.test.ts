@@ -14,9 +14,10 @@ const MOVES = 1000;
  * for nothing else. On 2026-12-19 each took about 4 s alone on the development PC and more than the
  * suite's 30 s on the GitHub Windows runner, where the file ran beside the 300-kill test of
  * `durability.test.ts` and `container-create-ranks.test.ts`. 120 s is four times the limit that
- * the runner exceeded.
+ * the runner exceeded. D-097: 3 times that, over 4 times the 66.7 s the folder test took on the
+ * Windows runner in `ci` run 51017114943.
  */
-const TIMEOUT = 120_000;
+const TIMEOUT = 360_000;
 const instances: IsolatedInstance[] = [];
 
 afterEach(async () => {

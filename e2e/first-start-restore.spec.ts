@@ -80,7 +80,7 @@ test.describe('T-039 restore on the first-start screen', () => {
   test.use({ instanceOptions: { empty: true }, expectedConsoleErrors: /ERR_CONNECTION_REFUSED|Failed to load resource|Failed to fetch/ });
 
   test('C1, T1, O5: a backup folder and the passphrase restore two workspaces, with the restart, and set up the backup key; the dumps equal those at backup time; old and new backups open with the one passphrase; the passphrase is kept nowhere', async ({ page, instance }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(540_000);
     const consoleLines: string[] = [];
     page.on('console', (m) => consoleLines.push(m.text()));
     const src = await backupSet();
@@ -99,7 +99,7 @@ test.describe('T-039 restore on the first-start screen', () => {
 
     await page.getByTestId('restore-passphrase').fill(src.passphrase);
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('restore-finished')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByTestId('restore-finished')).toBeVisible({ timeout: 270_000 });
     await expect(page.getByTestId('restore-step-instance')).toHaveAttribute('data-state', 'applied');
     await expect(page.getByTestId('restore-step-restart')).toContainText(en['firstStart.restore.restarted']);
     for (const w of src.workspaces) {
@@ -168,7 +168,7 @@ test.describe('T-039 restore on the first-start screen', () => {
   });
 
   test('O5: the backup key cannot be set up: the restore is kept, and the screen says to set up backup encryption by hand', async ({ page, instance }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(540_000);
     const src = await backupSet(1);
     await expectNoKey(instance);
     // The key metadata cannot be written: a folder where its temporary file goes.
@@ -179,7 +179,7 @@ test.describe('T-039 restore on the first-start screen', () => {
     await expect(page.getByTestId('restore-found-workspace')).toHaveCount(1);
     await page.getByTestId('restore-passphrase').fill(src.passphrase);
     await page.getByTestId('restore-start').click();
-    await expect(page.getByTestId('restore-finished')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByTestId('restore-finished')).toBeVisible({ timeout: 270_000 });
     const [only] = src.workspaces;
     if (!only) throw new Error('a workspace expected');
     await expect(workspaceStep(page, only.id)).toHaveAttribute('data-state', 'restored');
@@ -196,7 +196,7 @@ test.describe('T-039 restore on the first-start screen', () => {
   });
 
   test('C2: uploaded files; a wrong passphrase leaves the install empty; a damaged and a missing workspace backup each say so, and the rest is kept', async ({ page, instance }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(540_000);
     const src = await backupSet(3);
     const [good, damaged, missing] = src.workspaces;
     if (!good || !damaged || !missing) throw new Error('three workspaces expected');
@@ -227,7 +227,7 @@ test.describe('T-039 restore on the first-start screen', () => {
 
     await page.getByTestId('restore-passphrase').fill(src.passphrase);
     await page.getByTestId('restore-start').click();
-    await expect(workspaceStep(page, good.id)).toHaveAttribute('data-state', 'restored', { timeout: 90_000 });
+    await expect(workspaceStep(page, good.id)).toHaveAttribute('data-state', 'restored', { timeout: 270_000 });
     await expect(workspaceStep(page, damaged.id)).toHaveAttribute('data-state', 'failed');
     await expect(workspaceStep(page, damaged.id)).toContainText(en['backup.error.damaged']);
     await expect(workspaceStep(page, missing.id)).toHaveAttribute('data-state', 'no-backup');
@@ -248,7 +248,7 @@ test.describe('T-039 restore on the first-start screen', () => {
   });
 
   test('a restart by hand: the screen says so, and after the next start it goes on from the stored step', async ({ page, instance }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(540_000);
     const src = await backupSet();
     // An install of this test on the port of the fixture's (the page may reach only that host), on a
     // data directory that outlives a stop.
@@ -276,7 +276,7 @@ test.describe('T-039 restore on the first-start screen', () => {
       await expect(page.getByTestId('restore-found-workspace')).toHaveCount(2);
       await page.getByTestId('restore-passphrase').fill(src.passphrase);
       await page.getByTestId('restore-start').click();
-      await expect(page.getByTestId('restore-restart-manual')).toHaveText(en['firstStart.restore.restartManual'], { timeout: 60_000 });
+      await expect(page.getByTestId('restore-restart-manual')).toHaveText(en['firstStart.restore.restartManual'], { timeout: 180_000 });
       await expect(page.getByTestId('restore-step-instance')).toHaveAttribute('data-state', 'staged');
       expect(own.log.filter(isErrorLine)).toEqual([]);
       await own.stop();
@@ -289,7 +289,7 @@ test.describe('T-039 restore on the first-start screen', () => {
       await page.getByTestId('restore-passphrase').fill(src.passphrase);
       await expect(page.getByTestId('restore-start')).toHaveText(en['firstStart.restore.continue']);
       await page.getByTestId('restore-start').click();
-      await expect(page.getByTestId('restore-finished')).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByTestId('restore-finished')).toBeVisible({ timeout: 180_000 });
       // O5: the key step runs with the passphrase entered after the restart by hand.
       await expect(page.getByTestId('restore-step-key')).toHaveAttribute('data-state', 'set-up');
       await page.getByTestId('restore-finish').click();

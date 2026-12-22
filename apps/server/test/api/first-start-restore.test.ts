@@ -127,7 +127,7 @@ async function restart(i: IsolatedInstance): Promise<void> {
   const before = listening(i).length;
   const res = await post<{ restart: string }>(i, 'restart');
   expect([res.status, res.body.restart]).toEqual([202, 'automatic']);
-  const end = Date.now() + 30_000;
+  const end = Date.now() + 90_000;
   while (listening(i).length === before) {
     if (Date.now() > end) throw new Error('the server did not listen again');
     await new Promise((r) => setTimeout(r, 50));
@@ -149,7 +149,7 @@ function expectEmpty(b: IsolatedInstance): void {
 }
 
 describe('T-039 C1: an empty install restores a backup set of two workspaces from the first-start routes', () => {
-  it('folder → instance (staged) → restart in the same process and port, lock held → backup key (O5) → each workspace → end → new backups; dumps equal, invariants hold, old and new backups open with the one passphrase, T1', { timeout: 240_000 }, async () => {
+  it('folder → instance (staged) → restart in the same process and port, lock held → backup key (O5) → each workspace → end → new backups; dumps equal, invariants hold, old and new backups open with the one passphrase, T1', { timeout: 720_000 }, async () => {
     const src = await backupSet();
     const b = await emptyInstall();
     const pid = b.process.pid;
@@ -305,7 +305,7 @@ describe('T-039 C1: an empty install restores a backup set of two workspaces fro
     for (const needle of [src.passphrase, key.toString('hex'), key.toString('base64')]) expect(output.includes(needle)).toBe(false);
   });
 
-  it('a stop instead of the restart (a restart by hand), and a stop between two workspaces: each next start goes on from the stored step', { timeout: 180_000 }, async () => {
+  it('a stop instead of the restart (a restart by hand), and a stop between two workspaces: each next start goes on from the stored step', { timeout: 540_000 }, async () => {
     const src = await backupSet();
     let b = await emptyInstall();
     const dataDir = b.dataDir;
@@ -333,7 +333,7 @@ describe('T-039 C1: an empty install restores a backup set of two workspaces fro
 });
 
 describe('T-039 C2: a wrong passphrase, a damaged file and a missing workspace backup each say so; the install stays empty or keeps what was restored', () => {
-  it('a wrong passphrase and a damaged instance backup leave the install empty; five wrong passphrases are refused with 429', { timeout: 180_000 }, async () => {
+  it('a wrong passphrase and a damaged instance backup leave the install empty; five wrong passphrases are refused with 429', { timeout: 540_000 }, async () => {
     const src = await backupSet();
     const damaged = temp('valmu-test-backups-');
     cpSync(src.root, damaged, { recursive: true });
@@ -366,7 +366,7 @@ describe('T-039 C2: a wrong passphrase, a damaged file and a missing workspace b
     expect(existsSync(path.join(b.dataDir, 'first-start-restore'))).toBe(false);
   });
 
-  it('a damaged workspace backup and a missing one: the instance and the other workspace are kept and verified; the two say why', { timeout: 180_000 }, async () => {
+  it('a damaged workspace backup and a missing one: the instance and the other workspace are kept and verified; the two say why', { timeout: 540_000 }, async () => {
     const src = await backupSet();
     const [one, two] = src.workspaces;
     if (!one || !two) throw new Error('two workspaces expected');
@@ -411,7 +411,7 @@ describe('T-039 C2: a wrong passphrase, a damaged file and a missing workspace b
 });
 
 describe('T-039 O5: the backup key from the restore passphrase', () => {
-  it('a wrong passphrase leaves the key step waiting; a key set-up that fails keeps the restore valid, and backup encryption is set up by hand', { timeout: 180_000 }, async () => {
+  it('a wrong passphrase leaves the key step waiting; a key set-up that fails keeps the restore valid, and backup encryption is set up by hand', { timeout: 540_000 }, async () => {
     const src = await backupSet();
     const b = await emptyInstall();
     await post(b, 'folder', { dir: src.root });
@@ -452,7 +452,7 @@ describe('T-039 O5: the backup key from the restore passphrase', () => {
     for (const w of src.workspaces) expect(dumpDatabaseFile(path.join(b.dataDir, w.dir, 'data.db')), w.id).toEqual(src.dumps.get(w.id));
   });
 
-  it('a set written with two keys: the install takes the key of the instance backup; the other workspace opens with its own passphrase; new backups open with the first', { timeout: 180_000 }, async () => {
+  it('a set written with two keys: the install takes the key of the instance backup; the other workspace opens with its own passphrase; new backups open with the first', { timeout: 540_000 }, async () => {
     const src = await backupSet();
     const [one, two] = src.workspaces;
     if (!one || !two) throw new Error('two workspaces expected');
@@ -521,7 +521,7 @@ describe('T-039 guards: only an empty install, the folder rules, no overwrite, v
     expect(existsSync(path.join(b.dataDir, 'first-start-restore'))).toBe(false);
   });
 
-  it('a folder that is missing, a file, the data directory, inside it or around it is refused; links to other folders are not followed', { timeout: 120_000 }, async () => {
+  it('a folder that is missing, a file, the data directory, inside it or around it is refused; links to other folders are not followed', { timeout: 360_000 }, async () => {
     const src = await backupSet();
     const b = await emptyInstall();
     const refuse = async (dir: string, status: number, code: string) => {
@@ -546,7 +546,7 @@ describe('T-039 guards: only an empty install, the folder rules, no overwrite, v
     expectEmpty(b);
   });
 
-  it('a workspace whose file appeared is never overwritten; a backup that breaks an invariant is refused before the swap', { timeout: 180_000 }, async () => {
+  it('a workspace whose file appeared is never overwritten; a backup that breaks an invariant is refused before the swap', { timeout: 540_000 }, async () => {
     const src = await backupSet();
     const [one, two] = src.workspaces;
     if (!one || !two) throw new Error('two workspaces expected');
@@ -588,7 +588,7 @@ describe('T-039 guards: only an empty install, the folder rules, no overwrite, v
     expect((await post(b, 'end')).status).toBe(200);
   });
 
-  it('uploads: checked by name and header, kept in the run folder only until the restore or a cancel', { timeout: 180_000 }, async () => {
+  it('uploads: checked by name and header, kept in the run folder only until the restore or a cancel', { timeout: 540_000 }, async () => {
     const src = await backupSet();
     const upload = async (b: IsolatedInstance, name: string, body: Uint8Array) => {
       const res = await b.api('/api/backup/first-start/uploads', { method: 'POST', headers: { 'x-valmu-file-name': encodeURIComponent(name), 'content-type': 'application/octet-stream' }, body });

@@ -9,10 +9,10 @@ import type { IsolatedInstance } from './instance.ts';
 
 /**
  * Asks `GET /api/health` every 25 ms until `attachmentHash.state` is `done`, and returns that answer.
- * Throws after `timeoutMs` (default 20 s), for example when `VALMU_TEST_ATTACHMENT_HASH=manual` holds
+ * Throws after `timeoutMs` (default 60 s, 3 times the earlier 20 s, D-097), for example when `VALMU_TEST_ATTACHMENT_HASH=manual` holds
  * the hash and the test did not start it.
  */
-export async function waitForAttachmentHash(instance: Pick<IsolatedInstance, 'api'>, timeoutMs = 20_000): Promise<HealthResponse> {
+export async function waitForAttachmentHash(instance: Pick<IsolatedInstance, 'api'>, timeoutMs = 60_000): Promise<HealthResponse> {
   const end = Date.now() + timeoutMs;
   for (;;) {
     const res = await instance.api('/api/health');

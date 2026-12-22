@@ -18,8 +18,11 @@ export interface EventStream {
   close(): void;
 }
 
-/** Opens `GET /api/events` with the instance's token and resolves once the server said `ready`. */
-export async function openEventStream(instance: Pick<IsolatedInstance, 'api'>, timeoutMs = 5_000): Promise<EventStream> {
+/**
+ * Opens `GET /api/events` with the instance's token and resolves once the server said `ready`. Its
+ * waits default to 15 s, 3 times the earlier 5 s (D-097).
+ */
+export async function openEventStream(instance: Pick<IsolatedInstance, 'api'>, timeoutMs = 15_000): Promise<EventStream> {
   const abort = new AbortController();
   const res = await instance.api(EVENTS_PATH, { signal: abort.signal, headers: { accept: 'text/event-stream' } });
   if (res.status !== 200 || !res.body) throw new Error(`GET ${EVENTS_PATH} answered ${res.status}`);
@@ -72,7 +75,7 @@ export async function openEventStream(instance: Pick<IsolatedInstance, 'api'>, t
   return {
     events,
     arrivedAt,
-    next(match = () => true, waitMs = 5_000) {
+    next(match = () => true, waitMs = 15_000) {
       return new Promise<ChangeEvent>((resolve, reject) => {
         const check = (): boolean => {
           const found = events.find(match);

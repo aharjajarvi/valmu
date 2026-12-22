@@ -52,8 +52,9 @@ const NOW = new Date('2026-01-15T09:00:00.000Z');
  * The limit of one language's run. Measured on the development PC: about 9 s alone and about 20 s
  * in the full `check` (docs/tasks/T-032.md, Log); CI runners are about three times slower, so about
  * 60 s there. 90 s leaves half again as much on CI and over four times the measured time here.
+ * D-097: 3 times that; the runs took up to 18.0 s on the Windows runner (`ci` run 51046740746).
  */
-const SCENARIO_TIMEOUT_MS = 90_000;
+const SCENARIO_TIMEOUT_MS = 270_000;
 
 /** A message of the run's language with its `{name}` placeholders filled. */
 function m(lang: Lang, key: Key, params: Record<string, string | number> = {}): string {
@@ -160,8 +161,8 @@ class Reader {
   }
 }
 
-// A step that waits for something that never comes fails within 15 s, not at the scenario's limit.
-test.use({ actionTimeout: 15_000 });
+// A step that waits for something that never comes fails within 45 s (D-097: 3 times 15 s), not at the scenario's limit.
+test.use({ actionTimeout: 45_000 });
 
 // The fix of finding F2 (docs/tasks/T-032.md): after Tab takes a suggestion, the capture line moved
 // the caret back one animation frame later, so keys typed within that frame landed before them

@@ -24,9 +24,10 @@ const AFTER = 50;
  * The time limit of each test (T-018 L30). On 2026-11-13 the pin test, the slowest, took 35 s alone on
  * the development PC before the cheaper reads and 18 to 24 s after them, and more than 120 s on the
  * GitHub Windows runner inside the full suite. 240 s is 10 times the slowest local run, and twice
- * the 120 s that the runner exceeded with the slower test.
+ * the 120 s that the runner exceeded with the slower test. D-097: 3 times that, over 4 times the
+ * 170.6 s the pin test took on the Windows runner in `ci` run 50992222523.
  */
-const TIMEOUT = 240_000;
+const TIMEOUT = 720_000;
 const instances: IsolatedInstance[] = [];
 
 afterEach(async () => {

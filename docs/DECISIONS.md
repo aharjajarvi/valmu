@@ -103,6 +103,7 @@
 | D-094 | The editor toggle test keeps its 1500 ms limit in both directions; the `ci` run on Windows is its check (`T-062`, `Q-27`) | 2026-12-22 |
 | D-095 | The search index rebuild holds its transaction in a larger page cache, then gives the connection its own back (`T-063`) | 2026-12-22 |
 | D-096 | The Windows migration job of `ci` keeps its temporary files in the runner's temp folder next to the checkout (`T-063`, `Q-28`) | 2026-12-22 |
+| D-097 | Until the performance work, the tests enforce the speed targets with five times slack and long timeouts (`T-063`) | 2026-12-22 |
 
 ---
 
@@ -1522,3 +1523,13 @@ Shell conventions:
 **Alternatives not taken:** B, a rebuild that skips an FTS5 table whose index equals its content; C, `synchronous = NORMAL` for the rebuild's transaction; D, another rule for the limit on Windows. They stay open if the runs show no change.
 **Risk taken:** the size test then measures the rebuild on the runner's other folder, not the slower one; it makes the app no faster. If the runner's temp folder is on the same disk as the user's, the change shows nothing, and the printed folder tells that.
 **Changes:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml); [`search-size.test.ts`](../apps/server/test/migration/search-size.test.ts); `OPEN_QUESTIONS.md` (`Q-28` answered); task `T-063`.
+
+### D-097 — Until the performance work, the tests enforce the speed targets with five times slack and long timeouts (`T-063`)
+
+2026-12-22 · accepted · aharjajarvi
+
+**Decision:** a test whose time limit stands for a speed target of the spec (§ 2, § 11, § 12.2, § 12.5) names the target and fails only above `target × TIME_SLACK`, with `TIME_SLACK = 5` in [`packages/testkit/src/time-slack.ts`](../packages/testkit/src/time-slack.ts): the search index rebuild 30 s (150 s), a search 1 500 ms (7 500 ms), the editor toggle 1 500 ms (7 500 ms), the size and overview limits, live refresh and capture. Every other speed limit of the suites, a test or hook timeout of Vitest or Playwright or a wait for an event, is at least four times the slowest time of the last five `ci` runs on any runner and at least three times its old value: the API test timeout 30 s → 180 s, the migration 120 s → 360 s, the unit 5 s → 15 s, Playwright's test 30 s → 90 s and expect 5 s → 15 s. The spec's targets are unchanged. The timing-equality check of the backup passphrase (`backup.test.ts`), the correctness waits and `retries: 0` are unchanged. Performance work makes the targets binding again by setting `TIME_SLACK` back to 1.
+**Why:** the owner decided on 2026-12-22: "go with longer timeouts since this is early build and performance tuning should only come later", after "This issue is taking way too much development time and now has to be fixed in 1 commit". Four `ci` runs had failed on time limits on the Windows runner (the editor toggle, the search rebuild, an API test of 1 000 reorders), each from a runner that wrote files 10 to 100 times slower than the development PC (`T-062`, `T-063` L13, L15, `T-038` L27).
+**Supersedes:** `CLAUDE.md` § Subagents "a test that fails only on the slow CI runner is a timing defect in the app until shown otherwise; not a longer limit", for the limits above until the performance work. `D-094` (the toggle test keeps 1 500 ms): the target stays 1 500 ms, enforced at 7 500 ms.
+**Risk taken:** a real slowdown of up to five times a target passes the tests until the performance work. The tests print their times (`search-size.test.ts`, `T-038`), so a trend is still visible in the `ci` logs.
+**Changes:** [`vitest.config.ts`](../vitest.config.ts), [`playwright.config.ts`](../playwright.config.ts), the test kit and 23 test files; task `T-063` (done).

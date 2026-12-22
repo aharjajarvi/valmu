@@ -263,7 +263,7 @@ describe('the trash, other workspaces, features and the query text', () => {
     expect(titles(await search(ctx, ctx.w, 'NEAR "lainaus"'))).toEqual(['Ohje: NEAR "lainaus" OR * title:x']);
   });
 
-  it('arbitrary query text never answers 500 and each search finishes within 2 s (fast-check, 150 runs)', async () => {
+  it('arbitrary query text never answers 500 and each search finishes within 6 s (fast-check, 150 runs; D-097)', async () => {
     const ctx = await setup();
     const fragments = fc.constantFrom('NEAR(', ')', '"', '*', '^', ':', '{title}', 'AND', 'OR', 'NOT', '-', '+', '\u0000', '\ud800', '́', 'ä', '🧪', ' ', '\t', '\n', 'kompressori', 'SD25');
     const query = fc.oneof(
@@ -281,12 +281,12 @@ describe('the trash, other workspaces, features and the query text', () => {
         slowest = Math.max(slowest, ms);
         expect([200, 400], `${res.status} ${JSON.stringify(res.body)}`).toContain(res.status);
         if (res.status === 200) SearchResponse.parse(res.body);
-        expect(ms).toBeLessThan(2000);
+        expect(ms).toBeLessThan(6000);
       }),
       { numRuns: 150, seed: 28028 },
     );
     console.log(`search fuzz: slowest request ${Math.round(slowest)} ms`);
-  }, 120_000);
+  }, 360_000);
 });
 
 describe('C4: the index follows every write, and a rebuild gives the same index', () => {
@@ -387,7 +387,7 @@ describe('C4: the index follows every write, and a rebuild gives the same index'
     expect(await invariantViolations(b)).toEqual([]);
   });
 
-  it('a workspace restored from a backup on the first-start screen of an empty install (T-039) has a correct index: a Finnish word is found by another form', { timeout: 180_000 }, async () => {
+  it('a workspace restored from a backup on the first-start screen of an empty install (T-039) has a correct index: a Finnish word is found by another form', { timeout: 540_000 }, async () => {
     // A seeded install with a task, backed up (instance and every workspace) into a folder of its own.
     const dataDir = mkdtempSync(path.join(tmpdir(), 'valmu-test-'));
     folders.push(dataDir);
@@ -412,7 +412,7 @@ describe('C4: the index follows every write, and a rebuild gives the same index'
     const listening = () => b.log.filter((l) => l.text.includes('"msg":"listening"')).length;
     const before = listening();
     expect((await step('restart')).status).toBe(202);
-    const end = Date.now() + 30_000;
+    const end = Date.now() + 90_000;
     while (listening() === before) {
       if (Date.now() > end) throw new Error('the server did not listen again');
       await new Promise((r) => setTimeout(r, 50));

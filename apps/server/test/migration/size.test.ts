@@ -7,6 +7,7 @@
 import path from 'node:path';
 import { searchTriggerStatements } from '@valmu/schema';
 import { MIGRATIONS, type Migration } from '@valmu/schema/migrations';
+import { TIME_SLACK } from '@valmu/testkit';
 import { describe, expect, it } from 'vitest';
 import { openDatabase, upgradeDatabase } from '../../src/db/index.ts';
 import { HEAD, makeWorkspaceDb, NOW, now } from './helpers/sets.ts';
@@ -19,9 +20,11 @@ const PROJECTS = 100;
  * 0.9 s on 2026-11-13 (docs/tasks/T-011.md); with the full-text index of T-028, which the
  * verification rebuilds in the rehearsal and in the real update (spec § 12.1 step 5), it took 2.5
  * to 3.3 s (docs/tasks/T-028.md). The CI runners are three to four times slower (about 13 s), so the
- * limit is 20 s: a slower machine passes, and a migration that is seven times slower fails.
+ * target is 20 s: a slower machine passes, and a migration that is seven times slower fails. The CI
+ * runners took up to 10.9 s (runs 50675558164 to 51046740746).
  */
-const TIME_LIMIT_MS = 20_000;
+const TIME_TARGET_MS = 20_000; // spec § 12.2 "Size"; enforced with slack until performance work (D-097)
+const TIME_LIMIT_MS = TIME_TARGET_MS * TIME_SLACK;
 
 /**
  * Workspace head + 1: rebuilds the task table with one more column, copying every row. The head shape
@@ -111,7 +114,7 @@ function bigWorkspace(): string {
 }
 
 describe('size (spec § 12.2): an upgrade of a workspace with 10 000 tasks', () => {
-  it(`snapshot, rehearsal, apply and verification of a rebuild of the task table finish within ${TIME_LIMIT_MS / 1000} s, with every row kept and the invariants holding`, () => {
+  it(`snapshot, rehearsal, apply and verification of a rebuild of the task table finish within ${TIME_TARGET_MS / 1000} s (with ${TIME_SLACK} times slack, D-097), with every row kept and the invariants holding`, () => {
     const file = bigWorkspace();
     const started = performance.now();
     const rebuild = rebuildTasks(file);

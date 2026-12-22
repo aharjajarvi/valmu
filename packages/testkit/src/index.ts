@@ -50,4 +50,5 @@ export { PROCESS_TIME_ZONES, underEveryProcessTimeZone, withProcessTimeZone } fr
 export { openEventStream, type EventStream } from './events.ts';
 export { readLogFiles, rawRequest, type RawResponse } from './http.ts';
 export { waitForAttachmentHash } from './attachment-hash.ts';
+export { TIME_SLACK } from './time-slack.ts';
 export { buildServerBundle, buildTestBundle, TEST_BUNDLE_ROOT, type TestBundle } from './bundle.ts';

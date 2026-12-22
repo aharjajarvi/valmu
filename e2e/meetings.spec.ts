@@ -236,14 +236,14 @@ test.describe('T-018 D2: ticks pressed faster than the server answers', () => {
     await page.keyboard.press('d');
     await expect(agendaRow(page, SEED_MEETINGS.queued)).toHaveAttribute('data-outcome', 'discussed');
     await expect
-      .poll(async () => (await meetingDetail(instance, s, meetingId)).agenda.map((i) => [i.topic.text, i.outcome]), { timeout: 10_000 })
+      .poll(async () => (await meetingDetail(instance, s, meetingId)).agenda.map((i) => [i.topic.text, i.outcome]), { timeout: 30_000 })
       .toEqual([
         [SEED_MEETINGS.carriedLast, 'carried'],
         [SEED_MEETINGS.queued, 'discussed'],
       ]);
     // Both ticks answered and no meeting request left (the refetches after them included); then one
     // more frame for the page to apply the last answer, and read what the rows showed.
-    await expect.poll(() => answered === 2 && open === 0, { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => answered === 2 && open === 0, { timeout: 30_000 }).toBe(true);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 100))));
     await expect(agendaRows(page).and(page.locator('[data-outcome="open"]'))).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { shownOutcomes: string[] }).shownOutcomes)).toEqual([

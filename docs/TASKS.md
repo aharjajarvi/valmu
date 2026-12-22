@@ -8,7 +8,6 @@
 | ID | Title | Status | Priority | Spec | Blocked by |
 |---|---|---|---|---|---|
 | [`T-032`](tasks/T-032.md) | Script the MVP acceptance day as an end-to-end scenario | review | must | § 13, § 12.5 | — |
-| [`T-063`](tasks/T-063.md) | Find why the search index rebuild took 32.2 s on the Windows runner | in-progress | should | § 12.2, § 11 | — |
 | [`T-060`](tasks/T-060.md) | Document how a user loads and runs the released Docker image | todo | should | § 3.2 | — |
 | [`T-059`](tasks/T-059.md) | Make the tag rename-after-recolour test reach the case it names | todo | should | UC24 | — |
 | [`T-058`](tasks/T-058.md) | Show the project or area and the owner in the cells of the tasks grid | todo | should | UC24, § 6 | — |
@@ -19,6 +18,7 @@
 | [`T-057`](tasks/T-057.md) | Expand the README and add screenshots of the main screens | review | should | — | — |
 | [`T-061`](tasks/T-061.md) | Make verify.sh resolve its log path and never print a stale check report | todo | later | — | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |
+| [`T-063`](tasks/T-063.md) | Find why the search index rebuild took 32.2 s on the Windows runner | done | should | § 12.2, § 11 | — |
 | [`T-062`](tasks/T-062.md) | Find why the 23 kB note took 1580 ms to toggle to raw on the Windows runner | done | should | § 12.5 | — |
 | [`T-056`](tasks/T-056.md) | The HTTP crash test kills the server after a fixed wait, not after confirmed writes | done | should | § 12.4 | — |
 | [`T-055`](tasks/T-055.md) | The storeUpload unit test waits a fixed 20 ms for the temporary file | done | should | § 12 | — |

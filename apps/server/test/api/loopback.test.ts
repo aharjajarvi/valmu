@@ -20,7 +20,7 @@ function otherAddress(): string {
 function tryConnect(host: string, port: number): Promise<'connected' | string> {
   return new Promise((resolve) => {
     const socket = net.connect({ host, port });
-    socket.setTimeout(8_000);
+    socket.setTimeout(24_000);
     socket.once('connect', () => {
       socket.destroy();
       resolve('connected');
