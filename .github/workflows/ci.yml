@@ -54,6 +54,14 @@ jobs:
       - run: npm ci
       - if: matrix.part == 'e2e'
         run: npx playwright install --with-deps --only-shell chromium
+      # D-096 (T-063): on Windows the migration suite keeps its database files in the runner's temp
+      # folder next to the checkout, not in the user's temp folder, where the search index rebuild's
+      # commit waited up to 20 s on file writes. os.tmpdir() follows TEMP and TMP.
+      - if: runner.os == 'Windows' && matrix.part == 'migration'
+        shell: pwsh
+        run: |
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
       # D-082: on ubuntu-latest the screenshot tests skip (e2e/check-image.ts), and `check` allows that
       # one skip there only; Linux screenshots are compared in the `docker-suites` job below. So this
       # job installs no screenshot fonts and keeps no Linux baselines.

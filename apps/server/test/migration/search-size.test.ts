@@ -120,7 +120,9 @@ describe(`search index size: a workspace with ${TASKS} tasks and ${NOTES} notes`
       console.log(
         `search size: ${TASKS} tasks, ${NOTES} notes: written with the triggers in ${Math.round(written)} ms; full rebuild ${Math.round(rebuild)} ms; ` +
           `index ${(indexBytes / 1e6).toFixed(1)} MB of a ${(fileBytes / 1e6).toFixed(1)} MB file; queries: ${times.join(', ')}; rebuild parts: ${parts.join(', ')}; ` +
-          `rebuild WAL: ${wal.frames} frames of ${wal.pages} pages, ${wal.commits} commit(s), ${(wal.bytes / 1e6).toFixed(1)} MB`,
+          `rebuild WAL: ${wal.frames} frames of ${wal.pages} pages, ${wal.commits} commit(s), ${(wal.bytes / 1e6).toFixed(1)} MB; ` +
+          // D-096: the folder of the database file, to show which disk the runner used.
+          `folder ${path.dirname(path.dirname(file))}`,
       );
       expect(rebuild).toBeLessThan(REBUILD_LIMIT_MS);
       expect(slowest).toBeLessThan(QUERY_LIMIT_MS);

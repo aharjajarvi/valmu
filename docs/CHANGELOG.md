@@ -7,6 +7,7 @@
 
 ## 2026-12-22
 
+- `Q-28` answered (`D-096`): the Windows migration job of `ci` sets `TEMP` and `TMP` to the runner's temp folder, so the migration suite's database files are no longer in the user's temp folder, and `search-size.test.ts` prints the folder it used. The next three `ci` runs judge whether the search rebuild's commit waits less (`T-063` O5). The app and the limits are unchanged.
 - `ci` run 51031170502 on `9d7becb` passed every job in 12:23 (`T-038` L26). `D-095` took effect on the Windows runner, but the search index rebuild's commit still waited 20.0 s on file writes with 0.2 s of CPU time; the rebuild took 22.4 s (`T-063` L13). `Q-28` asks the owner for the next step. No code changed.
 - The search index rebuild holds its transaction in a larger page cache and gives the connection its own back afterwards (`T-063` O3, `D-095`): its index parts no longer spill to the WAL before the commit, and on this PC it makes 33 % fewer write calls and takes 1.5 s instead of 1.7 s. `synchronous` and the limits of the test are unchanged; the next `ci` runs on Windows judge it.
 - `ci` run 51017114943 on `7b2e591` passed every job in 12:50 (`T-038` L25). It printed the parts of the search index rebuild: on the Windows runner the commit waited 4.3 s on file writes with 125 ms of CPU, and every other part computed as fast as on Ubuntu; the rebuild took 5.5 s, against 23.5 to 32.2 s in earlier runs (`T-063` L7). `T-063` goes on with the commit. No code changed.

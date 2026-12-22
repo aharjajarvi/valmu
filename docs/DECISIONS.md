@@ -102,6 +102,7 @@
 | D-093 | A task is edited in a centred dialog that steps through the list, not in a side panel (`T-053`, `Q-26`) | 2026-12-20 |
 | D-094 | The editor toggle test keeps its 1500 ms limit in both directions; the `ci` run on Windows is its check (`T-062`, `Q-27`) | 2026-12-22 |
 | D-095 | The search index rebuild holds its transaction in a larger page cache, then gives the connection its own back (`T-063`) | 2026-12-22 |
+| D-096 | The Windows migration job of `ci` keeps its temporary files in the runner's temp folder next to the checkout (`T-063`, `Q-28`) | 2026-12-22 |
 
 ---
 
@@ -1511,3 +1512,13 @@ Shell conventions:
 **Why:** on the Windows runner the rebuild's commit waited on file writes (`T-063` L7), and with the cache of 16 MB the transaction spilled the full-text index pages to the WAL and read them back before the commit. With the larger cache the index parts write nothing before the commit; on the development PC the rebuild makes 33 % fewer write and 68 % fewer read calls and about 27 % fewer bytes, and takes 1.5 s instead of 1.7 s (`T-063` L9). The owner asked for the work ("Do T-063 O3").
 **Risk taken:** a rebuild of a large workspace holds up to 256 MiB of pages in memory for its length. Whether it shortens the wait on the Windows runner is judged on the next `ci` runs (`T-063` C2, trap T2).
 **Changes:** task `T-063`; [`apps/server/src/search/maintenance.ts`](../apps/server/src/search/maintenance.ts).
+
+### D-096 — The Windows migration job of `ci` keeps its temporary files in the runner's temp folder next to the checkout (`T-063`, `Q-28`)
+
+2026-12-22 · accepted · aharjajarvi
+
+**Decision:** option A of `Q-28`. In `ci.yml` the job `migration (windows-latest)` sets `TEMP` and `TMP` to the runner's temp folder (`RUNNER_TEMP`) before `npm run check`, so `os.tmpdir()`, and with it every database file of the migration suite, is in that folder instead of the user's temp folder. The size test prints its temporary folder. The app, the tests' limits and the other jobs are unchanged. The next three `ci` runs judge whether the rebuild's commit waits less (`T-063` T2).
+**Why:** the owner chose it on 2026-12-22 ("Yes, do A"). On the Windows runner the rebuild's commit waited 20.0 s with 0.2 s of CPU time for writes that take 0.2 s on the development PC (`T-063` L13). The checkout is at `D:\a\valmu\valmu`; the user's temp folder is elsewhere. The change touches only the test environment and tells whether the runner's disk is the cause.
+**Alternatives not taken:** B, a rebuild that skips an FTS5 table whose index equals its content; C, `synchronous = NORMAL` for the rebuild's transaction; D, another rule for the limit on Windows. They stay open if the runs show no change.
+**Risk taken:** the size test then measures the rebuild on the runner's other folder, not the slower one; it makes the app no faster. If the runner's temp folder is on the same disk as the user's, the change shows nothing, and the printed folder tells that.
+**Changes:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml); [`search-size.test.ts`](../apps/server/test/migration/search-size.test.ts); `OPEN_QUESTIONS.md` (`Q-28` answered); task `T-063`.
