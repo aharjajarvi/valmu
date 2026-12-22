@@ -6,7 +6,12 @@
 
 ## Open
 
-None.
+### Q-28 — What is the next step for the search index rebuild, whose commit waits up to 20 s on file writes on the Windows runner?
+
+- **Asked:** 2026-12-22, by agent, for `T-063`
+- **Why it matters:** the rebuild test of `search-size.test.ts` has a 30 s limit. On the Windows runner the rebuild took 5.5 to 32.2 s in five runs and failed once; in `ci` run 51031170502 its commit waited 20.0 s with 0.2 s of CPU time to write and sync 37.0 MB, which takes 0.2 s on the development PC and 1.4 s on Ubuntu (`T-063` L13). `D-095` made the rebuild write less before the commit but cannot make the commit smaller, because FTS5's `rebuild` writes the whole index again (L10).
+- **Options:** A, run the migration suite's database files on another disk of the Windows runner (`RUNNER_TEMP` or the work folder), to learn whether the runner's temporary disk is the cause; a change to `ci.yml` and the test kit, not the app / B, the rebuild skips an FTS5 table whose index already equals its content, so a rebuild that finds nothing wrong writes little; it changes what a rebuild does and needs a decision, and the size test must then time a real rebuild / C, the rebuild's own transaction runs with a weaker sync (`synchronous = NORMAL`); the index can be built again from the tables, but it is a durability setting of the connection and needs the owner's decision / D, a rule for judging the limit on Windows, such as the rebuild's CPU time or a separate Windows limit
+- **Default until answered:** none coded; the limit stays at 30 s, and the test can fail on the Windows runner again
 
 ## Answered
 
