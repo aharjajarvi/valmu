@@ -5,6 +5,10 @@
 > **Update when:** something ships ([AGENTS.md](../AGENTS.md) § 6).
 > **Length rule:** exempt — append-only register ([FORMATS.md](FORMATS.md) § 3).
 
+## 2026-12-22
+
+- `Q-27` answered (`D-094`): the editor toggle test keeps its 1500 ms limit in both directions, `T-062` C2 is met, and the next `ci` run on Windows is its check (`T-062` O4). No code changed.
+
 ## 2026-12-21
 
 - `T-062` is in progress: the 1580 ms of the failed toggle went into the click's own work on the page, not the server (L2). The click no longer parses the whole note to find the cursor's block, the formatted view is not drawn again as it goes, it loads its text once instead of at every render, and the code-block highlighter keeps its last results. At the 10× slowdown that reproduced the failure, the toggle to raw takes 930–1198 ms instead of 1370–1694; to formatted, 1729–1845 instead of 2041–2379 (L3, L4). The test's 1500 ms limit is unchanged. Open: `Q-27` (how C2 is judged) and the next `ci` run.

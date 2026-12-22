@@ -6,12 +6,7 @@
 
 ## Open
 
-### Q-27 — How is `T-062` C2 judged, when the toggle to the formatted view stays over 1500 ms at the slowdown that reproduced the failure?
-
-- **Asked:** 2026-12-21, by agent, for `T-062`
-- **Why it matters:** at 10× Chromium CPU throttling, which reproduced the 1580 ms toggle of `ci` run 50675558164, the change of `T-062` brings the toggle to raw to 930–1198 ms but the toggle to formatted only to 1729–1845 ms. About 460–530 ms of that is Playwright's trace snapshots, which the test measures too (`T-062` L3, L5). The limit of the test is 1500 ms in both directions; the failure on CI was the toggle to raw.
-- **Options:** A, C2 is met with the code as it stands; the limit stays at 1500 ms and the next `ci` run is the check / B, more work in a new task (cache `toEditorContent` for the last texts, or measure the toggle inside the page without the trace) / C, a higher limit for the toggle to formatted only
-- **Default until answered:** A; the code and the 1500 ms limit stay as merged, and C2 stays open
+None.
 
 ## Answered
 
@@ -43,4 +38,5 @@
 | Q-24 | May the Notes and Meetings chips of the tree's type filter change the shell screenshot? | Yes, in the follow-up task `T-040` | `D-066` | 2026-11-14 |
 | Q-25 | Which task builds "Create tasks from open action items" on the note and meeting pages? | The new task `T-041` | `D-066` | 2026-11-14 |
 | Q-26 | Where is the task editor panel on a wide window, and how wide is it? | Option E of `T-053`: no panel; a centred edit dialog that steps through the list | `D-093` | 2026-12-20 |
+| Q-27 | How is `T-062` C2 judged, when the toggle to the formatted view stays over 1500 ms at the slowdown that reproduced the failure? | Option A: C2 is met; the 1500 ms limit stays and the `ci` run on Windows is the check | `D-094` | 2026-12-22 |
 | — | The ten questions of the specification draft, and two follow-ups | See the decisions | `D-001`–`D-010` | 2026-11-12 |
