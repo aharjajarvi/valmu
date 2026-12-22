@@ -7,6 +7,7 @@
 
 ## 2026-12-22
 
+- `ci` run 51046740746 on `86493c4`, the first with `D-096`: the Windows migration job used `D:\a\_temp`, the search rebuild's commit took 1.1 s instead of 4.3 to 20 s, and the job 211 s instead of 291 to 425 s (`T-063` L15, run 1 of 3). The run failed `static-unit-api (windows-latest)`: the API test of 1 000 reorders timed out at 30 s, after 15.8 to 26.5 s in earlier runs (`T-038` L27, *Known broken*). No code changed.
 - `Q-28` answered (`D-096`): the Windows migration job of `ci` sets `TEMP` and `TMP` to the runner's temp folder, so the migration suite's database files are no longer in the user's temp folder, and `search-size.test.ts` prints the folder it used. The next three `ci` runs judge whether the search rebuild's commit waits less (`T-063` O5). The app and the limits are unchanged.
 - `ci` run 51031170502 on `9d7becb` passed every job in 12:23 (`T-038` L26). `D-095` took effect on the Windows runner, but the search index rebuild's commit still waited 20.0 s on file writes with 0.2 s of CPU time; the rebuild took 22.4 s (`T-063` L13). `Q-28` asks the owner for the next step. No code changed.
 - The search index rebuild holds its transaction in a larger page cache and gives the connection its own back afterwards (`T-063` O3, `D-095`): its index parts no longer spill to the WAL before the commit, and on this PC it makes 33 % fewer write calls and takes 1.5 s instead of 1.7 s. `synchronous` and the limits of the test are unchanged; the next `ci` runs on Windows judge it.
