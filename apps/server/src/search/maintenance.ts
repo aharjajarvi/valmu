@@ -88,13 +88,55 @@ function partClock() {
   };
 }
 
+/** The largest page cache a rebuild gives its connection (T-063), in bytes. */
+export const REBUILD_CACHE_MAX_BYTES = 256 * 1024 * 1024;
+
+/**
+ * The page cache of a rebuild, in pages (T-063): room for twice the pages of the database file,
+ * at most `REBUILD_CACHE_MAX_BYTES`, and never less than the connection has. With the default
+ * cache (16 MB) the FTS5 rebuilds of a large workspace write pages to the WAL before the commit
+ * and write many of them again later: on the data of `search-size.test.ts` 40 082 write and 76 389
+ * read calls, against 26 947 and 24 740 when the transaction fits in the cache (T-063 L9). The
+ * cache size is a limit; the cache holds only the pages the rebuild reads or changes.
+ */
+export function rebuildCachePages(file: { pageSize: number; pageCount: number; cacheSize: number }): number {
+  // A negative `cache_size` is in KiB, a positive one in pages.
+  const currentPages = file.cacheSize >= 0 ? file.cacheSize : Math.floor((-file.cacheSize * 1024) / file.pageSize);
+  return Math.max(currentPages, Math.min(2 * file.pageCount, Math.floor(REBUILD_CACHE_MAX_BYTES / file.pageSize)));
+}
+
+/**
+ * Runs `work` with the page cache of `rebuildCachePages`, and gives the connection its own
+ * `cache_size` back afterwards, also when `work` throws: every other write of the connection keeps
+ * the cache it had. Only the cache size changes; `synchronous` and the journal mode of `openDatabase`
+ * do not.
+ * Inside a caller's transaction the pages the rebuild changed stay in memory until that transaction
+ * ends, also after the smaller cache size is back (`search-index.test.ts`, T-063).
+ */
+function withRebuildCache<T>(db: Db, work: () => T): T {
+  const own = db.pragma('cache_size', { simple: true }) as number;
+  const pageSize = db.pragma('page_size', { simple: true }) as number;
+  const pageCount = db.pragma('page_count', { simple: true }) as number;
+  db.pragma(`cache_size = ${rebuildCachePages({ pageSize, pageCount, cacheSize: own })}`);
+  try {
+    return work();
+  } finally {
+    db.pragma(`cache_size = ${own}`);
+  }
+}
+
 /**
  * Rebuilds the index from the tables (the rebuild command, and spec § 12.1 step 5): `search_doc` is
  * made equal to what the tables give (rows added, removed or changed), the stems of every row are
  * computed again from its text, and each FTS5 table is rebuilt from its content table with FTS5's
- * own `rebuild`. One transaction; nothing outside the index changes.
+ * own `rebuild`. One transaction, with a page cache large enough to hold it (`withRebuildCache`);
+ * nothing outside the index changes.
  */
 export function rebuildSearchIndex(db: Db): RebuildResult {
+  return withRebuildCache(db, () => rebuildInCache(db));
+}
+
+function rebuildInCache(db: Db): RebuildResult {
   const started = performance.now();
   const clock = partClock();
   const run = () => {

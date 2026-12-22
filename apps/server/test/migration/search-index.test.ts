@@ -3,7 +3,9 @@
 // content; the verification of every update rebuilds the index and checks it (row O5); the invariant
 // `search-index` fails when the index drifts from the tables in any of the ways a test can break it;
 // a rebuild repairs the data of the index but not a missing trigger; and the canonical dump leaves
-// the index out. T-063: a rebuild reports the cost of each of its parts.
+// the index out. T-063: a rebuild reports the cost of each of its parts, holds its transaction in a
+// page cache large enough for it, and gives the connection its own cache size back.
+import { statSync } from 'node:fs';
 import path from 'node:path';
 import { MIGRATIONS, type Migration } from '@valmu/schema/migrations';
 import { searchTriggerStatements } from '@valmu/schema';
@@ -11,7 +13,7 @@ import { SEED_TASKS, seedDataDirectory } from '@valmu/testkit';
 import { describe, expect, it } from 'vitest';
 import { checkInvariants, dumpDatabase, INVARIANTS, openDatabase, readStoredState, upgradeDatabase } from '../../src/db/index.ts';
 import { rebuildSearchIndex, refreshSearchStems, search, searchIndexProblems } from '../../src/index.ts';
-import { REBUILD_PARTS } from '../../src/search/maintenance.ts';
+import { REBUILD_CACHE_MAX_BYTES, REBUILD_PARTS, rebuildCachePages } from '../../src/search/maintenance.ts';
 import { dumpFile, HEAD, makeWorkspaceDb, NOW, now } from './helpers/sets.ts';
 import { tempDir } from './helpers/temp.ts';
 
@@ -269,5 +271,64 @@ describe('a rebuild reports the cost of each of its parts (T-063)', () => {
     } finally {
       db.close();
     }
+  });
+});
+
+describe('a rebuild holds its transaction in a larger page cache and gives the connection its own back (T-063)', () => {
+  const cacheSize = (db: ReturnType<typeof openDatabase>) => db.pragma('cache_size', { simple: true });
+
+  it("writes nothing to the WAL before the commit, though the connection's cache is 10 pages", () => {
+    const { file } = seeded();
+    const db = openDatabase(file);
+    try {
+      db.pragma('cache_size = 10');
+      db.pragma('wal_checkpoint(TRUNCATE)');
+      const wal = `${file}-wal`;
+      expect(statSync(wal).size).toBe(0);
+      let before = -1;
+      db.transaction(() => {
+        rebuildSearchIndex(db);
+        before = statSync(wal).size;
+      })();
+      expect(before).toBe(0);
+      expect(statSync(wal).size).toBeGreaterThan(0);
+      expect(cacheSize(db)).toBe(10);
+      expect(searchIndexProblems(db)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('gives the cache back after a rebuild in its own transaction, in a caller’s, and after a failed one', () => {
+    const { file } = seeded();
+    const db = openDatabase(file);
+    try {
+      db.pragma('cache_size = -3000');
+      rebuildSearchIndex(db);
+      expect(cacheSize(db)).toBe(-3000);
+      db.pragma('cache_size = 123');
+      db.transaction(() => rebuildSearchIndex(db))();
+      expect(cacheSize(db)).toBe(123);
+    } finally {
+      db.close();
+    }
+    const readOnly = openDatabase(file, { readOnly: true });
+    try {
+      readOnly.pragma('cache_size = -2500');
+      expect(() => rebuildSearchIndex(readOnly)).toThrow(/readonly/);
+      expect(cacheSize(readOnly)).toBe(-2500);
+    } finally {
+      readOnly.close();
+    }
+  });
+
+  it('makes the cache twice the pages of the file, at most 256 MiB, and never smaller than it was', () => {
+    expect(REBUILD_CACHE_MAX_BYTES).toBe(256 * 1024 * 1024);
+    // A negative cache size is in KiB (-16000 is the default of the connection), a positive one in pages.
+    expect(rebuildCachePages({ pageSize: 4096, pageCount: 21_045, cacheSize: -16_000 })).toBe(42_090);
+    expect(rebuildCachePages({ pageSize: 4096, pageCount: 1_000_000, cacheSize: -16_000 })).toBe(65_536);
+    expect(rebuildCachePages({ pageSize: 4096, pageCount: 100, cacheSize: -16_000 })).toBe(4_000);
+    expect(rebuildCachePages({ pageSize: 4096, pageCount: 100, cacheSize: 5_000 })).toBe(5_000);
+    expect(rebuildCachePages({ pageSize: 4096, pageCount: 1_000_000, cacheSize: -400_000 })).toBe(100_000);
   });
 });

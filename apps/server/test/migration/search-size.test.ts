@@ -3,9 +3,13 @@
 // prints the time of a full rebuild of the index (the build from the tables, with the stems), the
 // time of each query and the size of the index, and fails above the limits below.
 //
-// Measured on the development PC on 2026-11-13 (docs/tasks/T-028.md): rebuild 1.6 to 3.5 s, the
-// slowest query about 180 ms, the index 57.5 MB of an 86.2 MB file. The CI runners are three to four
-// times slower (rebuild about 14 s, query about 0.7 s); the limits leave about twice that again.
+// Measured on the development PC on 2026-11-13 (docs/tasks/T-028.md L8): rebuild 1.6 to 3.5 s, the
+// slowest query about 180 ms, the index 57.5 MB of an 86.2 MB file. Measured in four `ci` runs
+// (docs/tasks/T-063.md L2, L7): the rebuild took 1.9 to 3.2 s on the Ubuntu runner and 5.5 to 32.2 s
+// on the Windows runner, where in the one run with the parts printed (L7) 4.3 s of 5.5 s was the
+// commit waiting on the disk. The slowest query took 146 to 240 ms on both runners in the three runs
+// of L2. The limits are the owner's to change (T-063 trap T1).
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { MIGRATIONS } from '@valmu/schema/migrations';
 import { describe, expect, it } from 'vitest';
@@ -17,9 +21,9 @@ import { tempDir } from './helpers/temp.ts';
 const TASKS = 10_000;
 const NOTES = 5_000;
 const PROJECTS = 100;
-/** A full rebuild: up to 3.5 s here, about 14 s on a runner. */
+/** A full rebuild: up to 3.5 s on the development PC, 1.9 to 32.2 s on the CI runners (see above). */
 const REBUILD_LIMIT_MS = 30_000;
-/** One search: at most about 180 ms here, about 0.7 s on a runner. */
+/** One search: at most about 180 ms on the development PC, 146 to 240 ms on the CI runners. */
 const QUERY_LIMIT_MS = 1_500;
 
 const WORDS = (
@@ -39,6 +43,27 @@ function text(seed: number, n: number): string {
     if (i % 12 === 11) out.push('\n\n');
   }
   return out.join(' ');
+}
+
+/**
+ * The frames of the last transactions in a WAL file (T-063): the frames after the header that carry
+ * its salts, the pages they hold and how many of the frames end a transaction. A checkpoint leaves
+ * the frames in the file; the next write starts the file again with new salts.
+ */
+function walFrames(file: string): { frames: number; pages: number; commits: number; bytes: number } {
+  const wal = readFileSync(file);
+  if (wal.length < 32) return { frames: 0, pages: 0, commits: 0, bytes: 0 };
+  const pageSize = wal.readUInt32BE(8);
+  const pages = new Set<number>();
+  let frames = 0;
+  let commits = 0;
+  for (let at = 32; at + 24 + pageSize <= wal.length; at += 24 + pageSize) {
+    if (wal.readUInt32BE(at + 8) !== wal.readUInt32BE(16) || wal.readUInt32BE(at + 12) !== wal.readUInt32BE(20)) break;
+    frames++;
+    pages.add(wal.readUInt32BE(at));
+    if (wal.readUInt32BE(at + 4) !== 0) commits++;
+  }
+  return { frames, pages: pages.size, commits, bytes: 32 + frames * (24 + pageSize) };
 }
 
 function id(prefix: string, n: number): string {
@@ -71,6 +96,8 @@ describe(`search index size: a workspace with ${TASKS} tasks and ${NOTES} notes`
       started = performance.now();
       const rebuilt = rebuildSearchIndex(db);
       const rebuild = performance.now() - started;
+      // T-063: what the rebuild's transaction wrote to the WAL (the checkpoint then copies its pages to the file).
+      const wal = walFrames(`${file}-wal`);
       expect(rebuilt.documents).toBe(PROJECTS + TASKS + NOTES);
       expect(searchIndexProblems(db)).toEqual([]);
 
@@ -92,7 +119,8 @@ describe(`search index size: a workspace with ${TASKS} tasks and ${NOTES} notes`
       const parts = rebuilt.parts.map((p) => `${p.part} ${Math.round(p.ms)} ms (cpu ${Math.round(p.cpuMs)} ms, r${p.reads} w${p.writes})`);
       console.log(
         `search size: ${TASKS} tasks, ${NOTES} notes: written with the triggers in ${Math.round(written)} ms; full rebuild ${Math.round(rebuild)} ms; ` +
-          `index ${(indexBytes / 1e6).toFixed(1)} MB of a ${(fileBytes / 1e6).toFixed(1)} MB file; queries: ${times.join(', ')}; rebuild parts: ${parts.join(', ')}`,
+          `index ${(indexBytes / 1e6).toFixed(1)} MB of a ${(fileBytes / 1e6).toFixed(1)} MB file; queries: ${times.join(', ')}; rebuild parts: ${parts.join(', ')}; ` +
+          `rebuild WAL: ${wal.frames} frames of ${wal.pages} pages, ${wal.commits} commit(s), ${(wal.bytes / 1e6).toFixed(1)} MB`,
       );
       expect(rebuild).toBeLessThan(REBUILD_LIMIT_MS);
       expect(slowest).toBeLessThan(QUERY_LIMIT_MS);
