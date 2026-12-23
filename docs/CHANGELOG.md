@@ -7,6 +7,9 @@
 
 ## 2026-12-23
 
+- Open action items of a note or meeting become tasks, one at a time or all at once (`T-041`, in `review`): the task goes to the linked project or the Inbox, the line gets a link to it and shows its live status, and the whole action is one undoable write. No migration. "Turn into project" uses the same rules. Three choices wait for the owner (`Q-29`).
+- `ENVIRONMENT.md` § Package says how a user loads and runs the released Docker image, and the README links it (`T-060` `done`). On Docker Desktop for Windows with its settings unchanged the app is not reachable from Windows; the section says so.
+- The tag rename-after-recolour test reaches the case it names and fails when either of its two guards is broken (`T-059` `done`). The app is unchanged.
 - The tasks grid shows the project or area and the owner of each task (`T-058` `done`): AG Grid ignores a new column definition for a cell that React has not mounted yet, so names that loaded in that gap never showed. Both columns now use a cell renderer, and three end-to-end tests with different answer orders guard it. The "Site" column has the same defect (*Known broken*).
 - The tree's type filter shows Notes and Meetings, each with a count (`T-040`); Meetings is there only while the feature `meetings` is on. The shell screenshots did not change. Open: the first `ci` run with it (O3).
 

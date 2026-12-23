@@ -6,7 +6,12 @@
 
 ## Open
 
-None.
+### Q-29 — Do the three choices of "action items to tasks" stay as built?
+
+- **Asked:** 2026-12-23, by agent, for `T-041`
+- **Why it matters:** the spec (UC31, § 6) does not state them, and each decides what a user sees
+- **Options:** A: keep all three. (1) An open line whose task already exists (live, made from the same note or meeting, same title, not linked in the text) is linked to that task and gets no second one. (2) "Create tasks" for all lines of a meeting gives every task to "me"; only a single line asks for the owner. (3) While a line links to a live task, the task's status replaces its check box, so the box cannot be ticked there / B: change one or more of them; name which and how
+- **Default until answered:** A, coded in `T-041`
 
 ## Answered
 
