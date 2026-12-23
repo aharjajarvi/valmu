@@ -13,8 +13,8 @@
 | [`T-024`](tasks/T-024.md) | Add the asset hierarchy | todo | should | UC10, § 5 | `T-013` |
 | [`T-057`](tasks/T-057.md) | Expand the README and add screenshots of the main screens | review | should | — | — |
 | [`T-041`](tasks/T-041.md) | Create tasks from the open action items of a note or meeting | review | should | UC31, § 6 | — |
-| [`T-061`](tasks/T-061.md) | Make verify.sh resolve its log path and never print a stale check report | todo | later | — | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |
+| [`T-061`](tasks/T-061.md) | Make verify.sh resolve its log path and never print a stale check report | done | later | — | — |
 | [`T-060`](tasks/T-060.md) | Document how a user loads and runs the released Docker image | done | should | § 3.2 | — |
 | [`T-059`](tasks/T-059.md) | Make the tag rename-after-recolour test reach the case it names | done | should | UC24 | — |
 | [`T-058`](tasks/T-058.md) | Show the project or area and the owner in the cells of the tasks grid | done | should | UC24, § 6 | — |
