@@ -5,6 +5,11 @@
 > **Update when:** something ships ([AGENTS.md](../AGENTS.md) § 6).
 > **Length rule:** exempt — append-only register ([FORMATS.md](FORMATS.md) § 3).
 
+## 2026-12-23
+
+- The tasks grid shows the project or area and the owner of each task (`T-058` `done`): AG Grid ignores a new column definition for a cell that React has not mounted yet, so names that loaded in that gap never showed. Both columns now use a cell renderer, and three end-to-end tests with different answer orders guard it. The "Site" column has the same defect (*Known broken*).
+- The tree's type filter shows Notes and Meetings, each with a count (`T-040`); Meetings is there only while the feature `meetings` is on. The shell screenshots did not change. Open: the first `ci` run with it (O3).
+
 ## 2026-12-22
 
 - `ci` run 51057180020 on `7d70040`, the first with `D-097`, passed every job in 13:32. On Windows the search index rebuild took 3.8 s, the API test of 1 000 reorders 12.3 s and the editor toggle test 2.9 s (`T-063` L17, `T-038` L28). No code changed.
