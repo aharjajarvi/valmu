@@ -4,9 +4,11 @@
 #
 # Usage: bash verify.sh <checkout> <log file> [suites]
 #   <checkout>  the repository root or an agent's worktree
-#   <log file>  where the full output of check goes
+#   <log file>  where the full output of check goes; a relative path starts at the caller's directory
 #   [suites]    optional, passed as `--suites <suites>` (docs/ENVIRONMENT.md § Check)
-# Exit code: the exit code of check; 2 on a usage error; 3 when the lock was not free within 60 minutes.
+# The summary comes only from the report of this run; without one it is the last lines of the log.
+# Exit code: the exit code of check, or 1 when that is 0 but the run wrote no report;
+# 2 on a usage error, a log that cannot be written or an old report that cannot be deleted; 3 when the lock was not free within 60 minutes.
 set -u
 
 if [ $# -lt 2 ]; then
@@ -16,6 +18,16 @@ fi
 checkout=$1
 log=$2
 suites=${3:-}
+
+# Absolute before the `cd` below; `C:/...` and `C:\...` are absolute already.
+case $log in
+  /* | [A-Za-z]:[/\\]*) ;;
+  *) log="$PWD/$log" ;;
+esac
+if ! : >> "$log"; then
+  echo "cannot write the log file $log" >&2
+  exit 2
+fi
 
 tmp=${TEMP:-${TMPDIR:-/tmp}}
 if command -v cygpath >/dev/null 2>&1; then tmp=$(cygpath -u "$tmp"); fi
@@ -35,6 +47,12 @@ trap 'rm -rf "$lock"' EXIT
 echo "lock taken after ${waited} s"
 
 cd "$checkout" || exit 2
+# A check that fails at once does not delete the report of an earlier run.
+report="test-results/check-report.json"
+if ! rm -f "$report"; then
+  echo "cannot delete the old $checkout/$report" >&2
+  exit 2
+fi
 start=$(date +%s)
 if [ -n "$suites" ]; then
   npm run check -- --suites "$suites" > "$log" 2>&1
@@ -44,7 +62,6 @@ fi
 code=$?
 echo "check exit $code after $(( $(date +%s) - start )) s, head $(git rev-parse --short HEAD)"
 
-report="test-results/check-report.json"
 if [ -f "$report" ]; then
   node -e '
     const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
@@ -53,7 +70,12 @@ if [ -f "$report" ]; then
     if ((r.failures ?? []).length > 20) console.log(`... ${r.failures.length - 20} more failures in the report`);
   ' "$report"
 else
-  echo "no $report; last lines of $log:"
+  echo "this run wrote no $report; last lines of $log:"
   tail -n 20 "$log"
+  # A finished check always writes its report. A killed one can still give exit code 0 in Git Bash.
+  if [ "$code" -eq 0 ]; then
+    echo "the check did not finish: exit 1"
+    code=1
+  fi
 fi
 exit "$code"
