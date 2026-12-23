@@ -2,7 +2,7 @@
 // Project and Area rows; § 12.5 Themes for the new screens). The instance is seeded: each
 // workspace has the folders and items of SEED_FOLDERS and SEED_ITEMS (packages/testkit/src/seed.ts).
 import type { Page } from '@playwright/test';
-import { type IsolatedInstance, SEED_FOLDERS, SEED_ITEMS, WORKSPACE_NAMES } from '@valmu/testkit';
+import { type IsolatedInstance, SEED_FOLDERS, SEED_ITEMS, SEED_MEETINGS, SEED_NOTES, SEED_SWITCHED, WORKSPACE_NAMES } from '@valmu/testkit';
 import { expect, test } from './fixtures.ts';
 import { audit, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
 
@@ -81,6 +81,68 @@ test.describe('C4: the tree lists projects and areas, filters by type and name, 
     await expect(page.getByTestId('folder-tree')).toContainText(en['tree.noMatch']);
     await page.getByTestId('tree-filter').fill('');
     await expect(treeNames(page)).toHaveCount(5);
+  });
+
+  test('T-040 C1: Notes and Meetings of the type filter have a count and list all of them, also the linked ones', async ({ page, instance }) => {
+    const w = await activeWorkspaceId(instance);
+    // Seeded: two linked notes, a linked meeting switched to a note, and three meetings of a series (one linked).
+    // A standalone note makes the counts of notes and meetings differ, and "All" list one entry.
+    const standalone = 'Irrallinen muistio "Ö"';
+    const created = await instance.api(`/api/w/${w}/notes`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'note', title: standalone, containerId: null, folderId: null }),
+    });
+    expect(created.status).toBe(201);
+    const notes = [SEED_NOTES.install, SEED_NOTES.reference, SEED_SWITCHED.title, standalone];
+    const meetings = SEED_MEETINGS.dates.map(() => SEED_MEETINGS.series);
+    const entries = page.getByTestId('tree').getByTestId('tree-entry');
+    const note = page.getByTestId('type-filter-note');
+    const meeting = page.getByTestId('type-filter-meeting');
+
+    await openApp(page, instance);
+    await page.getByTestId('tree-filter-toggle').click();
+    await expect(page.getByTestId('type-filter').getByRole('button')).toHaveText([
+      `${en['tree.type.all']}6`,
+      `${en['tree.type.projects']}2`,
+      `${en['tree.type.areas']}3`,
+      `${en['notes.standalone.filter']}${notes.length}`,
+      `${en['meetings.standalone.filter']}${meetings.length}`,
+    ]);
+    await expect(entries).toHaveText([standalone]);
+
+    await note.click();
+    await expect(note).toHaveAttribute('aria-pressed', 'true');
+    await expect(entries).toHaveText([...notes].sort((a, b) => a.localeCompare(b, 'fi')));
+    await expect(page.getByTestId('tree').locator('[data-testid="tree-entry"][data-entity="note"]')).toHaveCount(notes.length);
+    await expect(treeNames(page)).toHaveCount(0);
+
+    await meeting.click();
+    await expect(meeting).toHaveAttribute('aria-pressed', 'true');
+    await expect(entries).toHaveText(meetings);
+    await expect(page.getByTestId('tree').locator('[data-testid="tree-entry"][data-entity="meeting"]')).toHaveCount(meetings.length);
+    await expect(treeNames(page)).toHaveCount(0);
+
+    // The counts follow the name filter.
+    await page.getByTestId('tree-filter').fill(SEED_NOTES.reference.toUpperCase());
+    await expect(note).toHaveText(`${en['notes.standalone.filter']}1`);
+    await expect(meeting).toHaveText(`${en['meetings.standalone.filter']}0`);
+    await page.getByTestId('tree-filter').fill('');
+    await expect(entries).toHaveCount(meetings.length);
+
+    // Spec § 3.1: with the feature `meetings` switched off its chip is gone, and its filter does not stay set.
+    const { workspace } = (await (await instance.api(`/api/w/${w}/settings`)).json()) as { workspace: { settings: { version: number; features: string[] } } };
+    const off = await instance.api(`/api/w/${w}/settings`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedVersion: workspace.settings.version, features: workspace.settings.features.filter((f) => f !== 'meetings') }),
+    });
+    expect(off.status).toBe(200);
+    await expect(meeting).toHaveCount(0);
+    await expect(note).toHaveText(`${en['notes.standalone.filter']}${notes.length}`);
+    await expect(page.getByTestId('type-filter-all')).toHaveAttribute('aria-pressed', 'true');
+    await expect(treeNames(page)).toHaveCount(5);
+    await expect(entries).toHaveText([standalone]);
   });
 
   test("shows the current user's pins, and a pin made on an item page", async ({ page, instance }) => {

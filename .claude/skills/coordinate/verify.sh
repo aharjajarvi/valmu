@@ -8,7 +8,8 @@
 #   [suites]    optional, passed as `--suites <suites>` (docs/ENVIRONMENT.md § Check)
 # The summary comes only from the report of this run; without one it is the last lines of the log.
 # Exit code: the exit code of check, or 1 when that is 0 but the run wrote no report;
-# 2 on a usage error, a log that cannot be written or an old report that cannot be deleted; 3 when the lock was not free within 60 minutes.
+# 2 on a usage error, a log that cannot be written or an old report that cannot be deleted;
+# 3 when the lock was not free within 60 minutes.
 set -u
 
 if [ $# -lt 2 ]; then

@@ -10,6 +10,7 @@ export {
   parseInlineLines,
   serializeInline,
 } from './inline.ts';
+export { type ActionItem, type ActionItemLink, linkActionItems, openActionItemLines, relinkActionItems } from './action-items.ts';
 export { ATTACHMENT_SCHEME, attachmentIdOf, attachmentMarkdown, extractAttachmentIds } from './attachments.ts';
 export { type EntityRef, entityLinkMarkdown, extractEntityLinks, mentionMarkdown, unlinkUnresolved } from './links.ts';
 export { BLOCK_TYPES, ENTITY_LINK_TYPES, type EntityLinkType, MD_AFTER, MD_BEFORE, type MdAttrs, type MdMark, type MdNode } from './model.ts';

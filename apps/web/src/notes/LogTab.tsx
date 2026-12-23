@@ -25,6 +25,7 @@ function EntryEditor({ note, autoFocus }: { note: Note; autoFocus: boolean }) {
       testId="log-entry-editor"
       readOnly={false}
       lineToTask={lineToTask}
+      actionItemsOf={{ entity: 'note', id: note.id }}
       attachTo={{ entity: 'note', id: note.id }}
       autoFocus={autoFocus}
     />

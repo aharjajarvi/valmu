@@ -203,9 +203,9 @@ export function MarkdownEditor({ value, onChange, label, testId = 'markdown-edit
     setBusy(true);
     setNotice(null);
     try {
-      const task = await onLineToTask(line.title);
+      const task = await onLineToTask(line.title, line.line);
       if (task) {
-        viewRef.current?.appendLink(line.end, task);
+        if (!task.linked) viewRef.current?.appendLink(line.end, task);
         setNotice({ kind: 'ok', text: t('editor.lineToTask.done', { title: task.title }) });
       }
     } catch {

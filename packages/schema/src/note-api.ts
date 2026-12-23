@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { EntityId } from './container-api.ts';
 import { CalendarDateSchema } from './core/dates.ts';
+import { openActionItemLines } from './markdown/action-items.ts';
 import { ENTITY_LINK_TYPES } from './markdown/model.ts';
 import { TASK_STATUSES, Task } from './task-api.ts';
 
@@ -196,36 +197,11 @@ export function markdownFirstLine(bodyMd: string): string {
 }
 
 /**
- * The open action items of a Markdown text (spec UC31: "an unchecked checkbox line (`- [ ]`)"), as
- * task titles in the order of the text (T-020 "turn into project"): a line of a task list that is
- * not checked, outside fenced code, whose text is not empty. A line that links to a task already
- * (`[[task:…]]`, a line turned into a task before) is not open. Links and mentions become their
- * titles; at most 500 characters.
+ * The open action items of a Markdown text (spec UC31) as task titles, in the order of the text (T-020
+ * "turn into project"); the rules are those of `openActionItemLines`.
  */
 export function openActionItems(bodyMd: string): string[] {
-  const items: string[] = [];
-  let fence: string | null = null;
-  for (const line of bodyMd.split('\n')) {
-    const fenceMark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-    if (fenceMark) {
-      if (fence === null) fence = fenceMark[0] as string;
-      else if (fenceMark[0] === fence) fence = null;
-      continue;
-    }
-    if (fence !== null) continue;
-    const m = /^\s*(?:>\s*)*[-*+]\s+\[ \]\s+(.*)$/.exec(line);
-    if (!m || /\[\[task:[0-9A-Z]{26}\|/.test(line)) continue;
-    const title = (m[1] ?? '')
-      .replace(/\[\[[a-z]+:[0-9A-Z]{26}\|([^\]]*)\]\]/g, '$1')
-      .replace(/@\[person:[0-9A-Z]{26}\|([^\]]*)\]/g, '@$1')
-      // biome-ignore lint/suspicious/noControlCharactersInRegex: a task title is one line without control characters
-      .replace(/[\u0000-\u001f\u007f]/g, ' ')
-      .trim()
-      .slice(0, 500)
-      .trim();
-    if (title !== '') items.push(title);
-  }
-  return items;
+  return openActionItemLines(bodyMd).map((i) => i.title);
 }
 
 /** A note, a task or (T-017, while the feature `meetings` is on) a meeting whose Markdown links to an item. */

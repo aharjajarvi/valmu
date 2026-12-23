@@ -4,6 +4,8 @@
 // from a meeting is refused (403 `feature-disabled`). Every write goes through the write path (T-006).
 // The contract is packages/schema/src/standalone-api.ts.
 import {
+  ActionItemsToTasksRequest,
+  type ActionItemsToTasksResponse,
   calendarDateIn,
   type EntriesResponse,
   TurnIntoProjectRequest,
@@ -17,6 +19,7 @@ import { containerEntity, getEntity } from '../entities/index.ts';
 import { meetingsEnabled, requireMeetingsFeature } from '../meetings/rules.ts';
 import { WORKSPACE_ROUTE_PREFIX, writeContext } from '../workspaces/routing.ts';
 import { readSettings } from '../workspaces/settings.ts';
+import { actionItemsToTasks } from './action-items.ts';
 import { turnIntoProject } from './convert.ts';
 import { listEntries } from './rules.ts';
 import { switchType } from './switch.ts';
@@ -59,5 +62,13 @@ export function registerStandaloneRoutes(app: Hono): void {
     if (entity === 'meeting') requireMeetingsFeature(db);
     const body: TurnIntoProjectResponse = turnIntoProject(writeContext(c), entity, id, expectedVersion);
     return c.json(body, 201);
+  });
+
+  // T-041 (spec UC31 "Action items to tasks").
+  app.post(`${P}/action-items-to-tasks`, async (c) => {
+    const request = await parseBody(c, ActionItemsToTasksRequest);
+    if (request.entity === 'meeting') requireMeetingsFeature(c.get('workspace').db);
+    const body: ActionItemsToTasksResponse = actionItemsToTasks(writeContext(c), request);
+    return c.json(body);
   });
 }

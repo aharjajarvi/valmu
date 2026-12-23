@@ -4,6 +4,7 @@
 // attributes keep source details for the serialiser; they are never rendered. Nothing here needs
 // a DOM until an editor view mounts, so the unit tests build the schema with the same list.
 import { Extension, InputRule, Mark, mergeAttributes, Node } from '@tiptap/core';
+import type { Node as PmNode } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
 import Blockquote from '@tiptap/extension-blockquote';
 import Bold from '@tiptap/extension-bold';
@@ -202,6 +203,66 @@ function rawBlock(hooks: EditorHooks) {
   });
 }
 
+/** The last task link in the first paragraph of a task-list item: the task that line was turned into; null without one. */
+function linkedTaskId(item: PmNode): string | null {
+  let id: string | null = null;
+  item.firstChild?.forEach((n) => {
+    if (n.type.name === 'entityLink' && n.attrs['entityType'] === 'task') id = String(n.attrs['id']);
+  });
+  return id;
+}
+
+/**
+ * T-041 (spec UC31): a task-list line that links to a task shows the task's live status in the place of
+ * its check box. The stored text is not touched; while the task is unknown, missing or in the trash,
+ * the check box is there as in any other line.
+ */
+function taskItem(hooks: EditorHooks) {
+  return TaskItem.extend({
+    addNodeView() {
+      const base = this.parent?.();
+      if (!base) return null;
+      return (props) => {
+        const view = base(props) as { dom: HTMLElement; contentDOM: HTMLElement; update(node: PmNode): boolean };
+        const box = view.dom.querySelector('input');
+        const mark = document.createElement('span');
+        mark.className = 'md-task-status';
+        mark.setAttribute('role', 'img');
+        mark.setAttribute('data-testid', 'editor-task-status');
+        box?.after(mark);
+        let current: PmNode = props.node;
+        const render = (): void => {
+          const id = linkedTaskId(current);
+          const state = id === null ? undefined : hooks.title(id);
+          const status = state && state !== 'missing' && !state.deleted ? (state.status ?? null) : null;
+          const shown = status === null ? undefined : hooks.statusMark?.(status);
+          if (box) box.hidden = shown !== undefined;
+          mark.hidden = shown === undefined;
+          mark.textContent = shown?.symbol ?? '';
+          mark.setAttribute('aria-label', shown?.label ?? '');
+          if (status !== null && shown) view.dom.setAttribute('data-task-status', status);
+          else view.dom.removeAttribute('data-task-status');
+        };
+        render();
+        const unsubscribe = hooks.subscribe(render);
+        return {
+          dom: view.dom,
+          contentDOM: view.contentDOM,
+          update: (node: PmNode) => {
+            if (!view.update(node)) return false;
+            current = node;
+            render();
+            return true;
+          },
+          // The status is drawn outside the text: ProseMirror must not read it as an edit.
+          ignoreMutation: (m: { type: string; target: globalThis.Node }) => m.type !== 'selection' && !view.contentDOM.contains(m.target),
+          destroy: unsubscribe,
+        };
+      };
+    },
+  });
+}
+
 /** A chip for `[[type:id|…]]` or `@[person:id|…]`: the current title, or the stored one with an error mark. */
 function chipView(hooks: EditorHooks, kind: 'entityLink' | 'mention') {
   return ({ node }: { node: { attrs: Record<string, unknown> } }) => {
@@ -338,7 +399,7 @@ export function editorExtensions(hooks: EditorHooks = NO_HOOKS): AnyExtension[] 
     OrderedList,
     ListItem,
     TaskList,
-    TaskItem.configure({ nested: true }),
+    taskItem(hooks).configure({ nested: true }),
     TaskListShortcut,
     ListKeymap,
     Table.configure({ resizable: false }),

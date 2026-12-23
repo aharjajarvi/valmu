@@ -3,7 +3,7 @@
 // and "turn into project". Reads refetch on the change events of notes, meetings and containers
 // (live refresh, spec § 3.3); a write refetches the note, meeting, tree and entry queries at once.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiErrorBody, EntriesResponse, type EntryEntity, TurnIntoProjectResponse, TypeSwitchResponse } from '@valmu/schema';
+import { ActionItemsToTasksResponse, ApiErrorBody, EntriesResponse, type EntryEntity, TurnIntoProjectResponse, TypeSwitchResponse } from '@valmu/schema';
 import { useCallback, useMemo } from 'react';
 import { apiFetch } from '../api.ts';
 import { ApiFailure } from '../containers/data.ts';
@@ -46,6 +46,8 @@ export interface StandaloneWrites {
   switchType(entity: EntryEntity, id: string, expectedVersion: number): Promise<TypeSwitchResponse>;
   /** Makes a project of a standalone note or meeting. */
   turnIntoProject(entity: EntryEntity, id: string, expectedVersion: number): Promise<TurnIntoProjectResponse>;
+  /** T-041: makes a task of the open action item on `line`, or of every one; `ownerPersonId` left out is "me". */
+  actionItemsToTasks(entity: EntryEntity, id: string, expectedVersion: number, options: { line?: number; ownerPersonId?: string | null }): Promise<ActionItemsToTasksResponse>;
 }
 
 export function useStandaloneWrites(): StandaloneWrites {
@@ -58,7 +60,7 @@ export function useStandaloneWrites(): StandaloneWrites {
       } finally {
         before?.();
         await Promise.all(
-          ['note', 'notes', 'meeting', 'meeting-series', 'entries', 'tree', 'item', 'backlinks', 'history'].map((part) =>
+          ['note', 'notes', 'journal', 'meeting', 'meeting-series', 'entries', 'tree', 'item', 'backlinks', 'history'].map((part) =>
             client.invalidateQueries({ queryKey: workspaceQueryKey(workspaceId, part) }),
           ),
         );
@@ -78,6 +80,8 @@ export function useStandaloneWrites(): StandaloneWrites {
           ),
         ),
       turnIntoProject: async (entity, id, expectedVersion) => TurnIntoProjectResponse.parse(await write('/turn-into-project', { entity, id, expectedVersion })),
+      actionItemsToTasks: async (entity, id, expectedVersion, options) =>
+        ActionItemsToTasksResponse.parse(await write('/action-items-to-tasks', { entity, id, expectedVersion, ...options })),
     }),
     [write, client, workspaceId],
   );

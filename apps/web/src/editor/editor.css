@@ -55,6 +55,15 @@
   background: transparent;
 }
 
+/* T-041: the zero-width image ProseMirror puts after a chip at the end of a line; as a block it would add an empty row. */
+.md-formatted img.ProseMirror-separator {
+  display: inline;
+  width: 0;
+  height: 0;
+  border: none;
+  margin: 0;
+}
+
 .md-content {
   font-size: 14px;
   line-height: 1.5;
@@ -207,6 +216,21 @@
 /* T-017: a link to a task shows the task's live status before its title (spec UC31); the text of the chip stays the title. */
 .md-chip[data-status-symbol]::before {
   content: attr(data-status-symbol) " ";
+}
+
+/* T-041: a line turned into a task shows the task's status in the place of its check box, and once in the line. */
+.md-task-status {
+  display: inline-block;
+  min-width: 13px;
+  text-align: center;
+}
+
+.md-task-status[hidden] {
+  display: none;
+}
+
+li[data-task-status] > div > p:first-child .md-chip[data-type='task'][data-status-symbol]::before {
+  content: none;
 }
 
 .md-chip-deleted {

@@ -1489,5 +1489,13 @@
   "items.convert.title": "Muutetaanko projektiksi?",
   "items.convert.text": "Samaan kansioon tehdään uusi projekti, jonka nimi tulee otsikosta. Tämä kohde linkitetään siihen ja muuten pysyy ennallaan, ja jokaisesta avoimesta toimenpiteestä (- [ ]) tulee projektin tehtävä.",
   "items.convert.confirm": "Tee projekti",
-  "items.convert.error.linked": "Vain erillisen muistiinpanon tai kokouksen voi muuttaa projektiksi. Poista linkitys ensin."
+  "items.convert.error.linked": "Vain erillisen muistiinpanon tai kokouksen voi muuttaa projektiksi. Poista linkitys ensin.",
+  "actionItems.title": "Avoimet toimenpiteet",
+  "actionItems.all": "Luo tehtävät avoimista toimenpiteistä ({count})",
+  "actionItems.one": "Tee tehtävä",
+  "actionItems.oneLabel": "Tee tehtävä: {title}",
+  "actionItems.created": "Tehtäviä luotu: {count}.",
+  "actionItems.linked": "Rivejä linkitetty aiemmin luotuun tehtävään: {count}.",
+  "actionItems.error.changed": "Rivi on muuttunut. Valitse se uudelleen.",
+  "actionItems.error.unsaved": "Tekstiä ei ole tallennettu, joten tehtäviä ei luotu. Tallenna teksti ensin."
 }
