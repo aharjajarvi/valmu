@@ -127,7 +127,7 @@ The data is in `~/.local/share/valmu`. The service file also says how to update 
 The image runs the Linux package as a non-root user, with its data in the volume `/data`
 ([`Dockerfile`](Dockerfile)). It needs a Linux host: until the app has its own login (v0.2), it is reachable only
 with `--network host` ([`D-023`](docs/DECISIONS.md#d-023--server-defaults-that-protect-data-and-the-network)).
-With Docker Desktop on Windows the app is not reachable from Windows; use the Windows package there.
+On Docker Desktop with its settings unchanged the app was not reachable from Windows; use the Windows package there.
 
 The steps to load the image, run it, choose the port and give the backup passphrase are in
 [ENVIRONMENT.md § Run the released Docker image](docs/ENVIRONMENT.md#run-the-released-docker-image).
