@@ -591,26 +591,53 @@ test.describe('tags (spec UC24)', () => {
 
   test('CI run 43630581068: Rename clicked after a recolour is saved but before its answer arrives opens the form, keeps it open and saves it', async ({ page, instance }) => {
     const w = await workspaceId(instance);
+    const before = (await tagsOf(instance, w)).tags.find((t) => t.name === SEED_TAGS.urgent);
+    if (!before) throw new Error('seed: tag');
+    expect(before.colour).not.toBe('#6d3fc4');
     await openGrid(page, instance, '/settings/tags');
     const row = (name: string) => page.getByTestId('tag-row').filter({ has: page.getByTestId('tag-row-chip').getByText(name, { exact: true }) });
     // On the Windows runner the test read the new colour through the API and clicked Rename before
-    // the page had the answer to the colour's save; that answer then closed the rename form.
-    const late = await lateAnswers(page, '**/api/w/*/tags/*', 'PATCH', 800);
+    // the page had the answer to the colour's save; that answer then closed the rename form. Here the
+    // answers to the save and to the list of tags wait until the rename form is open and filled in.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let answered = 0;
+    await page.route(/\/api\/w\/[^/]+\/tags(\/[^/]+)?$/, async (route) => {
+      const method = route.request().method();
+      if (method !== 'PATCH' && method !== 'GET') return route.fallback();
+      const response = await route.fetch();
+      await gate;
+      if (method === 'PATCH') answered++;
+      await route.fulfill({ response });
+    });
     await row(SEED_TAGS.urgent).getByTestId('tag-edit').click();
     await page.getByTestId('tag-colour-text').fill('#6d3fc4');
     await page.getByTestId('tag-edit-save').click();
-    await expect.poll(async () => (await tagsOf(instance, w)).tags.find((t) => t.name === SEED_TAGS.urgent)?.colour).toBe('#6d3fc4');
+    await expect.poll(async () => (await tagsOf(instance, w)).tags.find((t) => t.id === before.id)?.colour).toBe('#6d3fc4');
+    // The dialog of the recolour is modal and waits for the answer: the user gets to the row's button
+    // again only after closing it.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('tag-edit-dialog')).toBeHidden();
     await row(SEED_TAGS.urgent).getByTestId('tag-edit').click();
-    await expect(page.getByTestId('tag-rename-name')).toBeVisible();
+    await expect(page.getByTestId('tag-colour-text')).toHaveValue(before.colour);
     await page.getByTestId('tag-rename-name').fill('kiire nyt');
-    // The colour's answer and the refetches after it arrive while the rename form is open.
-    await page.waitForTimeout(1500);
+    expect(answered).toBe(0);
+    await expect(page.getByTestId('tag-settings-status')).toHaveText('');
+
+    // The recolour's answer and the refetches after it arrive while the rename form is open: the
+    // status text shows that the page has finished that save.
+    release();
+    await expect(page.getByTestId('tag-settings-status')).toHaveText(en['tag.settings.saved']);
+    expect(answered).toBe(1);
+    await expect(page.getByTestId('tag-edit-dialog')).toBeVisible();
     await expect(page.getByTestId('tag-rename-name')).toHaveValue('kiire nyt');
     await page.getByTestId('tag-edit-save').click();
     await expect(row('kiire nyt')).toBeVisible();
+    await expect(page.getByTestId('tag-edit-dialog')).toBeHidden();
     await expect(page.getByTestId('tag-settings-error')).toHaveCount(0);
-    await expect.poll(() => late.answered()).toBe(2);
-    expect((await tagsOf(instance, w)).tags.find((t) => t.name === 'kiire nyt')?.colour).toBe('#6d3fc4');
+    expect((await tagsOf(instance, w)).tags.find((t) => t.id === before.id)).toMatchObject({ name: 'kiire nyt', colour: '#6d3fc4' });
   });
 
   test('T-050 C2: the edit dialog sends only the fields changed since it opened, so a rename from a dialog opened again before the recolour was answered keeps the new colour', async ({ page, instance }) => {
