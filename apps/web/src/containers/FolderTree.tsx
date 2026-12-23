@@ -10,6 +10,8 @@
 // filters open from a filter button. T-044: the row of the project or area of the open page is marked,
 // also while one of its notes, log entries or meetings is open. T-045 (`D-074`): the form under the
 // tree is gone; a "+" in the heading and on each folder row opens the create dialog at that place.
+// T-040 (UC30): the type filter also has Notes and Meetings, which list the linked ones too; Meetings
+// is there only while the feature `meetings` is on (spec § 3.1).
 // T-046 (UC30, spec § 6.2): every row shows the icon of its type: project, area, note, meeting, folder.
 import { Link } from '@tanstack/react-router';
 import { type MessageKey, msg } from '@valmu/i18n';
@@ -19,6 +21,7 @@ import { type ReactElement, useMemo, useState } from 'react';
 import { useCreateDialog } from '../create/context.ts';
 import { useI18n } from '../i18n/context.tsx';
 import { cn } from '../lib/utils.ts';
+import { useMeetingsEnabled } from '../meetings/data.ts';
 import { AttentionMark, useAttentionReasonText } from '../overview/AttentionMark.tsx';
 import { useAttention } from '../overview/data.ts';
 import { flaggedFirst } from '../overview/ProjectTable.tsx';
@@ -30,23 +33,12 @@ import { ItemTypeIcon, itemPath, TypeMarker } from './labels.tsx';
 
 type TypeFilter = 'all' | ItemKind | 'note' | 'meeting';
 
-/**
- * T-020: whether the type filter shows "Notes" and "Meetings" (spec UC30). The two chips change the
- * shell's screenshot baselines, which on Linux only CI can make (D-041); they are off until the owner
- * approves that change (an Open row of T-020). The filtering itself works for both.
- */
-export const NOTE_MEETING_FILTERS = false;
-
 const TYPE_FILTERS: readonly { id: TypeFilter; label: MessageKey }[] = [
   { id: 'all', label: msg('tree.type.all') },
   { id: 'project', label: msg('tree.type.projects') },
   { id: 'area', label: msg('tree.type.areas') },
-  ...(NOTE_MEETING_FILTERS
-    ? [
-        { id: 'note' as const, label: msg('notes.standalone.filter') },
-        { id: 'meeting' as const, label: msg('meetings.standalone.filter') },
-      ]
-    : []),
+  { id: 'note', label: msg('notes.standalone.filter') },
+  { id: 'meeting', label: msg('meetings.standalone.filter') },
 ];
 
 /** Whether an entry is in the tree's "All" view: it stands alone, and (a meeting) belongs to no series (spec UC30 "The tree stays short"). */
@@ -180,12 +172,16 @@ export function FolderTree() {
   const { t } = useI18n();
   const { tree } = useTree();
   const [query, setQuery] = useState('');
-  const [type, setType] = useState<TypeFilter>('all');
+  const [chosenType, setType] = useState<TypeFilter>('all');
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { openCreate } = useCreateDialog();
   const { signalOf, rollupOf } = useSignals();
   const { entries } = useEntries(null);
+  const meetingsOn = useMeetingsEnabled();
+  const typeFilters = meetingsOn ? TYPE_FILTERS : TYPE_FILTERS.filter((f) => f.id !== 'meeting');
+  // The chip of a feature that was switched off is gone, so its filter must not stay set.
+  const type = typeFilters.some((f) => f.id === chosenType) ? chosenType : 'all';
 
   const folders = tree?.folders ?? [];
   const items = tree?.items ?? [];
@@ -324,7 +320,7 @@ export function FolderTree() {
             autoComplete="off"
           />
           <fieldset data-testid="type-filter" aria-label={t('tree.filterType')} className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0 py-1">
-            {TYPE_FILTERS.map((f) => (
+            {typeFilters.map((f) => (
               <button
                 key={f.id}
                 type="button"
