@@ -393,6 +393,36 @@ builds the three artefacts from a tag `v<x.y.z>` only after those jobs pass. `ci
 fixes are in [`T-018`](tasks/T-018.md) and [`T-042`](tasks/T-042.md). To read a run (read only):
 `gh run list --workflow ci`, `gh run view <run id> --log-failed`, `gh run download <run id> -D <new empty folder>`.
 
+### Run the released Docker image
+
+For a user of a release: load and run `valmu-<version>-docker-image.tar.gz`, which [`release.yml`](../.github/workflows/release.yml)
+writes with `docker save valmu:<version> | gzip`. No source checkout is needed.
+
+**It needs a Linux host.** The server binds to `127.0.0.1` inside the container until the app has its own login (v0.2,
+`D-023`, [`Dockerfile`](../Dockerfile)), so the container must share the host's network (`--network host`), and a published
+port (`-p`) does not reach the app. On Docker Desktop the "host" is its Linux virtual machine: see *Docker Desktop* below.
+
+| Step | Command | Pass |
+|---|---|---|
+| Load the image | `docker load -i valmu-<version>-docker-image.tar.gz` | `Loaded image: valmu:<version>` |
+| Run it | `docker run -d --name valmu --network host -v valmu-data:/data valmu:<version>` | Within a minute `docker ps` shows `(healthy)`. On the Linux host the app is at `http://127.0.0.1:4870/` |
+| Read the log | `docker logs valmu` | A line with `"msg":"listening"` and the address |
+| Stop and remove the container; the data stays in the volume | `docker stop valmu`, then `docker rm valmu` | The next `docker run` with the same `-v valmu-data:/data` opens the same data |
+
+| Option of `docker run`, before the image name | Meaning |
+|---|---|
+| `-v valmu-data:/data` | The data volume. Without it Docker makes an unnamed volume, and the next container does not use it. `docker volume rm valmu-data` deletes the data |
+| `-e VALMU_PORT=<port>` | Another port than `4870` (§ Server environment variables) |
+| `-v <absolute path of the file>:/run/secrets/valmu_backup_passphrase:ro` | The backup passphrase from a file (`D-050`). The user of the container (ID 10001) must be able to read the file. Then set up the backup key once in Settings → Backups & status; the app shows no passphrase, because the file has it |
+
+Use the exact version tag, never `latest` (spec § 12.7).
+
+**Docker Desktop.** The steps were run on Windows 11 with Docker Desktop 4.98.0, its settings unchanged, as of 2026-12-23
+([`T-060`](tasks/T-060.md) L2). The image loads and becomes healthy, but the app answered only from inside the Docker Desktop
+virtual machine, **not from Windows**. On Windows, use the Windows package. The steps were not run by hand on a Linux host;
+there, the packaged-build test of CI runs the image with `--network host` and reaches it from the host
+([`package-test.ts`](../scripts/package-test.ts), `T-018` L38).
+
 ## Task files
 
 The lint and index generator of [`T-005`](tasks/T-005.md) in [`tools/tasklint/`](../tools/tasklint/README.md). Needs Node.js 22.18 or later. From the repository root.

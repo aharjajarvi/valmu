@@ -125,20 +125,12 @@ The data is in `~/.local/share/valmu`. The service file also says how to update 
 ### Docker
 
 The image runs the Linux package as a non-root user, with its data in the volume `/data`
-([`Dockerfile`](Dockerfile)). Until the app has its own login (v0.2), the server binds to `127.0.0.1` inside
-the container, so it is reachable only with `--network host`, which needs a Linux host
-([`D-023`](docs/DECISIONS.md#d-023--server-defaults-that-protect-data-and-the-network)).
+([`Dockerfile`](Dockerfile)). It needs a Linux host: until the app has its own login (v0.2), it is reachable only
+with `--network host` ([`D-023`](docs/DECISIONS.md#d-023--server-defaults-that-protect-data-and-the-network)).
+With Docker Desktop on Windows the app is not reachable from Windows; use the Windows package there.
 
-```
-docker load -i valmu-<version>-docker-image.tar.gz
-docker run -d --name valmu --network host -v valmu-data:/data valmu:<version>
-```
-
-Valmu then listens on `http://127.0.0.1:4870/`; `-e VALMU_PORT=<port>` chooses another port. A backup
-passphrase is read from the file `/run/secrets/valmu_backup_passphrase` when it exists (a Docker secret,
-[ENVIRONMENT.md § Server environment variables](docs/ENVIRONMENT.md#server-environment-variables)). The run
-command is the one the packaged-build test uses ([`scripts/package-test.ts`](scripts/package-test.ts)). Deploy an
-exact version tag, never `latest` ([spec § 12.7](docs/SPEC.md#127-delivery-and-rollback)).
+The steps to load the image, run it, choose the port and give the backup passphrase are in
+[ENVIRONMENT.md § Run the released Docker image](docs/ENVIRONMENT.md#run-the-released-docker-image).
 
 ### First start
 
