@@ -8,7 +8,6 @@
 | ID | Title | Status | Priority | Spec | Blocked by |
 |---|---|---|---|---|---|
 | [`T-032`](tasks/T-032.md) | Script the MVP acceptance day as an end-to-end scenario | review | must | § 13, § 12.5 | — |
-| [`T-040`](tasks/T-040.md) | Show the Notes and Meetings chips of the tree's type filter | in-progress | should | UC30 | — |
 | [`T-025`](tasks/T-025.md) | Add deadline reminders and the daily summary | todo | should | UC27, § 3.2 | `T-011` |
 | [`T-024`](tasks/T-024.md) | Add the asset hierarchy | todo | should | UC10, § 5 | `T-013` |
 | [`T-057`](tasks/T-057.md) | Expand the README and add screenshots of the main screens | review | should | — | — |
@@ -20,6 +19,7 @@
 | [`T-059`](tasks/T-059.md) | Make the tag rename-after-recolour test reach the case it names | done | should | UC24 | — |
 | [`T-058`](tasks/T-058.md) | Show the project or area and the owner in the cells of the tasks grid | done | should | UC24, § 6 | — |
 | [`T-041`](tasks/T-041.md) | Create tasks from the open action items of a note or meeting | done | should | UC31, § 6 | — |
+| [`T-040`](tasks/T-040.md) | Show the Notes and Meetings chips of the tree's type filter | done | should | UC30 | — |
 | [`T-063`](tasks/T-063.md) | Find why the search index rebuild took 32.2 s on the Windows runner | done | should | § 12.2, § 11 | — |
 | [`T-062`](tasks/T-062.md) | Find why the 23 kB note took 1580 ms to toggle to raw on the Windows runner | done | should | § 12.5 | — |
 | [`T-056`](tasks/T-056.md) | The HTTP crash test kills the server after a fixed wait, not after confirmed writes | done | should | § 12.4 | — |

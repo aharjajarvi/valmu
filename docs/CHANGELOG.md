@@ -7,6 +7,7 @@
 
 ## 2026-12-23
 
+- `ci` run 51321732264 on `82d5de3` passed every job in 12:16 (`T-038` L29). The shell screenshot tests passed on Windows and in the Docker check image with the filter chips, so `T-040` is `done` (L6). No code changed.
 - `Q-29` answered (`D-098`): the three choices of "action items to tasks" stay as built, spec UC31 states them, and `T-041` is `done`. No code changed.
 - The "Site" cells of the tasks grid show the site and the "Waiting" cells the person waited on, also when the names load while the grid draws (`T-064` `done`): the cause and the fix are those of `T-058`.
 - After an action item becomes a task, the notice always takes the keyboard focus; before, a frame that came before the notice was drawn lost it (`T-041` L6).
