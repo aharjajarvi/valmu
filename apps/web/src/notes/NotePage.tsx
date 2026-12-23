@@ -43,6 +43,8 @@ function NoteBody({ note }: { note: Note }) {
       testId="note-editor"
       readOnly={note.deletedAt !== null}
       lineToTask={note.type === 'log' ? lineToTask : undefined}
+      actionItemsOf={{ entity: 'note', id: note.id }}
+      actionItemsPanel
       attachTo={{ entity: 'note', id: note.id }}
       saveShortcuts
     />

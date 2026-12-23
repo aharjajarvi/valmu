@@ -42,6 +42,7 @@ import { errorMessage, AttendeeList, OUTCOME_LABELS, OUTCOME_SYMBOLS, ProjectSel
 import { HistoryPanel } from '../history/HistoryPanel.tsx';
 import { MeetingPrint } from '../print/layouts.tsx';
 import { PrintBar } from '../print/PrintView.tsx';
+import type { PickOwner } from '../standalone/actionItems.tsx';
 import { useStandaloneWrites } from '../standalone/data.ts';
 import { FolderSelect, TurnIntoProjectButton } from '../standalone/parts.tsx';
 import { type Crumb, itemTabPath, PagePath, useContainerCrumbs, useFolderCrumbs } from '../shell/breadcrumb.tsx';
@@ -478,16 +479,19 @@ function Notes({ meeting }: { meeting: Meeting }) {
   const tasks = useTaskWrites();
   const { tree } = useTree();
   const [ask, setAsk] = useState<{ title: string; resolve(owner: string | null | undefined): void } | null>(null);
+  const pickOwner = useCallback<PickOwner>((title) => {
+    return new Promise((resolve) => setAsk({ title, resolve }));
+  }, []);
   const lineToTask = useCallback<LineToTask>(
     async (title) => {
       const containerId = meeting.containerId ?? tree?.inbox.id;
       if (!containerId) return null;
-      const owner = await new Promise<string | null | undefined>((resolve) => setAsk({ title, resolve }));
+      const owner = await pickOwner(title);
       if (owner === undefined) return null;
       const task = await tasks.create({ containerId, title, sourceRef: meeting.id, ownerPersonId: owner });
       return { id: task.id, title: task.title };
     },
-    [meeting.containerId, meeting.id, tree, tasks],
+    [meeting.containerId, meeting.id, tree, tasks, pickOwner],
   );
   return (
     <section data-testid="meeting-notes" className="flex flex-col gap-2">
@@ -496,6 +500,9 @@ function Notes({ meeting }: { meeting: Meeting }) {
       <NoteTextEditor autosave={autosave} label={t('meeting.notes')} testId="meeting-editor"
         readOnly={meeting.deletedAt !== null}
         lineToTask={lineToTask}
+        actionItemsOf={{ entity: 'meeting', id: meeting.id }}
+        actionItemsPanel
+        pickOwner={pickOwner}
         attachTo={{ entity: 'meeting', id: meeting.id }}
         saveShortcuts
       />

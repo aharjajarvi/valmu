@@ -47,8 +47,11 @@ export function tidyTitle(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 500).trim();
 }
 
-/** Makes a task from a line's text; resolves to the new task, or null when none was made. */
-export type LineToTask = (title: string) => Promise<{ id: string; title: string } | null>;
+/**
+ * Makes a task from a line's text; `line` is its place in the stored text (0-based). Resolves to the new
+ * task, or null when none was made; `linked`: the text has the link to the task already (T-041).
+ */
+export type LineToTask = (title: string, line: number) => Promise<{ id: string; title: string; linked?: boolean } | null>;
 
 /** The stored form of the link a line gets to the task made from it. */
 export function taskLinkText(task: { id: string; title: string }): string {

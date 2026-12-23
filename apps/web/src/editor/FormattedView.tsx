@@ -11,6 +11,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import { attachmentIdOf, type FileSource, filesOf } from './attach.ts';
 import { blockAtLine, blockStartLine, fromEditorContent, toEditorContent } from './content.ts';
 import { type EditorHooks, editorExtensions } from './extensions.ts';
+import { patchDocument } from './patch.ts';
 import { type Trigger, tidyTitle, triggerBefore } from './text.ts';
 
 /** Where a picker opens: the trigger, its document range and the screen position under it. */
@@ -24,8 +25,8 @@ export interface TriggerAt extends Trigger {
 export interface ViewHandle {
   /** Replaces the trigger's range with a link (`[[…]]` or a mention) to the chosen item. */
   insertLink(range: { from: number; to: number }, link: { kind: 'link' | 'person'; type: string; id: string; label: string }): void;
-  /** The text of the line at the cursor as a task title, and where its end is; null when it has no text. */
-  currentLine(): { title: string; end: number } | null;
+  /** The text of the line at the cursor as a task title, where its end is, and its place in the stored text (0-based); null when it has no text. */
+  currentLine(): { title: string; end: number; line: number } | null;
   /** Appends a link to a task at the end of the line that ended at `end`. */
   appendLink(end: number, task: { id: string; title: string }): void;
   /** The line (0-based) of the stored text at the cursor; in the formatted view, the first line of the top-level block at the cursor. */
@@ -174,7 +175,14 @@ export const FormattedView = forwardRef<ViewHandle, Props>(function FormattedVie
   useEffect(() => {
     if (!editor || props.value === lastValue.current) return;
     lastValue.current = props.value;
-    editor.commands.setContent(toEditorContent(props.value), { emitUpdate: false });
+    const content = toEditorContent(props.value);
+    // T-041: only what differs is replaced, so the cursor stays where the user types.
+    const { tr } = editor.state;
+    if (patchDocument(tr, editor.schema.nodeFromJSON(content))) {
+      editor.view.dispatch(tr.setMeta('preventUpdate', true).setMeta('addToHistory', false));
+    } else {
+      editor.commands.setContent(content, { emitUpdate: false });
+    }
   }, [editor, props.value]);
 
   useEffect(() => {
@@ -233,7 +241,12 @@ export const FormattedView = forwardRef<ViewHandle, Props>(function FormattedVie
           else if (offset < end && offset >= $from.parentOffset) end = Math.min(end, offset);
         });
         const title = tidyTitle(block.textBetween(start, end, ' ', leafText));
-        return title === '' ? null : { title, end: $from.start() + end };
+        if (title === '') return null;
+        // The line in the stored text: where a character put at the line's end shows up.
+        const at = $from.start() + end;
+        const stored = fromEditorContent(editor.getJSON()).split('\n');
+        const marked = fromEditorContent(editor.state.tr.insertText('\uE000', at).doc.toJSON()).split('\n');
+        return { title, end: at, line: marked.findIndex((text, i) => text !== stored[i]) };
       },
       appendLink: (end, task) => {
         if (!editor) return;

@@ -23,11 +23,24 @@ export interface AutosaveOptions {
   fetchCurrent(): Promise<Saved | null>;
 }
 
+/** What a change of the stored text made elsewhere than in the editor gives back (T-041). */
+export interface Transformed extends Saved {
+  /** The change applied to what the user typed while it ran, based on the text it started from. */
+  rebase(typed: string): string;
+}
+
 export interface Autosave {
   /** The text being edited; undefined while loading. */
   text: string | undefined;
   setText(bodyMd: string): void;
   flush(): Promise<void>;
+  /**
+   * T-041: a server-side change of this text. Everything typed is saved first, then `run` gets the
+   * stored version and text; saves wait until it is done, and what was typed meanwhile is kept and
+   * saved on top of the new version. Resolves to false, without calling `run`, while the text cannot be
+   * saved (a failed save, an open conflict, no stored version yet). An error of `run` is thrown.
+   */
+  transform(run: (saved: Saved) => Promise<Transformed>): Promise<boolean>;
   conflict: { current: string; mine: string } | null;
   keepMine(): void;
   useCurrent(): void;
@@ -49,6 +62,8 @@ export function useAutosave({ server, save, fetchCurrent }: AutosaveOptions): Au
   saveRef.current = save;
   const fetchRef = useRef(fetchCurrent);
   fetchRef.current = fetchCurrent;
+  const serverRef = useRef(server);
+  serverRef.current = server;
 
   const show = useCallback((next: string) => {
     textRef.current = next;
@@ -107,6 +122,54 @@ export function useAutosave({ server, save, fetchCurrent }: AutosaveOptions): Au
     if (!failed && pending.current !== undefined && !conflictRef.current) await flush();
   }, [show]);
 
+  const transform = useCallback(
+    async (run: (saved: Saved) => Promise<Transformed>): Promise<boolean> => {
+      await flush();
+      while (running.current) await running.current;
+      const version = baseRef.current;
+      const bodyMd = textRef.current;
+      if (conflictRef.current || pending.current !== undefined || typeof version !== 'number' || bodyMd === undefined) return false;
+      let failure: { error: unknown } | null = null;
+      const work = (async () => {
+        try {
+          const next = await run({ version, bodyMd });
+          baseRef.current = next.version;
+          // The next autosave starts a version of its own, so an undo of this change does not take typing along.
+          savedOnce.current = false;
+          // Another tab may have saved after it already; the effect above skipped that while this ran.
+          const seen = serverRef.current;
+          if (pending.current === undefined) {
+            const newest = seen && typeof seen.version === 'number' && seen.version > next.version ? { version: seen.version, bodyMd: seen.bodyMd } : next;
+            baseRef.current = newest.version;
+            show(newest.bodyMd);
+          } else {
+            pending.current = next.rebase(pending.current);
+            show(pending.current);
+          }
+        } catch (error) {
+          failure = { error };
+          // Another tab may have changed the text: show it, unless something unsaved would be lost
+          // (then the next save meets the conflict and shows both texts).
+          const current = await fetchRef.current().catch(() => null);
+          if (current && pending.current === undefined) {
+            baseRef.current = current.version;
+            show(current.bodyMd);
+          }
+        }
+      })();
+      running.current = work;
+      try {
+        await work;
+      } finally {
+        running.current = null;
+      }
+      if (pending.current !== undefined) void flush();
+      if (failure) throw (failure as { error: unknown }).error;
+      return true;
+    },
+    [flush, show],
+  );
+
   // Unsaved text is saved when the editor goes away.
   useEffect(
     () => () => {
@@ -130,6 +193,7 @@ export function useAutosave({ server, save, fetchCurrent }: AutosaveOptions): Au
     text,
     setText,
     flush,
+    transform,
     conflict: conflict ? { current: conflict.current, mine: conflict.mine } : null,
     keepMine: () => {
       if (!conflict) return;

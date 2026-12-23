@@ -4,12 +4,13 @@
 // exist is underlined as an error"). CodeMirror 6 on exactly the stored text: the line separator is
 // `\n` only, so a carriage return stays part of its line and nothing is normalised.
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { EditorState, Prec } from '@codemirror/state';
+import { EditorState, Prec, Transaction } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { linkMarks, rawMarkdown, rawTheme, refreshLinks } from './codemirror.ts';
 import { type FileSource, filesOf } from './attach.ts';
 import type { EditorHooks } from './extensions.ts';
+import { textChanges } from './patch.ts';
 import type { TriggerAt, ViewHandle } from './FormattedView.tsx';
 import { taskLinkText, taskTitleFromLine, triggerBefore } from './text.ts';
 
@@ -110,13 +111,14 @@ export const RawView = forwardRef<ViewHandle, Props>(function RawView(props, ref
     };
   }, []);
 
-  // A new text from outside replaces the document; it is not a change of this view.
+  // A new text from outside replaces what differs, so the cursor stays where the user types (T-041); it is
+  // not a change of this view, nor a step of its undo history.
   useEffect(() => {
     const view = viewRef.current;
     if (!view || view.state.doc.toString() === props.value) return;
     const update = latest.current.onChange;
     latest.current.onChange = () => undefined;
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: props.value } });
+    view.dispatch({ changes: textChanges(view.state.doc.toString(), props.value), annotations: Transaction.addToHistory.of(false) });
     latest.current.onChange = update;
   }, [props.value]);
 
@@ -136,7 +138,7 @@ export const RawView = forwardRef<ViewHandle, Props>(function RawView(props, ref
         if (!view) return null;
         const line = view.state.doc.lineAt(view.state.selection.main.head);
         const title = taskTitleFromLine(line.text);
-        return title === '' ? null : { title, end: line.to };
+        return title === '' ? null : { title, end: line.to, line: line.number - 1 };
       },
       appendLink: (end, task) => {
         const view = viewRef.current;

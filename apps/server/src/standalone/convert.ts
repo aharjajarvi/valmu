@@ -9,12 +9,12 @@
 // with `source_ref` the item, owned by "me" like a task made from a line (T-015, T-017). The text
 // itself is not rewritten. An undo of the action moves the project and the tasks to the trash and
 // makes the item standalone again in its folder.
-import { DEFAULT_PROJECT_STATUS, markdownFirstLine, openActionItems, rankBetween } from '@valmu/schema';
+import { DEFAULT_PROJECT_STATUS, markdownFirstLine, openActionItems } from '@valmu/schema';
 import { ApiError } from '../api/errors.ts';
 import { createItemRow, toItem } from '../containers/routes.ts';
-import { createEntity, getEntity, meetingEntity, noteEntity, taskEntity, updateEntity, type WriteContext, writeBatch } from '../entities/index.ts';
+import { getEntity, meetingEntity, noteEntity, updateEntity, type WriteContext, writeBatch } from '../entities/index.ts';
 import { mePersonId } from '../people/waiting.ts';
-import { defaultSiteFor } from '../sites/rules.ts';
+import { createActionItemTask } from './action-items.ts';
 import type { EntryTable } from './rules.ts';
 
 const PROJECT_NAME_MAX = 200;
@@ -47,29 +47,7 @@ export function turnIntoProject(ctx: WriteContext, entity: EntryTable, id: strin
     if (entity === 'note') updateEntity(ctx, noteEntity, id, link, { expectedVersion, merge: false });
     else updateEntity(ctx, meetingEntity, id, link, { expectedVersion, merge: false });
     const owner = mePersonId(db, ctx.userId);
-    const siteId = defaultSiteFor(db, project.id, null);
-    let rank: string | null = null;
-    const taskIds = openActionItems(row.bodyMd).map((title) => {
-      rank = rankBetween(rank, null);
-      return createEntity(ctx, taskEntity, {
-        containerId: project.id,
-        parentTaskId: null,
-        rank,
-        title,
-        bodyMd: null,
-        status: 'todo',
-        priority: null,
-        dueDate: null,
-        startDate: null,
-        doneAt: null,
-        sourceRef: id,
-        ownerPersonId: owner,
-        waitingPersonId: null,
-        waitingOrganizationId: null,
-        waitingSince: null,
-        siteId,
-      }).row.id;
-    });
+    const taskIds = openActionItems(row.bodyMd).map((title) => createActionItemTask(ctx, { containerId: project.id, title, sourceRef: id, ownerPersonId: owner }));
     return { project: toItem(project), taskIds };
   });
 }

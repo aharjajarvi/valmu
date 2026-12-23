@@ -1489,5 +1489,13 @@
   "items.convert.title": "Turn into project?",
   "items.convert.text": "A new project is made in the same folder, named from the title. This item is linked to it and otherwise stays as it is, and each open action item (- [ ]) becomes a task of the project.",
   "items.convert.confirm": "Make the project",
-  "items.convert.error.linked": "Only a standalone note or meeting can be turned into a project. Unlink it first."
+  "items.convert.error.linked": "Only a standalone note or meeting can be turned into a project. Unlink it first.",
+  "actionItems.title": "Open action items",
+  "actionItems.all": "Create tasks from open action items ({count})",
+  "actionItems.one": "Make a task",
+  "actionItems.oneLabel": "Make a task: {title}",
+  "actionItems.created": "Tasks created: {count}.",
+  "actionItems.linked": "Lines linked to a task made before: {count}.",
+  "actionItems.error.changed": "The line has changed. Choose it again.",
+  "actionItems.error.unsaved": "The text is not saved, so no tasks were created. Save the text first."
 }

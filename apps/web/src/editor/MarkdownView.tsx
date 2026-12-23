@@ -59,6 +59,7 @@ export function MarkdownView({ markdown, testId }: { markdown: string; testId?: 
         type="button"
         className={cls}
         data-testid={mention ? 'view-mention' : 'view-link-chip'}
+        data-type={type}
         data-id={id}
         data-status={status ?? undefined}
         data-status-symbol={mark?.symbol || undefined}
@@ -121,6 +122,14 @@ export function MarkdownView({ markdown, testId }: { markdown: string; testId?: 
       return <span key={i}>{el}</span>;
     });
 
+  /** T-041: the live status of the task a task-list line was turned into (spec UC31), as in the formatted view; null without one. */
+  const taskStatus = (item: MdNode): { status: string; symbol: string; label: string } | null => {
+    const link = (item.content?.[0]?.content ?? []).filter((n) => n.type === 'entityLink' && n.attrs?.['entityType'] === 'task').at(-1);
+    const state = link ? titles.get(String(link.attrs?.['id'])) : undefined;
+    const status = state && state !== 'missing' && !state.deleted ? state.target.status : null;
+    return status ? { status, ...statusMark(status) } : null;
+  };
+
   const block = (n: MdNode, i: number): ReactNode => {
     const children = n.content ?? [];
     switch (n.type) {
@@ -152,14 +161,23 @@ export function MarkdownView({ markdown, testId }: { markdown: string; testId?: 
       case 'taskList':
         return (
           <ul key={i} data-type="taskList">
-            {children.map((item, j) => (
-              <li key={j}>
-                <label>
-                  <input type="checkbox" checked={item.attrs?.['checked'] === true} disabled aria-label={t('editor.taskItem')} readOnly />
-                </label>
-                <div>{(item.content ?? []).map(block)}</div>
-              </li>
-            ))}
+            {children.map((item, j) => {
+              const task = taskStatus(item);
+              return (
+                <li key={j} data-task-status={task?.status}>
+                  {task ? (
+                    <span className="md-task-status" role="img" aria-label={task.label} data-testid="view-task-status">
+                      {task.symbol}
+                    </span>
+                  ) : (
+                    <label>
+                      <input type="checkbox" checked={item.attrs?.['checked'] === true} disabled aria-label={t('editor.taskItem')} readOnly />
+                    </label>
+                  )}
+                  <div>{(item.content ?? []).map(block)}</div>
+                </li>
+              );
+            })}
           </ul>
         );
       case 'table': {

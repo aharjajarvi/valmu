@@ -75,6 +75,7 @@ function Diary({ date }: { date: CalendarDate }) {
       <NoteTextEditor autosave={autosave} label={t('journal.diary')} testId="journal-editor"
         readOnly={false}
         lineToTask={lineToTask}
+        actionItemsOf={journal?.note ? { entity: 'note', id: journal.note.id } : null}
         attachTo={journal?.note ? { entity: 'note', id: journal.note.id } : null}
         saveShortcuts
       />
