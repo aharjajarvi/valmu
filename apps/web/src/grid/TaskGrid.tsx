@@ -172,6 +172,16 @@ function TitleCell(props: ICellRendererParams<GridRow> & { onOpen(task: Task): v
   );
 }
 
+/**
+ * A cell that shows a name looked up by ID (T-058). It is a cell renderer, not a value getter or
+ * formatter alone: AG Grid 36 computes those when it creates the cell and ignores a new column
+ * definition until React has mounted the cell (`CellCtrl.onColDefChanged`), so names that load in
+ * between would never show. The parameters of a renderer are read when the cell is mounted.
+ */
+function NameCell(props: ICellRendererParams<GridRow> & { nameOf(task: Task): string }) {
+  return props.data?.kind === 'task' ? props.nameOf(props.data.task) : null;
+}
+
 /** Options of the grid that never change: a new object on every render would make AG Grid apply them again and end an edit that is starting. */
 const ROW_SELECTION = {
   mode: 'multiRow',
@@ -232,6 +242,7 @@ export const TaskGrid = forwardRef<TaskGridHandle, TaskGridProps>(function TaskG
     };
     const personName = (id: string | null) => (id === null ? '' : (people?.personById.get(id)?.name ?? ''));
     const siteName = (id: string | null) => (id === null ? '' : (sites.find((s) => s.id === id)?.name ?? ''));
+    const containerName = (x: Task) => (x.containerId === ctx.inboxId ? t('nav.inbox') : ctx.containerName(x.containerId));
     const peopleIds = ['', ...(people?.people ?? []).map((p) => p.id)];
     const siteIds = ['', ...sites.filter((s) => s.archivedAt === null).map((s) => s.id)];
     const defs: Record<GridColumn, ColDef<GridRow>> = {
@@ -267,12 +278,17 @@ export const TaskGrid = forwardRef<TaskGridHandle, TaskGridProps>(function TaskG
       container: {
         valueGetter: (p) => {
           const x = task(p.data);
-          return x ? (x.containerId === ctx.inboxId ? t('nav.inbox') : ctx.containerName(x.containerId)) : '';
+          return x ? containerName(x) : '';
         },
+        cellRenderer: NameCell,
+        cellRendererParams: { nameOf: containerName },
       },
       owner: {
         valueGetter: (p) => task(p.data)?.ownerPersonId ?? '',
+        // Also the texts of the select editor's options.
         valueFormatter: (p) => personName((p.value as string) || null),
+        cellRenderer: NameCell,
+        cellRendererParams: { nameOf: (x: Task) => personName(x.ownerPersonId) },
         editable: editable(),
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: { values: peopleIds },
