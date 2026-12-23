@@ -200,6 +200,54 @@ test.describe('T-058: the "Project or area" and "Owner" cells show names', () =>
   }
 });
 
+test.describe('T-064: the "Site" and "Waiting" cells show names', () => {
+  const cell = (page: Page, taskId: string, column: string) =>
+    page.locator('.ag-row').filter({ has: page.locator(`[data-testid="grid-title"][data-task-id="${taskId}"]`) }).locator(`.ag-cell[col-id="${column}"]`);
+  const find = (tasks: readonly Task[], title: string): Task => {
+    const task = tasks.find((x) => x.title === title);
+    if (!task) throw new Error(`seed: ${title}`);
+    return task;
+  };
+
+  // The race of T-058: names that arrive after AG Grid created a cell and before React draws it.
+  for (const [what, order] of [
+    ['as they arrive', null],
+    ['the tasks, then at once the sites', ['/grid/tasks', '/sites/all']],
+    ['the sites, then at once the tasks', ['/sites/all', '/grid/tasks']],
+  ] as const) {
+    test(`the site of a task, and none for a task without one; answers: ${what}`, async ({ page, instance }) => {
+      const tasks = await gridTasks(instance, await workspaceId(instance));
+      const noSite = find(tasks, SEED_TASKS.waiting);
+      expect(noSite.siteId).toBeNull();
+      if (order) await answersTogether(page, order);
+      await openGrid(page, instance);
+      await expect(page.getByTestId('grid-title')).toHaveCount(tasks.length);
+
+      await expect(cell(page, find(tasks, SEED_SITE_TASKS.meter).id, 'site')).toHaveText(SEED_SITES.main);
+      await expect(cell(page, find(tasks, SEED_SITE_TASKS.readings).id, 'site')).toHaveText(SEED_SITES.second);
+      // Read last: the sites above are drawn, so this one is empty because the task has none.
+      await expect(cell(page, noSite.id, 'site')).toHaveText('');
+    });
+  }
+
+  for (const [what, order] of [
+    ['as they arrive', null],
+    ['the tasks, then at once the people', ['/grid/tasks', '/people']],
+    ['the people, then at once the tasks', ['/people', '/grid/tasks']],
+  ] as const) {
+    test(`whom a waiting task waits on, in the view that shows the column from the start; answers: ${what}`, async ({ page, instance }) => {
+      const w = await workspaceId(instance);
+      const waiting = find(await gridTasks(instance, w), SEED_TASKS.waiting);
+      const view = (await viewsOf(instance, w)).find((v) => v.builtinKey === 'waiting');
+      if (!view) throw new Error('seed: the view of waiting tasks');
+      if (order) await answersTogether(page, order);
+      await openGrid(page, instance, `/tasks/views/${view.id}`);
+
+      await expect(cell(page, waiting.id, 'waiting')).toHaveText(new RegExp(`^${SEED_PEOPLE.supplierContact} since \\S+`));
+    });
+  }
+});
+
 test.describe('C3: a saved view reopens with the same filters, sort, grouping and columns after a reload', () => {
   test('save as a new view, reload its address, and the setup and the rows are the same', async ({ page, instance }) => {
     const w = await workspaceId(instance);

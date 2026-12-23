@@ -96,6 +96,23 @@ test('C3: a line turned into a task shows the live status of the task in the pla
   await expect(page.getByTestId('action-item')).toHaveCount(1);
 });
 
+test('the notice takes the focus of the pressed button, also when an animation frame comes before React has drawn it', async ({ page, instance }) => {
+  const s = await seeded(instance);
+  const id = await s.note('- [ ] Tilaa osat');
+  await openApp(page, instance, `/notes/${id}`);
+  await expect(page.getByTestId('action-items-all')).toBeVisible();
+  // A frame that comes at once: on a slow run the next frame can come before React's own render.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (callback) => {
+      queueMicrotask(() => callback(performance.now()));
+      return 0;
+    };
+  });
+  await page.getByTestId('action-items-all').click();
+  await expect(page.getByTestId('action-items-notice')).toHaveText('Tasks created: 1.');
+  await expect(page.getByTestId('action-items-notice')).toBeFocused({ timeout: 3000 });
+});
+
 test('a log entry shown read-only has the live status on its line too', async ({ page, instance }) => {
   const s = await seeded(instance);
   const id = await s.note('- [ ] Mittaa', 'log');

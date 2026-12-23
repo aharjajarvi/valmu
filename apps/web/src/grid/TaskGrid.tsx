@@ -173,7 +173,7 @@ function TitleCell(props: ICellRendererParams<GridRow> & { onOpen(task: Task): v
 }
 
 /**
- * A cell that shows a name looked up by ID (T-058). It is a cell renderer, not a value getter or
+ * A cell that shows a name looked up by ID (T-058, T-064). It is a cell renderer, not a value getter or
  * formatter alone: AG Grid 36 computes those when it creates the cell and ignores a new column
  * definition until React has mounted the cell (`CellCtrl.onColDefChanged`), so names that load in
  * between would never show. The parameters of a renderer are read when the cell is mounted.
@@ -243,6 +243,12 @@ export const TaskGrid = forwardRef<TaskGridHandle, TaskGridProps>(function TaskG
     const personName = (id: string | null) => (id === null ? '' : (people?.personById.get(id)?.name ?? ''));
     const siteName = (id: string | null) => (id === null ? '' : (sites.find((s) => s.id === id)?.name ?? ''));
     const containerName = (x: Task) => (x.containerId === ctx.inboxId ? t('nav.inbox') : ctx.containerName(x.containerId));
+    const waitingText = (x: Task) => {
+      if (x.status !== 'waiting') return '';
+      const who = x.waitingPersonId ? personName(x.waitingPersonId) : x.waitingOrganizationId ? (people?.organizationById.get(x.waitingOrganizationId)?.name ?? '') : '';
+      const since = x.waitingSince ? formatDate(new Date(x.waitingSince)) : '';
+      return who ? t('grid.waiting.who', { name: who, date: since }) : t('grid.waiting.since', { date: since });
+    };
     const peopleIds = ['', ...(people?.people ?? []).map((p) => p.id)];
     const siteIds = ['', ...sites.filter((s) => s.archivedAt === null).map((s) => s.id)];
     const defs: Record<GridColumn, ColDef<GridRow>> = {
@@ -297,15 +303,17 @@ export const TaskGrid = forwardRef<TaskGridHandle, TaskGridProps>(function TaskG
       waiting: {
         valueGetter: (p) => {
           const x = task(p.data);
-          if (x?.status !== 'waiting') return '';
-          const who = x.waitingPersonId ? personName(x.waitingPersonId) : x.waitingOrganizationId ? (people?.organizationById.get(x.waitingOrganizationId)?.name ?? '') : '';
-          const since = x.waitingSince ? formatDate(new Date(x.waitingSince)) : '';
-          return who ? t('grid.waiting.who', { name: who, date: since }) : t('grid.waiting.since', { date: since });
+          return x ? waitingText(x) : '';
         },
+        cellRenderer: NameCell,
+        cellRendererParams: { nameOf: waitingText },
       },
       site: {
         valueGetter: (p) => task(p.data)?.siteId ?? '',
+        // Also the texts of the select editor's options.
         valueFormatter: (p) => siteName((p.value as string) || null),
+        cellRenderer: NameCell,
+        cellRendererParams: { nameOf: (x: Task) => siteName(x.siteId) },
         editable: editable(),
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: { values: siteIds },

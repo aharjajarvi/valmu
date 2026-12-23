@@ -7,6 +7,9 @@
 
 ## 2026-12-23
 
+- `Q-29` answered (`D-098`): the three choices of "action items to tasks" stay as built, spec UC31 states them, and `T-041` is `done`. No code changed.
+- The "Site" cells of the tasks grid show the site and the "Waiting" cells the person waited on, also when the names load while the grid draws (`T-064` `done`): the cause and the fix are those of `T-058`.
+- After an action item becomes a task, the notice always takes the keyboard focus; before, a frame that came before the notice was drawn lost it (`T-041` L6).
 - New tasks from the coordinator run of 2026-12-23: `T-064` (`should`, the grid's "Site" cells can stay empty, "Waiting" to be tested) and `T-065` (`later`, "Line → task" in two tabs can make two tasks, from reading the code). No code changed.
 - `verify.sh` of the coordinate skill accepts a relative log path, never prints the report of an earlier run, and exits 1 when a stopped check wrote no report (`T-061` `done`).
 - Open action items of a note or meeting become tasks, one at a time or all at once (`T-041`, in `review`): the task goes to the linked project or the Inbox, the line gets a link to it and shows its live status, and the whole action is one undoable write. No migration. "Turn into project" uses the same rules. Three choices wait for the owner (`Q-29`).

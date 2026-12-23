@@ -6,12 +6,7 @@
 
 ## Open
 
-### Q-29 — Do the three choices of "action items to tasks" stay as built?
-
-- **Asked:** 2026-12-23, by agent, for `T-041`
-- **Why it matters:** the spec (UC31, § 6) does not state them, and each decides what a user sees
-- **Options:** A: keep all three. (1) An open line whose task already exists (live, made from the same note or meeting, same title, not linked in the text) is linked to that task and gets no second one. (2) "Create tasks" for all lines of a meeting gives every task to "me"; only a single line asks for the owner. (3) While a line links to a live task, the task's status replaces its check box, so the box cannot be ticked there / B: change one or more of them; name which and how
-- **Default until answered:** A, coded in `T-041`
+None.
 
 ## Answered
 
@@ -45,4 +40,5 @@
 | Q-26 | Where is the task editor panel on a wide window, and how wide is it? | Option E of `T-053`: no panel; a centred edit dialog that steps through the list | `D-093` | 2026-12-20 |
 | Q-27 | How is `T-062` C2 judged, when the toggle to the formatted view stays over 1500 ms at the slowdown that reproduced the failure? | Option A: C2 is met; the 1500 ms limit stays and the `ci` run on Windows is the check | `D-094` | 2026-12-22 |
 | Q-28 | What is the next step for the search index rebuild, whose commit waits up to 20 s on file writes on the Windows runner? | Option A: the Windows migration job keeps its temporary files in the runner's temp folder; three `ci` runs judge it | `D-096` | 2026-12-22 |
+| Q-29 | Do the three choices of "action items to tasks" stay as built? | Option A: all three stay | `D-098` | 2026-12-23 |
 | — | The ten questions of the specification draft, and two follow-ups | See the decisions | `D-001`–`D-010` | 2026-11-12 |

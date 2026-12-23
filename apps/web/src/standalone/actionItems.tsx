@@ -6,7 +6,7 @@
 import { type MessageKey, msg } from '@valmu/i18n';
 import type { ActionItemsToTasksResponse, EntryEntity } from '@valmu/schema';
 import { type ActionItem, openActionItemLines, relinkActionItems } from '@valmu/schema/markdown';
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/button.tsx';
 import { useI18n } from '../i18n/context.tsx';
 import { errorMessage } from '../meetings/parts.tsx';
@@ -76,6 +76,11 @@ export function ActionItemsPanel({ items, pickOwner }: { items: ActionItems; pic
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
+  // The pressed button is gone with its line, so the notice takes the focus. In an effect, not in an
+  // animation frame: a frame can come before React has drawn the notice, and the focus would be lost.
+  useLayoutEffect(() => {
+    if (notice && !notice.error && document.activeElement === document.body) noticeRef.current?.focus();
+  }, [notice]);
 
   const run = async (item: ActionItem | null) => {
     if (running.current) return;
@@ -94,10 +99,6 @@ export function ActionItemsPanel({ items, pickOwner }: { items: ActionItems; pic
           ...(created > 0 || linked === 0 ? [t('actionItems.created', { count: created })] : []),
           ...(linked > 0 ? [t('actionItems.linked', { count: linked })] : []),
         ].join(' '),
-      });
-      // The pressed button is gone with its line.
-      requestAnimationFrame(() => {
-        if (document.activeElement === document.body) noticeRef.current?.focus();
       });
     } catch (err) {
       setNotice({ error: true, text: t(errorKey(err)) });

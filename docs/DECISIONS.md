@@ -104,6 +104,7 @@
 | D-095 | The search index rebuild holds its transaction in a larger page cache, then gives the connection its own back (`T-063`) | 2026-12-22 |
 | D-096 | The Windows migration job of `ci` keeps its temporary files in the runner's temp folder next to the checkout (`T-063`, `Q-28`) | 2026-12-22 |
 | D-097 | Until the performance work, the tests enforce the speed targets with five times slack and long timeouts (`T-063`) | 2026-12-22 |
+| D-098 | Three rules of "action items to tasks" (`T-041`, `Q-29`) | 2026-12-23 |
 
 ---
 
@@ -1533,3 +1534,18 @@ Shell conventions:
 **Supersedes:** `CLAUDE.md` § Subagents "a test that fails only on the slow CI runner is a timing defect in the app until shown otherwise; not a longer limit", for the limits above until the performance work. `D-094` (the toggle test keeps 1 500 ms): the target stays 1 500 ms, enforced at 7 500 ms.
 **Risk taken:** a real slowdown of up to five times a target passes the tests until the performance work. The tests print their times (`search-size.test.ts`, `T-038`), so a trend is still visible in the `ci` logs.
 **Changes:** [`vitest.config.ts`](../vitest.config.ts), [`playwright.config.ts`](../playwright.config.ts), the test kit and 23 test files; task `T-063` (done).
+
+### D-098 — Three rules of "action items to tasks" (`T-041`, `Q-29`)
+
+2026-12-23 · accepted · aharjajarvi
+
+**Decision:** option A of `Q-29`: the three choices stay as built.
+
+| Case | Rule |
+|---|---|
+| The task of an open line exists already: live, made from the same note or meeting, same title, not linked in the text | The line is linked to that task; no second one is made |
+| All open lines of a meeting at once | Every task is owned by "me"; only a single line asks for the owner |
+| A line links to a live task | The task's status replaces the check box, so the box cannot be ticked there |
+
+**Why:** the owner answered "keep Q-29 as built". The agent of `T-041` had made the choices because the spec did not state them.
+**Changes:** spec UC31; [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md); task `T-041` (done).
