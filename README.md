@@ -8,7 +8,7 @@ Windows and Linux, and as a Docker container.
 
 **State:** the MVP of spec § 13 is built; what is open is in [docs/STATUS.md](docs/STATUS.md).
 
-**Download:** the packages of the test build 0.0.0 for Windows, Linux and Docker are on the
+**Download:** the packages of the latest release for Windows, Linux and Docker are on the
 [Releases page](https://github.com/aharjajarvi/valmu/releases).
 
 The repository was first published on 2026-12-19 and published again on 2026-12-20 as one commit. The

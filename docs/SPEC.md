@@ -798,7 +798,7 @@ Applied to each workspace database separately, every time the app starts with a 
 ### 12.2 Migration tests (run on every commit)
 
 - **Seed generator.** A deterministic script fills a database with every entity type and the awkward cases: `åäö` and emoji, a 23 kB note, empty and null optional fields, soft-deleted rows, tasks in all three container kinds, dependencies, recurring templates with past occurrences, agenda topics carried across several meetings, billed and unbilled time entries with invoice batches, attachments in both storage modes, entity links in Markdown, sheet blocks, audit-log rows.
-- **Golden fixture per release.** At each release the seeded database is committed as `fixtures/v<version>.db` together with a canonical JSON dump of its logical content. Fixtures are never regenerated.
+- **Golden fixture per release.** At each release the seeded database is committed as `fixtures/v<version>.db` together with a canonical JSON dump of its logical content and the stored attachment files it names. Fixtures are never regenerated.
 - **Upgrade from every release.** For each fixture: migrate to the current version, then run the full verification from 12.1 step 5. Every past version must upgrade cleanly, both in one jump and release by release.
 - **Content comparison.** The migrated database is dumped to canonical JSON and compared to the fixture's dump. Each migration lists the differences it is expected to cause; anything else fails the test.
 - **Schema equivalence.** The schema of the oldest fixture migrated to head must be identical to the schema of a freshly created database. This catches drift between the migrations and the table definitions.

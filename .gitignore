@@ -20,6 +20,8 @@ backups/
 !apps/server/src/backup/
 !apps/web/src/backup/
 files/
+# The stored attachment files of the golden fixtures: generated seed data, like their databases.
+!apps/server/test/migration/fixtures/**/files/
 *.bak
 *.vbak
 *.venc

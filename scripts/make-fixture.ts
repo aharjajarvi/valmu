@@ -1,12 +1,13 @@
 // `npm run fixture`: writes the golden fixture of the current app version (spec § 12.2, § 12.6
 // step 3): the seeded databases (seed 1, fixed clock) as
-// apps/server/test/migration/fixtures/v<version>/ plus dump.json, their canonical dump.
+// apps/server/test/migration/fixtures/v<version>/ plus dump.json, their canonical dump, and the
+// stored attachment files the databases name (the verification of an upgrade reads them).
 // A fixture is never regenerated: the script refuses when the folder exists.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { SCHEMA_VERSION } from '@valmu/schema';
-import { INSTANCE_DB_FILE, openDatabase, VERSION, WORKSPACE_DB_FILE } from '@valmu/server';
+import { ATTACHMENT_DIR, INSTANCE_DB_FILE, openDatabase, VERSION, WORKSPACE_DB_FILE } from '@valmu/server';
 import { DEFAULT_TEST_CLOCK, dumpDatabaseFile, seedDataDirectory } from '@valmu/testkit';
 
 export const FIXTURES_DIR = path.resolve(import.meta.dirname, '..', 'apps', 'server', 'test', 'migration', 'fixtures');
@@ -34,6 +35,10 @@ try {
       db.close();
     }
     databases[rel] = dumpDatabaseFile(out);
+  }
+  for (const w of seeded.workspaces) {
+    const stored = path.join(work, w.dir, ATTACHMENT_DIR);
+    if (existsSync(stored)) cpSync(stored, path.join(target, w.dir, ATTACHMENT_DIR), { recursive: true });
   }
   const dump = { version: VERSION, schemaVersion: SCHEMA_VERSION, seed: FIXTURE_SEED, clock: DEFAULT_TEST_CLOCK, databases };
   writeFileSync(path.join(target, 'dump.json'), `${JSON.stringify(dump, null, 2)}\n`);

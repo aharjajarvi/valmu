@@ -151,7 +151,7 @@ seed, clock and workspace count; the copy equals a new seed
 ([`packages/testkit/test/template.test.ts`](../packages/testkit/test/template.test.ts)).
 
 **Golden fixture.** `npm run fixture` writes the seeded databases of the current app version to
-`apps/server/test/migration/fixtures/v<version>/` with their canonical dump `dump.json`. It refuses
+`apps/server/test/migration/fixtures/v<version>/` with their canonical dump `dump.json` and the stored attachment files (`D-099`). It refuses
 when that folder exists: a fixture is never regenerated (spec § 12.2). Run it at a release (spec § 12.6 step 3).
 
 | Test kit helper | Use |

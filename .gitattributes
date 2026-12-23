@@ -1,5 +1,7 @@
 # SQLite files (the golden fixtures of the migration suite) are binary: no line-ending conversion.
 *.db binary
+# Their attachment files are named by the SHA-256 of their bytes: no line-ending conversion either.
+apps/server/test/migration/fixtures/**/files/** binary
 
 # Git hooks run with /bin/sh: a CRLF line end would break them on a Windows checkout (T-042 C6).
 .githooks/* text eol=lf

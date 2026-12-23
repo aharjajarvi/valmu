@@ -7,6 +7,7 @@
 
 ## 2026-12-23
 
+- Version 0.0.1: every `package.json` has it, and the golden fixture `v0.0.1` is added (instance schema 3, workspace schema 17). A golden fixture now holds the stored attachment files too (`D-099`, `T-018` L83). No migration since 0.0.0; the app does not change.
 - `ci` run 51321732264 on `82d5de3` passed every job in 12:16 (`T-038` L29). The shell screenshot tests passed on Windows and in the Docker check image with the filter chips, so `T-040` is `done` (L6). No code changed.
 - `Q-29` answered (`D-098`): the three choices of "action items to tasks" stay as built, spec UC31 states them, and `T-041` is `done`. No code changed.
 - The "Site" cells of the tasks grid show the site and the "Waiting" cells the person waited on, also when the names load while the grid draws (`T-064` `done`): the cause and the fix are those of `T-058`.

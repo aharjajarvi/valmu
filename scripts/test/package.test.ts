@@ -261,9 +261,9 @@ describe('release routine', () => {
 
   it('finds the previous golden fixture and marks only later migrations as new', () => {
     expect(previousFixture(fixtures, '0.0.0')).toBeUndefined();
-    const previous = previousFixture(fixtures, '0.1.0');
+    const previous = previousFixture(fixtures, '0.0.1');
     expect(previous?.version).toBe('0.0.0');
-    const notes = releaseNotes('0.1.0', previous);
+    const notes = releaseNotes('0.0.1', previous);
     expect(notes).toContain('New since 0.0.0 are marked "new".');
     // Instance migration 1 is in the v0.0.0 fixture; the newest workspace migration is not.
     expect(notes).toMatch(/\| instance \| 1 \| [^|]+ \| `[0-9a-f]{64}` \| {2}\|/);

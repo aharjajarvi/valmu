@@ -105,6 +105,7 @@
 | D-096 | The Windows migration job of `ci` keeps its temporary files in the runner's temp folder next to the checkout (`T-063`, `Q-28`) | 2026-12-22 |
 | D-097 | Until the performance work, the tests enforce the speed targets with five times slack and long timeouts (`T-063`) | 2026-12-22 |
 | D-098 | Three rules of "action items to tasks" (`T-041`, `Q-29`) | 2026-12-23 |
+| D-099 | A golden fixture holds the stored attachment files too (`T-018`) | 2026-12-23 |
 
 ---
 
@@ -1549,3 +1550,12 @@ Shell conventions:
 
 **Why:** the owner answered "keep Q-29 as built". The agent of `T-041` had made the choices because the spec did not state them.
 **Changes:** spec UC31; [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md); task `T-041` (done).
+
+### D-099 — A golden fixture holds the stored attachment files too (`T-018`)
+
+2026-12-23 · accepted · agent
+
+**Decision:** `npm run fixture` copies the `files/` folder of each seeded workspace into the fixture next to its database. `.gitignore` admits `files/` in the fixture folder only, and `.gitattributes` marks those files as binary, because each is named by the SHA-256 of its bytes. This extends the row "Golden fixtures" of `D-024`. The fixture `v0.0.0` is unchanged: its schema is older than the attachments.
+**Why:** `v0.0.1` is the first fixture with attachment rows (`T-016`). Without the files the upgrade test fails on it: the invariant of spec § 12.3 says that every copied attachment has its file.
+**Alternatives not taken:** leaving the invariant out for fixtures (the test would then not verify what an update verifies); a seed without attachments.
+**Changes:** spec § 12.2; `ENVIRONMENT.md`; `scripts/make-fixture.ts`, `.gitignore`, `.gitattributes`.
