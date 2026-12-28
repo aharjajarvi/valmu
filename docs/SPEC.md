@@ -197,6 +197,7 @@ The examples are invented: they are about a fictional juice bottler (`D-090`).
   - during the meeting each topic is ticked *discussed* or *carried over*
   - carried-over topics move to the next occurrence automatically
   - each meeting keeps its own record of what was discussed and what was carried, so the *Puhuttu / Ei puhuttu* history per date is preserved
+- A meeting has an optional **location**, one line of free text (e.g. `Teams`). A series can have a default location, which each new meeting of the series starts with. It is not a site or location of UC32 (`D-101`).
 - Topic lines link to projects. Decisions and action items create tasks.
 - Other series: `Tuotantopalaveri`, `Laatuseuranta`.
 
@@ -245,6 +246,7 @@ The examples are invented: they are about a fictional juice bottler (`D-090`).
 > Who to call when: line stops - maintenance (Tomppa); quality deviation - quality manager; delivery delay - Timo; Covec questions - Enzo Fiore or Livia Conti.
 - **Person** (name, organization, role, phone, email, notes) and **Organization** (supplier, contractor, internal team).
 - People can be mentioned in Markdown with `@` and are picked as task owners, meeting attendees and contractor contacts.
+- A meeting attendee who is not in People can be added as **free text**. The name is shown only in that meeting; it is not in People, in the person pickers or in later meetings of the series. "Add to People" on it creates the person and puts them in its place in that meeting (`D-100`).
 
 ### UC14 — Daily diary
 > I want one page per day where I can quickly jot what happened on the floor, link the page to a project afterwards, and find a remark again by searching a word.
@@ -466,9 +468,10 @@ Note                  container_id?, folder_id?, type (note|log|reference|journa
                       (linked: container_id set. Standalone: container_id null, folder_id optional. Log entries always have
                       a container; journal pages belong to a date. Tasks still always have a container.)
 Link                  from_entity → to_entity (mentions, back-links; resolved by ID, survives renames)
-Meeting               container_id?, folder_id? (same rule as Note), series_id?, date, title, body_md, attendees (Person[])
+Meeting               container_id?, folder_id? (same rule as Note), series_id?, date, title, body_md, attendees (Person[]), free-text attendees (names, this meeting only; UC13),
+                      location? (free text; UC5)
                       Note ↔ meeting conversion keeps the id, body, attachments, links and history (UC31).
-MeetingSeries         name, cadence?, default attendees
+MeetingSeries         name, cadence?, default attendees, default location?
 AgendaTopic           series_id, text, container_id?, state (queued|closed)
 AgendaTopicOutcome    topic_id, meeting_id, outcome (discussed|carried)   (one row per meeting the topic was on)
 Decision              meeting_id, text, container_id?
@@ -530,7 +533,7 @@ All money columns are integer cents; all durations integer minutes (3.3).
 | **Projects** | Opened from the heading of the sidebar's "Projects" section or `g p`. Every project and area in one list; the folders and their order. When their features are built: a timeline view (the Gantt of all projects) and the tabs Ideas and Investment plan. |
 | **Tasks** | Data grid: sort, filter, group (by project, owner, site, asset), inline edit, multi-select bulk edit, saved views. Tag and site filter chips. Kanban toggle (status columns). |
 | **Project** | Header (type icon and name; status as a coloured pill with a menu; attention signal; a progress bar of done tasks with the numbers as text; pin and edit as icon buttons; move, change to area and move to trash in a "more" menu; budget used vs approved, P-number, review date, links). The folder path is in the breadcrumb. Tabs, each with an icon; the open tab is part of the address: Overview (status line, next tasks, milestones), Tasks (optionally grouped by site), Notes and meetings, Log, Issues, Schedule (Gantt), Orders & costs, Files. |
-| **Note / meeting page** | Folder path, type switch (note ↔ meeting), title, linked project with link and unlink, date, attendees for meetings, editor with formatted / Markdown toggle, "turn into project", "create tasks from open action items" (UC31). |
+| **Note / meeting page** | Folder path, type switch (note ↔ meeting), title, linked project with link and unlink, date, attendees (people or free text, UC13) and location (UC5) for meetings, editor with formatted / Markdown toggle, "turn into project", "create tasks from open action items" (UC31). |
 | **Area** | Like Project without approved budget and schedule (issue lists, orders and costs are available). Recurring tasks and reference notes pinned. |
 | **Meeting** | Agenda from series backlog (discussed / carry over), notes editor, decisions, action items → tasks with owner picker. |
 | **Gantt** | Per project (the Schedule tab of the project) or all projects (the timeline view of the Projects screen); it has no navigation entry. ISO weeks; filter by site or contractor; drag to reschedule; dependency arrows; print to PDF. |

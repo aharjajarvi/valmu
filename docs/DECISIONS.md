@@ -106,6 +106,8 @@
 | D-097 | Until the performance work, the tests enforce the speed targets with five times slack and long timeouts (`T-063`) | 2026-12-22 |
 | D-098 | Three rules of "action items to tasks" (`T-041`, `Q-29`) | 2026-12-23 |
 | D-099 | A golden fixture holds the stored attachment files too (`T-018`) | 2026-12-23 |
+| D-100 | A meeting can have free-text attendees, shown only in that meeting (`T-066`) | 2026-12-28 |
+| D-101 | A meeting has a free-text location, and a series a default one (`T-066`) | 2026-12-28 |
 
 ---
 
@@ -1559,3 +1561,20 @@ Shell conventions:
 **Why:** `v0.0.1` is the first fixture with attachment rows (`T-016`). Without the files the upgrade test fails on it: the invariant of spec § 12.3 says that every copied attachment has its file.
 **Alternatives not taken:** leaving the invariant out for fixtures (the test would then not verify what an update verifies); a seed without attachments.
 **Changes:** spec § 12.2; `ENVIRONMENT.md`; `scripts/make-fixture.ts`, `.gitignore`, `.gitattributes`.
+
+### D-100 — A meeting can have free-text attendees, shown only in that meeting (`T-066`)
+
+2026-12-28 · accepted · aharjajarvi
+
+**Decision:** an attendee of a meeting is a person of the workspace or a free-text name. A free-text name belongs to that one meeting: it is not on the People screen, not in any person picker, not a default attendee of a series, and not copied to the next meeting. "Add to People" on a free-text attendee creates the person and puts them in its place in that meeting.
+**Why:** the attendee field finds only existing people, so naming a one-time guest means leaving the meeting to create a person. The owner asked for it on 2026-12-28: "Add option to add free text participants and options to add option to add done after that. Show free text ones only in that meeting." The agent read "add done after that" as adding the name to People afterwards.
+**Changes:** spec UC13, § 5 and § 6; task `T-066` (created).
+
+### D-101 — A meeting has a free-text location, and a series a default one (`T-066`)
+
+2026-12-28 · accepted · aharjajarvi
+
+**Decision:** a meeting has an optional location, one line of free text. A meeting series has an optional default location, which is copied to each new meeting of the series, like the default attendees. It is not related to the sites and locations of UC32.
+**Why:** the owner asked for it on 2026-12-28 ("Expand T-066 with location field"), after the agent had proposed free text with a default per series. Places such as "Teams" or a customer's office are not in the list of sites.
+**Alternatives not taken:** picking a site and location of UC32, which would also depend on the optional feature `sites`; a custom field for meetings, which works without a change but is not copied to the next meeting, printed or exported.
+**Changes:** spec UC5, § 5 and § 6; task `T-066`.

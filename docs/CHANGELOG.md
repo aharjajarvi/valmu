@@ -5,6 +5,10 @@
 > **Update when:** something ships ([AGENTS.md](../AGENTS.md) § 6).
 > **Length rule:** exempt — append-only register ([FORMATS.md](FORMATS.md) § 3).
 
+## 2026-12-28
+
+- New task `T-066` (`later`): meeting attendees as free text, shown only in that meeting, with "Add to People" afterwards (`D-100`), and a free-text location of a meeting with a default per series (`D-101`); spec UC5, UC13, § 5 and § 6. No code changed.
+
 ## 2026-12-23
 
 - Valmu 0.0.1 is released on GitHub with the Windows zip, the Linux tarball and the Docker image, the artefacts of `release` run 51347616342 (`T-018` L84). It is not marked as a pre-release.
