@@ -110,6 +110,7 @@
 | D-101 | A meeting has a free-text location, and a series a default one (`T-066`) | 2026-12-28 |
 | D-102 | Users make custom themes from five base colours, and the theme button opens a list (`T-067`) | 2026-12-28 |
 | D-103 | On Windows Valmu runs without a console window, and the tray menu shows the log and turns start at login on (`T-068`) | 2026-12-29 |
+| D-104 | The backup passphrase can be checked, chosen, changed and reset, and Linux can remember the key (`T-069`) | 2026-12-29 |
 
 ---
 
@@ -1616,3 +1617,27 @@ Shell conventions:
 **Why:** the owner: "Hide console by default with start.cmd and show tray. Allow opening console from tray. How to make enabling autostart possible with gui only?" The agent chose the tray menu for the last part: it is there whenever Valmu runs on Windows, and the server needs no route that writes files outside its data directory.
 **Alternatives not taken:** a switch in the app's Settings (a new API route, and it would have to be hidden on Linux and in Docker); start at login on by default (writes to the user's Startup folder unasked); the console as the real output of the process (closing it would stop Valmu); a `.vbs` starter without any window (hides a failed start, and VBScript is being removed from Windows).
 **Changes:** spec § 3.2; `ENVIRONMENT.md` § Package; `README.md`; task `T-068` (created).
+
+### D-104 — The backup passphrase can be checked, chosen, changed and reset, and Linux can remember the key (`T-069`)
+
+2026-12-29 · accepted · aharjajarvi
+
+**Decision:** this changes the rows "Passphrase" and "Key storage" of `D-050` and the fallback of `D-085`.
+
+| Part | Decision |
+|---|---|
+| Encryption method | Stays AES-256-GCM with scrypt, format version 1. There is no choice of cipher |
+| Check | The user types the passphrase, and the app decrypts the newest backup completely with it |
+| Own passphrase | Allowed, with at least 12 characters, 6 of them different. The generated passphrase stays the default |
+| Change | Needs the current passphrase. New backups are made at once |
+| Reset | Needs no old passphrase, after a clear warning |
+| Old backups | Are not encrypted again; they keep their old passphrase. The install keeps its old keys, so it can still restore them without a passphrase |
+| Old attachment copies | Are removed when no backup in the folder uses their key |
+| Key storage | The user chooses: the system's store (default), "Remember on this computer" on Linux, or "Ask after every start" |
+| Linux keyring | A failed attempt is repeated later, in place of memory only until the stop. Settings shows the reason |
+| Who | A user who owns every workspace of the install, because the key belongs to the install |
+
+**Why:** the owner asked for these options on 2026-12-29 and chose "all 5 as recommended with linux: Retry and remember". A key file that only the user can read adds little risk: the live database in the same directory is not encrypted by the app.
+**The agent's reading:** "as recommended" keeps the cipher and adds the choice of key storage. Keeping old keys was chosen over encrypting old backups again, which would rewrite up to 30 good backups of each database in the target. The rule on who may do it is the agent's proposal.
+**Alternatives not taken:** a choice of ciphers (more to test, no gain); storing the passphrase itself in the key file; an encrypted systemd credential as the default (user credentials need systemd 256 and setup by hand).
+**Changes:** spec § 3.3, § 6 and § 12.5; task `T-069` (created).
