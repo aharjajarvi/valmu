@@ -8,6 +8,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  failedStartCode,
+  lastLines,
+  newestLogFile,
   parseArgs,
   parseServerLine,
   parseTrayCommand,
@@ -202,9 +205,11 @@ describe('runtime and targets', () => {
 
 describe('launcher', () => {
   it('parses its options', () => {
-    expect(parseArgs([])).toEqual({ kind: 'run', openBrowser: true });
+    expect(parseArgs([])).toEqual({ kind: 'start' });
+    expect(parseArgs(['--foreground'])).toEqual({ kind: 'foreground' });
+    expect(parseArgs(['--console'])).toEqual({ kind: 'console' });
     expect(parseArgs(['--login'])).toEqual({ kind: 'login' });
-    expect(parseArgs(['--background'])).toEqual({ kind: 'run', openBrowser: false });
+    expect(parseArgs(['--background'])).toEqual({ kind: 'background' });
     expect(parseArgs(['--autostart', 'status'])).toEqual({ kind: 'autostart', action: 'status' });
     expect(parseArgs(['--stop'])).toEqual({ kind: 'stop' });
     expect(() => parseArgs(['--autostart'])).toThrow(UsageError);
@@ -217,6 +222,9 @@ describe('launcher', () => {
     // "cmd /c": "start" alone runs a .cmd file with "cmd /k" and leaves a window open after login.
     expect(content).toContain('start "" /min cmd /c ""C:\\Apps\\Valmu\\app\\0.1.0\\start.cmd" --login"\r\n');
     expect(startupFileTarget(content)).toBe('C:\\Apps\\Valmu\\app\\0.1.0');
+    // The code page is set before the line with the path, which can have letters outside ASCII.
+    expect(content.indexOf('chcp 65001')).toBeGreaterThan(0);
+    expect(content.indexOf('chcp 65001')).toBeLessThan(content.indexOf('start ""'));
     // A file written before the "cmd /c" fix is still recognised, so "--autostart on" replaces it.
     expect(startupFileTarget('@echo off\r\nstart "" /min "C:\\Old\\start.cmd" --login\r\n')).toBe('C:\\Old');
     expect(startupFileTarget('@echo off\r\n')).toBeUndefined();
@@ -246,7 +254,24 @@ describe('launcher', () => {
     expect(parseServerLine('not json')).toEqual({ kind: 'other' });
     expect(parseTrayCommand(' Quit \r')).toBe('quit');
     expect(parseTrayCommand('open')).toBe('open');
+    expect(parseTrayCommand('console')).toBe('console');
+    expect(parseTrayCommand('autostart on\r')).toBe('autostart on');
+    expect(parseTrayCommand('autostart')).toBeUndefined();
     expect(parseTrayCommand('rm -rf')).toBeUndefined();
+  });
+
+  it('gives a failed start a code that keeps the window of start.cmd open', () => {
+    expect(failedStartCode(2)).toBe(2);
+    expect(failedStartCode(1)).toBe(4);
+    expect(failedStartCode(null)).toBe(4);
+  });
+
+  it('finds the newest log file and the last lines of it for the console', () => {
+    expect(newestLogFile(['valmu-2026-12-28.log', 'valmu-2026-12-29.log', 'zzz.log', 'valmu-2026-12-30.log.tmp'])).toBe('valmu-2026-12-29.log');
+    expect(newestLogFile([])).toBeUndefined();
+    expect(lastLines('a\nb\nc\n', 2)).toBe('b\nc\n');
+    expect(lastLines('a\nb\nc', 2)).toBe('b\nc');
+    expect(lastLines('', 2)).toBe('');
   });
 });
 

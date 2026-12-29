@@ -1,6 +1,7 @@
 @echo off
 rem Valmu launcher (T-018). Double-click to start Valmu and open it in the browser.
-rem "start.cmd --help" lists the options. Close this window or use the tray icon's "Quit" to stop.
+rem This window closes when Valmu runs, and stays open when the start fails. The tray icon's menu
+rem stops Valmu, shows its log and turns start at login on. "start.cmd --help" lists the options.
 setlocal
 set "HERE=%~dp0"
 "%HERE%runtime\node.exe" "%HERE%app\launcher.mjs" %*

@@ -112,10 +112,11 @@ The server runs on three supported targets from the same codebase. The client is
 
 | Target | How it runs | Data directory (default) | Start | Notifications |
 |---|---|---|---|---|
-| **Windows** (10/11) | Packaged Node runtime + tray launcher | `%LOCALAPPDATA%\Valmu` | At login (tray launcher or scheduled task) | Windows toast |
+| **Windows** (10/11) | Packaged Node runtime + tray launcher | `%LOCALAPPDATA%\Valmu` | By hand, or at login when the tray menu's "Start at login" is on | Windows toast |
 | **Linux desktop** | Same package; optional tray icon | `$XDG_DATA_HOME/valmu` (default `~/.local/share/valmu`) | systemd user service | Desktop notifications (libnotify) |
 | **Linux Docker** | Official image, non-root user | `/data` volume | Container restart policy | In-app only |
 
+- **On Windows, Valmu runs without a window** (`D-103`). `start.cmd` closes its console window when Valmu runs, and keeps it open with the error when the start fails. The tray menu opens Valmu, shows a console with the log, turns start at login on and off, and quits. Every function of the launcher that a user needs is in that menu; no command has to be typed.
 - The data directory can be overridden with `VALMU_DATA_DIR`; port and bind address with `VALMU_PORT` / `VALMU_BIND`. Docker binds to `0.0.0.0` inside the container; publishing the port beyond loopback requires `VALMU_AUTH=password` (section 3).
 - **Storage rule on every platform:** the live databases sit on a local disk. Not in a synced folder (OneDrive, Dropbox, Nextcloud), not on a network share (SMB/NFS), and in Docker on a local volume, because SQLite's locking is unreliable on those.
 - **Workspace files are portable** between the three targets: copy the workspace folder, register it, and it opens. Nothing in the database depends on the operating system.

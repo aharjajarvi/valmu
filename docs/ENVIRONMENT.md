@@ -365,14 +365,25 @@ directory or the real Startup folder.
 
 | Option | What it does |
 |---|---|
-| (none) | Starts the server, opens the browser at it and shows the tray icon ("Open Valmu", "Quit Valmu"). A second start opens the running instance and exits 0 |
-| `--login` | Starts the same in the background, without a console window and without opening the browser; returns at once |
+| (none) | Starts Valmu in the background, shows its log lines until the server listens, opens the browser and exits 0, so the window closes. When the start fails, it exits with the code of the server (4 for a crash) and `start.cmd` keeps the window open. A second start opens the running instance and exits 0 |
+| `--foreground` | Starts the server in this window; closing the window stops it. The packaged-build tests use it |
+| `--console` | Shows the end of the newest log file of the data directory and follows it. Ending it stops nothing |
+| `--login` | Starts the same in the background without opening the browser; returns at once and does not wait |
 | `--autostart on`, `off`, `status` | Writes, removes or shows `Valmu.cmd` in the user's Startup folder, which runs `start.cmd --login` of this folder at login |
 | `--stop` | Ends the server process of the data directory (found through the instance lock) |
 
+**Tray menu** ([`tray.ps1`](../packaging/windows/tray.ps1)):
+
+| Item | What it does |
+|---|---|
+| Open Valmu (or a double-click on the icon) | Opens the browser |
+| Show console | Opens a console window that runs `--console`; closing it does not stop Valmu |
+| Start at login | Ticked when the Startup file starts this package folder. A click does `--autostart on` or `off`, and a balloon says the new state |
+| Quit Valmu | Stops the server cleanly |
+
 | Launcher variable | Default | Meaning |
 |---|---|---|
-| `VALMU_TRAY` | `system` on Windows, `none` elsewhere | `system`: the real tray icon. `log`: the test stand-in, a log line; tray commands (`open`, `quit`) are then read from the launcher's stdin. `none`: no tray |
+| `VALMU_TRAY` | `system` on Windows, `none` elsewhere | `system`: the real tray icon. `log`: the test stand-in, a log line; tray commands (`open`, `console`, `autostart on`, `autostart off`, `quit`) are then read from the launcher's stdin. `none`: no tray |
 | `VALMU_STARTUP_DIR` | The user's Startup folder | Folder of the start-at-login file. The tests set it to a temporary folder |
 | `VALMU_NO_PAUSE` | Unset | `1`: `start.cmd` does not wait for a key after a failed start |
 

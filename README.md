@@ -97,8 +97,9 @@ Each release has these files ([`release.yml`](.github/workflows/release.yml)):
 
 1. Unpack `valmu-<version>-win-x64.zip` into a folder of its own.
 2. Double-click `start.cmd`. Valmu starts, opens in the browser at `http://127.0.0.1:4870/` and shows an icon in
-   the notification area. Starting it again opens the running Valmu. Stop it with the tray icon's "Quit Valmu".
-3. To start it at login, run `start.cmd --autostart on` once in that folder (`--autostart off` removes it).
+   the notification area; the console window closes. Starting it again opens the running Valmu.
+3. Right-click the icon for the rest: "Start at login", "Show console" (the log) and "Quit Valmu". Windows may keep
+   the icon behind the arrow of the notification area. After an update, turn "Start at login" on again.
 
 The data is in `%LOCALAPPDATA%\Valmu`. Source: the `README.txt` of the package
 ([`scripts/package.ts`](scripts/package.ts)) and the Windows launcher table of

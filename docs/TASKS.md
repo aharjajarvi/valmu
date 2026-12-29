@@ -15,6 +15,7 @@
 | [`T-066`](tasks/T-066.md) | Add free-text attendees and a location to meetings | todo | later | UC5, UC13, UC31, § 5, § 6 | — |
 | [`T-065`](tasks/T-065.md) | Make one task when Line to task is used on the same line in two tabs | todo | later | UC2, UC14 | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |
+| [`T-068`](tasks/T-068.md) | Run Valmu without a console window on Windows, with start at login in the tray menu | review | later | § 3.2, § 12.8 | — |
 | [`T-064`](tasks/T-064.md) | Show the site and the waiting person in the cells of the tasks grid | done | should | UC24, § 6 | — |
 | [`T-061`](tasks/T-061.md) | Make verify.sh resolve its log path and never print a stale check report | done | later | — | — |
 | [`T-060`](tasks/T-060.md) | Document how a user loads and runs the released Docker image | done | should | § 3.2 | — |

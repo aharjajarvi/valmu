@@ -93,7 +93,7 @@ export function copyPackage(): PackageCopy {
   const start = async (dataDir: string): Promise<RunningPackage> => {
     const env = cleanEnv(work, dataDir);
     const child = win
-      ? spawn(comspec, ['/d', '/s', '/c', `""${path.join(dir, 'start.cmd')}""`], { env, cwd, windowsVerbatimArguments: true, stdio: ['pipe', 'pipe', 'pipe'] })
+      ? spawn(comspec, ['/d', '/s', '/c', `""${path.join(dir, 'start.cmd')}" --foreground"`], { env, cwd, windowsVerbatimArguments: true, stdio: ['pipe', 'pipe', 'pipe'] })
       : spawn(path.join(dir, 'start.sh'), [], { env, cwd, stdio: ['pipe', 'pipe', 'pipe'] });
     children.push(child);
     const log: PackageLogLine[] = [];

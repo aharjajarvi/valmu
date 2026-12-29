@@ -5,6 +5,10 @@
 > **Update when:** something ships ([AGENTS.md](../AGENTS.md) § 6).
 > **Length rule:** exempt — append-only register ([FORMATS.md](FORMATS.md) § 3).
 
+## 2026-12-29
+
+- On Windows `start.cmd` runs Valmu without a console window (`T-068`, `D-103`): the window closes when Valmu runs and stays open when the start fails. The tray menu has "Show console" (follows the log) and "Start at login". `--foreground` keeps Valmu in the window. Start at login also works from a folder with letters such as "ä" in its path; before, the Startup file did nothing there. Not in the released 0.0.1.
+
 ## 2026-12-28
 
 - `Q-30` answered (`D-102`) and new task `T-067` (`later`): custom themes with a typed name and five base colours, and a theme button that opens a list like the language button; spec § 5, § 6 and § 6.2. No code changed.

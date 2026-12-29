@@ -3,8 +3,11 @@
 import path from 'node:path';
 
 export type LauncherMode =
-  | { kind: 'run'; openBrowser: boolean }
+  | { kind: 'start' }
+  | { kind: 'foreground' }
+  | { kind: 'background' }
   | { kind: 'login' }
+  | { kind: 'console' }
   | { kind: 'autostart'; action: 'on' | 'off' | 'status' }
   | { kind: 'stop' }
   | { kind: 'help' };
@@ -14,7 +17,10 @@ export class UsageError extends Error {
 }
 
 export const USAGE = `Usage: start.cmd [option]
-  (no option)            Start Valmu and open it in the browser. A second start opens the running one.
+  (no option)            Start Valmu in the background and open it in the browser. This window closes when
+                         Valmu runs, and stays open when the start fails. A second start opens the running one.
+  --foreground           Start Valmu in this window; closing the window stops it.
+  --console              Show the log of Valmu in this window and follow it. Closing the window stops nothing.
   --login                Start Valmu in the background without opening the browser (used at login).
   --autostart on|off|status
                          Add, remove or show the start-at-login entry of this folder.
@@ -23,7 +29,7 @@ export const USAGE = `Usage: start.cmd [option]
 
 export function parseArgs(argv: readonly string[]): LauncherMode {
   const [first, second, ...rest] = argv;
-  if (first === undefined) return { kind: 'run', openBrowser: true };
+  if (first === undefined) return { kind: 'start' };
   const extra = (n: number): void => {
     if (argv.length > n) throw new UsageError(`unexpected argument "${argv[n]}"`);
   };
@@ -32,9 +38,15 @@ export function parseArgs(argv: readonly string[]): LauncherMode {
       extra(1);
       return { kind: 'login' };
     case '--background':
-      // Internal: the detached process that --login starts.
+      // Internal: the detached process that a plain start and --login start.
       extra(1);
-      return { kind: 'run', openBrowser: false };
+      return { kind: 'background' };
+    case '--foreground':
+      extra(1);
+      return { kind: 'foreground' };
+    case '--console':
+      extra(1);
+      return { kind: 'console' };
     case '--autostart':
       if (second !== 'on' && second !== 'off' && second !== 'status') throw new UsageError('--autostart needs on, off or status');
       if (rest.length) throw new UsageError(`unexpected argument "${rest[0]}"`);
@@ -75,6 +87,8 @@ export function startupFileContent(packageDir: string, version: string): string 
     '@echo off',
     `rem Starts Valmu ${version} at login. Written by "start.cmd --autostart on" in ${packageDir}.`,
     'rem Remove it with "start.cmd --autostart off", or delete this file.',
+    // The file is UTF-8, and cmd.exe reads it in the console's code page: without this line a path with "ä" is not found.
+    'chcp 65001 >nul',
     // "start" runs a .cmd file with "cmd /k", which leaves its window open; "cmd /c" closes it.
     `start "" /min cmd /c ""${startCmd}" --login"`,
     '',
@@ -116,8 +130,34 @@ export function parseServerLine(line: string): ServerEvent {
   return { kind: 'other' };
 }
 
+const TRAY_COMMANDS = ['open', 'console', 'autostart on', 'autostart off', 'quit'] as const;
+export type TrayCommand = (typeof TRAY_COMMANDS)[number];
+
 /** A tray command, one per line on the tray's stdout (or, for the `log` stand-in, on the launcher's stdin). */
-export function parseTrayCommand(line: string): 'open' | 'quit' | undefined {
+export function parseTrayCommand(line: string): TrayCommand | undefined {
   const word = line.trim().toLowerCase();
-  return word === 'open' || word === 'quit' ? word : undefined;
+  return TRAY_COMMANDS.find((c) => c === word);
+}
+
+/** What the background launcher sends to the start that waits for it. */
+export type BackgroundMessage = { kind: 'line'; stream: 'stdout' | 'stderr'; text: string } | { kind: 'ready'; url: string } | { kind: 'end' };
+
+/**
+ * The exit code of a start whose background process ended before it was ready. `start.cmd` keeps its
+ * window open for every code except 0 and 1 (1 is "not running" of --stop), so a crash becomes 4.
+ */
+export function failedStartCode(code: number | null): number {
+  return code === null || code === 1 ? 4 : code;
+}
+
+/** The newest log file of the server among `names` (`valmu-YYYY-MM-DD.log`), or undefined. */
+export function newestLogFile(names: readonly string[]): string | undefined {
+  return names.filter((n) => /^valmu-\d{4}-\d{2}-\d{2}\.log$/.test(n)).sort().at(-1);
+}
+
+/** The last `count` lines of `text`. */
+export function lastLines(text: string, count: number): string {
+  const lines = text.split('\n');
+  const end = lines.at(-1) === '' ? 1 : 0;
+  return lines.slice(-(count + end)).join('\n');
 }

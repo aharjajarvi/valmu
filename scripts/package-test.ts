@@ -16,7 +16,7 @@
 // the clean environment, and the process that serves the app must be the package's own runtime.
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -133,6 +133,12 @@ function cleanEnv(work: string, extra: Record<string, string>): Record<string, s
   // T-029: the keystore stand-in, so no start of the test reaches the real DPAPI key of this user.
   return { ...base, VALMU_NO_PAUSE: '1', VALMU_BROWSER_OPENER: 'log', VALMU_TRAY: 'log', VALMU_KEYSTORE: 'memory', ...extra };
 }
+
+/**
+ * Keeps Valmu in the started process, so a test reads its output and writes tray commands to its stdin.
+ * The plain start of Windows returns when Valmu runs; windowsLauncherChecks tests it.
+ */
+const FOREGROUND = win ? ['--foreground'] : [];
 
 /** Starts the package's own launcher: start.cmd on Windows, start.sh on Linux. */
 function startPackage(pkg: string, env: Record<string, string>, cwd: string, args: string[] = []): Proc {
@@ -391,7 +397,7 @@ async function restoreInPackage(pkg: string, work: string, cwd: string, source: 
   const step = 'T-029 restore';
   const dataDir = path.join(work, 'data-restored');
   const startAt = async (): Promise<{ p: Proc; url: string }> => {
-    const p = startPackage(pkg, cleanEnv(work, { VALMU_PORT: '0', VALMU_DATA_DIR: dataDir }), cwd);
+    const p = startPackage(pkg, cleanEnv(work, { VALMU_PORT: '0', VALMU_DATA_DIR: dataDir }), cwd, FOREGROUND);
     children.push(p.child);
     const url = (await p.waitFor(/"msg":"listening","url":"(http:\/\/[^"]+)"/, 30_000, 'listening line').catch((e: Error) => fail(step, e.message)))[1] ?? '';
     return { p, url };
@@ -435,7 +441,7 @@ async function restoreInPackage(pkg: string, work: string, cwd: string, source: 
 async function firstStartRestoreInPackage(pkg: string, work: string, cwd: string, source: string, backups: Backups): Promise<void> {
   const step = 'T-039 first-start restore';
   const dataDir = path.join(work, 'data-first-start');
-  const p = startPackage(pkg, cleanEnv(work, { VALMU_PORT: '0', VALMU_DATA_DIR: dataDir }), cwd);
+  const p = startPackage(pkg, cleanEnv(work, { VALMU_PORT: '0', VALMU_DATA_DIR: dataDir }), cwd, FOREGROUND);
   children.push(p.child);
   const url = (await p.waitFor(/"msg":"listening","url":"(http:\/\/[^"]+)"/, 30_000, 'listening line').catch((e: Error) => fail(step, e.message)))[1] ?? '';
   const pidOf = async (): Promise<number | null> => {
@@ -668,7 +674,7 @@ async function hostRun(work: string): Promise<void> {
 
   // Start.
   const dataDir = path.join(work, 'data');
-  const first = startPackage(pkg, cleanEnv(work, { VALMU_PORT: '0', VALMU_DATA_DIR: dataDir }), cwd);
+  const first = startPackage(pkg, cleanEnv(work, { VALMU_PORT: '0', VALMU_DATA_DIR: dataDir }), cwd, FOREGROUND);
   children.push(first.child);
   const url = (await first.waitFor(/"msg":"listening","url":"(http:\/\/[^"]+)"/, 30_000, 'listening line').catch((e: Error) => fail('start', e.message)))[1] ?? '';
   const { hostname, port } = new URL(url);
@@ -741,6 +747,86 @@ async function hostRun(work: string): Promise<void> {
   await firstStartRestoreInPackage(pkg, work, cwd, dataDir, backups);
 
   if (win) await windowsLauncherChecks(pkg, work, cwd);
+  if (win) await hiddenStartChecks(pkg, work, cwd);
+}
+
+/** The URL of the instance that holds the lock of `dataDir`, once it has one. */
+function runningUrl(dataDir: string): Promise<string> {
+  return until('the background instance', 30_000, async () => {
+    const r = await acquireInstanceLock(dataDir, 1000);
+    if (r.status === 'acquired') {
+      await r.lock.release();
+      return undefined;
+    }
+    return r.url ?? undefined;
+  });
+}
+
+/** The plain start, which leaves Valmu running without a window, --console and the tray commands (`T-068`). */
+async function hiddenStartChecks(pkg: string, work: string, cwd: string): Promise<void> {
+  const dataDir = path.join(work, 'data-hidden');
+  const startup = path.join(work, 'startup-tray');
+  const file = path.join(startup, 'Valmu.cmd');
+  const env = cleanEnv(work, { VALMU_PORT: '0', VALMU_DATA_DIR: dataDir, VALMU_STARTUP_DIR: startup });
+  const plainStart = async (what: string): Promise<string> => {
+    const p = startPackage(pkg, env, cwd);
+    children.push(p.child);
+    const code = await Promise.race([p.exited, new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), 30_000))]);
+    if (code !== 0) fail('hidden start', `${what}: exit ${code}; output:\n${p.output()}`);
+    return p.output();
+  };
+
+  const output = await plainStart('start.cmd');
+  const url = await runningUrl(dataDir).catch((e: Error) => fail('hidden start', e.message));
+  if (!output.includes(`"msg":"listening","url":"${url}"`)) fail('hidden start', `the window did not show the listening line; output:\n${output}`);
+  if (!output.includes(`"msg":"open browser","opener":"log","url":"${url}"`)) fail('hidden start', `the browser was not opened; output:\n${output}`);
+  await checkHealth(url, dataDir);
+  const again = await plainStart('second start.cmd');
+  if (!again.includes(`"msg":"already running","url":"${url}"`) || again.includes('"msg":"listening"')) fail('hidden start', `second start; output:\n${again}`);
+  await checkHealth(url, dataDir);
+  pass('hidden start', `start.cmd opened the browser and returned 0; Valmu answers at ${url}; a second start opened the same one`);
+
+  const viewer = startPackage(pkg, env, cwd, ['--console']);
+  children.push(viewer.child);
+  await viewer.waitFor(/"msg":"listening"/, 15_000, 'the log in the console').catch((e: Error) => fail('console', e.message));
+  await viewer.waitFor(/"msg":"tray","tray":"log"/, 15_000, "the launcher's own line in the console").catch((e: Error) => fail('console', e.message));
+  killTree(viewer.child);
+  await viewer.exited;
+  await checkHealth(url, dataDir);
+  pass('console', 'start.cmd --console shows the lines of the server and the launcher; ending it leaves Valmu running');
+  const stopCode = await startPackage(pkg, env, cwd, ['--stop']).exited;
+  if (stopCode !== 0) fail('hidden start', `start.cmd --stop: exit ${stopCode}`);
+
+  // The tray menu, through the stand-in on the launcher's stdin.
+  const p = startPackage(pkg, { ...env, VALMU_DATA_DIR: path.join(work, 'data-tray') }, cwd, FOREGROUND);
+  children.push(p.child);
+  await p.waitFor(/"msg":"tray","tray":"log"/, 30_000, 'tray stand-in line').catch((e: Error) => fail('tray menu', e.message));
+  if (existsSync(file)) fail('tray menu', `${file} is there before start at login was turned on`);
+  p.child.stdin?.write('autostart on\n');
+  await p.waitFor(/"msg":"autostart on"/, 10_000, '"autostart on" line').catch((e: Error) => fail('tray menu', e.message));
+  if (!readFileSync(file, 'utf8').includes(`"${path.join(pkg, 'start.cmd')}"`)) fail('tray menu', `${file} does not start this package`);
+  p.child.stdin?.write('autostart off\n');
+  await p.waitFor(/"msg":"autostart off"/, 10_000, '"autostart off" line').catch((e: Error) => fail('tray menu', e.message));
+  if (existsSync(file)) fail('tray menu', `${file} is still there after "autostart off"`);
+  p.child.stdin?.write('console\n');
+  await p.waitFor(/"msg":"open console","opener":"log"/, 10_000, '"open console" line').catch((e: Error) => fail('tray menu', e.message));
+  p.child.stdin?.write('quit\n');
+  if ((await p.exited) !== 0) fail('tray menu', `quit; output:\n${p.output()}`);
+  pass('tray menu', '"autostart on" and "off" wrote and removed the Startup file; "console" opened the console (stand-in)');
+
+  // A folder name outside ASCII: cmd.exe must find it when it runs the Startup file at login.
+  const finnish = path.join(work, 'Hyötyohjelma');
+  // Copied under an ASCII name first: cpSync of Node.js 22 did not make a runnable copy at a path with "ö".
+  cpSync(pkg, path.join(work, 'pkg-copy'), { recursive: true });
+  renameSync(path.join(work, 'pkg-copy'), finnish);
+  const finnishEnv = { ...env, VALMU_DATA_DIR: path.join(work, 'data-finnish') };
+  const on = startPackage(finnish, finnishEnv, cwd, ['--autostart', 'on']);
+  if ((await on.exited) !== 0) fail('autostart path', `--autostart on; output:\n${on.output()}`);
+  // A new console, as at login: chcp needs one, and it must not change the code page of this test's console.
+  spawnSync(comspec, ['/d', '/c', file], { env: finnishEnv, cwd, stdio: 'ignore', windowsHide: true, timeout: 30_000 });
+  await runningUrl(finnishEnv.VALMU_DATA_DIR).catch((e: Error) => fail('autostart path', e.message));
+  if ((await startPackage(finnish, finnishEnv, cwd, ['--stop']).exited) !== 0) fail('autostart path', '--stop failed');
+  pass('autostart path', `the Startup file starts the package in ${finnish}`);
 }
 
 /** Start at login, --stop and --autostart (Windows). The Startup folder is a stand-in. */

@@ -109,6 +109,7 @@
 | D-100 | A meeting can have free-text attendees, shown only in that meeting (`T-066`) | 2026-12-28 |
 | D-101 | A meeting has a free-text location, and a series a default one (`T-066`) | 2026-12-28 |
 | D-102 | Users make custom themes from five base colours, and the theme button opens a list (`T-067`) | 2026-12-28 |
+| D-103 | On Windows Valmu runs without a console window, and the tray menu shows the log and turns start at login on (`T-068`) | 2026-12-29 |
 
 ---
 
@@ -1598,3 +1599,20 @@ Shell conventions:
 **Follows from the list (the agent's reading):** a custom theme is one choice beside "follow the system", light and dark. The proposal's two extra settings, a theme for light and a theme for dark, are left out; "follow the system" uses the built-in themes.
 **Alternatives not taken:** preset themes without an editor; an editor for all 23 colours, where an unreadable theme is easy to make and each new token needs a value in every saved theme.
 **Changes:** spec § 5, § 6 and § 6.2; task `T-067`. It replaces the "a click moves to the next one" rule of spec § 6.2.
+
+### D-103 — On Windows Valmu runs without a console window, and the tray menu shows the log and turns start at login on (`T-068`)
+
+2026-12-29 · accepted · aharjajarvi
+
+**Decision:** this changes the rows "Tray icon" and "Start at login" of `D-034`.
+
+| Part | Rule |
+|---|---|
+| `start.cmd` | Starts Valmu in a background process, waits until the server listens, opens the browser and closes its window. When the start fails, the window stays open with the error |
+| Show console | A tray menu item. It opens a window that follows the log files; closing it does not stop Valmu |
+| Start at login | A tray menu item with a tick. It writes or removes the same Startup file as `--autostart`. It is off until the user turns it on |
+| `--foreground` | The earlier behaviour, for tests and for finding faults |
+
+**Why:** the owner: "Hide console by default with start.cmd and show tray. Allow opening console from tray. How to make enabling autostart possible with gui only?" The agent chose the tray menu for the last part: it is there whenever Valmu runs on Windows, and the server needs no route that writes files outside its data directory.
+**Alternatives not taken:** a switch in the app's Settings (a new API route, and it would have to be hidden on Linux and in Docker); start at login on by default (writes to the user's Startup folder unasked); the console as the real output of the process (closing it would stop Valmu); a `.vbs` starter without any window (hides a failed start, and VBScript is being removed from Windows).
+**Changes:** spec § 3.2; `ENVIRONMENT.md` § Package; `README.md`; task `T-068` (created).

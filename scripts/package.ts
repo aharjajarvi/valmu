@@ -148,11 +148,14 @@ function readme(target: Target, nodeVersion: string): string {
 
 ${win ? `Start: double-click start.cmd. Valmu starts, opens in your browser at
 http://127.0.0.1:4870/ and shows an icon in the notification area. Starting
-it again opens the running Valmu. Stop: the tray icon's "Quit Valmu", or close
-the console window.
+it again opens the running Valmu. The console window closes when Valmu runs; it
+stays open with the error when the start fails.
 
-Start at login: run "start.cmd --autostart on" once from this folder. Remove
-it with "start.cmd --autostart off". "start.cmd --help" lists every option.` : `Start: ./start.sh, or the systemd user service in valmu.service (the file
+The icon's menu (right-click; Windows may keep the icon behind the arrow of the
+notification area): "Show console" opens a window with the log, "Start at login"
+turns starting with Windows on and off, "Quit Valmu" stops Valmu. After an
+update, turn "Start at login" on again from the new version.
+"start.cmd --help" lists the same as commands.` : `Start: ./start.sh, or the systemd user service in valmu.service (the file
 says how to install it). Valmu listens on http://127.0.0.1:4870/ .`}
 
 Nothing is installed and no administrator rights are needed. The server listens
