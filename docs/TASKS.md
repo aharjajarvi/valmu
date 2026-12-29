@@ -11,6 +11,7 @@
 | [`T-025`](tasks/T-025.md) | Add deadline reminders and the daily summary | todo | should | UC27, § 3.2 | `T-011` |
 | [`T-024`](tasks/T-024.md) | Add the asset hierarchy | todo | should | UC10, § 5 | `T-013` |
 | [`T-057`](tasks/T-057.md) | Expand the README and add screenshots of the main screens | review | should | — | — |
+| [`T-067`](tasks/T-067.md) | Add custom themes and a theme list in the top bar | todo | later | § 5, § 6, § 6.2 | — |
 | [`T-066`](tasks/T-066.md) | Add free-text attendees and a location to meetings | todo | later | UC5, UC13, UC31, § 5, § 6 | — |
 | [`T-065`](tasks/T-065.md) | Make one task when Line to task is used on the same line in two tabs | todo | later | UC2, UC14 | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |

@@ -7,6 +7,7 @@
 
 ## 2026-12-28
 
+- `Q-30` answered (`D-102`) and new task `T-067` (`later`): custom themes with a typed name and five base colours, and a theme button that opens a list like the language button; spec § 5, § 6 and § 6.2. No code changed.
 - New task `T-066` (`later`): meeting attendees as free text, shown only in that meeting, with "Add to People" afterwards (`D-100`), and a free-text location of a meeting with a default per series (`D-101`); spec UC5, UC13, § 5 and § 6. No code changed.
 
 ## 2026-12-23

@@ -41,4 +41,5 @@ None.
 | Q-27 | How is `T-062` C2 judged, when the toggle to the formatted view stays over 1500 ms at the slowdown that reproduced the failure? | Option A: C2 is met; the 1500 ms limit stays and the `ci` run on Windows is the check | `D-094` | 2026-12-22 |
 | Q-28 | What is the next step for the search index rebuild, whose commit waits up to 20 s on file writes on the Windows runner? | Option A: the Windows migration job keeps its temporary files in the runner's temp folder; three `ci` runs judge it | `D-096` | 2026-12-22 |
 | Q-29 | Do the three choices of "action items to tasks" stay as built? | Option A: all three stay | `D-098` | 2026-12-23 |
+| Q-30 | Does the app get custom colour themes, made in Settings from five base colours? | Option B: yes, with a theme list in the top bar and names typed by the user | `D-102` | 2026-12-28 |
 | — | The ten questions of the specification draft, and two follow-ups | See the decisions | `D-001`–`D-010` | 2026-11-12 |

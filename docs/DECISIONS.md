@@ -108,6 +108,7 @@
 | D-099 | A golden fixture holds the stored attachment files too (`T-018`) | 2026-12-23 |
 | D-100 | A meeting can have free-text attendees, shown only in that meeting (`T-066`) | 2026-12-28 |
 | D-101 | A meeting has a free-text location, and a series a default one (`T-066`) | 2026-12-28 |
+| D-102 | Users make custom themes from five base colours, and the theme button opens a list (`T-067`) | 2026-12-28 |
 
 ---
 
@@ -1578,3 +1579,22 @@ Shell conventions:
 **Why:** the owner asked for it on 2026-12-28 ("Expand T-066 with location field"), after the agent had proposed free text with a default per series. Places such as "Teams" or a customer's office are not in the list of sites.
 **Alternatives not taken:** picking a site and location of UC32, which would also depend on the optional feature `sites`; a custom field for meetings, which works without a change but is not copied to the next meeting, printed or exported.
 **Changes:** spec UC5, § 5 and § 6; task `T-066`.
+
+### D-102 — Users make custom themes from five base colours, and the theme button opens a list (`T-067`)
+
+2026-12-28 · accepted · aharjajarvi
+
+**Decision:** the answer to `Q-30` is option B, the proposal with changes.
+
+| Part | Decision |
+|---|---|
+| Colours | A custom theme has five base colours (background, panels, lines, text, secondary text) and a base, light or dark. The app derives the rest and keeps text at 4.5:1 or more |
+| Name | The user types the name of each new theme and can change it later |
+| Theme button | It opens a list of choices like the language button, in place of moving to the next setting on each click. The list has the three settings and every custom theme by name |
+| Accent | Stays the workspace's colour, because it shows which workspace is open |
+| Scope of a theme | Per user, in the instance database |
+
+**Why:** the owner chose "a few base colours" on 2026-12-28 and answered the proposal with "Make top right theme toggle dropdown like language and show options there. Allow custom naming for new themes". A click that moves to the next setting does not work for a list of any length.
+**Follows from the list (the agent's reading):** a custom theme is one choice beside "follow the system", light and dark. The proposal's two extra settings, a theme for light and a theme for dark, are left out; "follow the system" uses the built-in themes.
+**Alternatives not taken:** preset themes without an editor; an editor for all 23 colours, where an unreadable theme is easy to make and each new token needs a value in every saved theme.
+**Changes:** spec § 5, § 6 and § 6.2; task `T-067`. It replaces the "a click moves to the next one" rule of spec § 6.2.
