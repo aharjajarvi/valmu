@@ -597,6 +597,9 @@ function seedSites(ctx: WriteContext, containers: SeededContainers): void {
   });
 }
 
+/** The name of the seeded custom theme (T-067): the second user's, who uses it. The owner has none. */
+export const SEED_THEME = 'Metsä "yö" 🌲';
+
 /** The seeded meeting series, meetings, topics and decision of each workspace (T-017), by name. Invented names only. */
 export const SEED_MEETINGS = {
   /** A series with three meetings, default attendees "me" and `SEED_PEOPLE.supplierContact`, cadence "joka toinen maanantai". */
@@ -617,6 +620,11 @@ export const SEED_MEETINGS = {
   trashed: 'Poistettu aihe',
   /** The queued topic of `otherSeries`. */
   otherTopic: 'Varmuuskopioiden tarkistus',
+  /** The default location of `series`; its two older meetings have none (T-066). */
+  defaultLocation: 'Teams',
+  /** The newest meeting: its own location and its free-text attendee. */
+  location: 'Kallio, neuvotteluhuone "Ä"',
+  guest: 'Vieras Åkerlund 🙂',
   /** The decision of the newest meeting, about `SEED_ITEMS.heating`. */
   decision: 'Hankitaan uusi kattila',
   /** The task made from an action item of the newest meeting (`source_ref` the meeting), in `SEED_ITEMS.heating`, no owner. */
@@ -640,8 +648,9 @@ function seedMeetings(ctx: WriteContext, containers: SeededContainers, people: S
       name: SEED_MEETINGS.series,
       cadence: 'joka toinen maanantai',
       defaultAttendeeIdsJson: JSON.stringify([people.me, people.supplierContact]),
+      defaultLocation: SEED_MEETINGS.defaultLocation,
     }).row;
-    const other = createEntity(ctx, meetingSeriesEntity, { name: SEED_MEETINGS.otherSeries, cadence: null, defaultAttendeeIdsJson: '[]' }).row;
+    const other = createEntity(ctx, meetingSeriesEntity, { name: SEED_MEETINGS.otherSeries, cadence: null, defaultAttendeeIdsJson: '[]', defaultLocation: null }).row;
     let r: string | null = null;
     const topic = (seriesId: string, text: string, containerId: string | null) => {
       r = rankBetween(r, null);
@@ -654,7 +663,7 @@ function seedMeetings(ctx: WriteContext, containers: SeededContainers, people: S
     topic(series.id, SEED_MEETINGS.queued, null);
     topic(other.id, SEED_MEETINGS.otherTopic, null);
 
-    const meeting = (date: string, containerId: string | null) =>
+    const meeting = (date: string, containerId: string | null, own: { guestNamesJson: string; location: string | null } = { guestNamesJson: '[]', location: null }) =>
       createEntity(ctx, meetingEntity, {
         seriesId: series.id,
         containerId,
@@ -663,6 +672,7 @@ function seedMeetings(ctx: WriteContext, containers: SeededContainers, people: S
         title: SEED_MEETINGS.series,
         bodyMd: '',
         attendeeIdsJson: JSON.stringify([people.me, people.supplierContact]),
+        ...own,
       }).row;
     const [d1, d2, d3] = SEED_MEETINGS.dates;
     const tick = (m: { id: string }, t: { id: string }, outcome: 'discussed' | 'carried') => {
@@ -677,7 +687,7 @@ function seedMeetings(ctx: WriteContext, containers: SeededContainers, people: S
     tick(first, trashed, 'carried');
     const second = meeting(d2 as string, null);
     tick(second, carriedTwice, 'carried');
-    const third = meeting(d3 as string, heating);
+    const third = meeting(d3 as string, heating, { guestNamesJson: JSON.stringify([SEED_MEETINGS.guest]), location: SEED_MEETINGS.location });
     tick(third, carriedTwice, 'discussed');
     tick(third, carriedLast, 'carried');
     const gone = getEntity(db, agendaTopicEntity, trashed.id);
@@ -744,6 +754,8 @@ function seedSwitched(ctx: WriteContext, containers: SeededContainers, people: S
       title: SEED_SWITCHED.title,
       bodyMd: '',
       attendeeIdsJson: JSON.stringify([people.supplierContact]),
+      guestNamesJson: '[]',
+      location: null,
     }).row;
     const body = `Aloitettiin toimitus.\n\n- [ ] ${SEED_SWITCHED.action}\n- [x] Sovittu aikataulu`;
     const notes = updateEntity(ctx, meetingEntity, meeting.id, { bodyMd: body }, { expectedVersion: meeting.version, merge: false }).row;
@@ -1123,6 +1135,9 @@ export function seedDataDirectory(dataDir: string, options: SeedOptions): SeedRe
   const switchedRandom = prng(options.seed + 20_020);
   const switchedId = () => seededId(nowDate.getTime(), switchedRandom);
 
+  // T-067: the custom theme.
+  const themeId = seededId(nowDate.getTime(), prng(options.seed + 67_067));
+
   const users = [
     { id: id(), name: 'Åsa Öhman' },
     { id: id(), name: 'Testi 🙂 Käyttäjä' },
@@ -1186,9 +1201,16 @@ export function seedDataDirectory(dataDir: string, options: SeedOptions): SeedRe
       if (second) addMember.run(viewer.id, second.id, 'viewer');
       // T-007: the local user of a VALMU_AUTH=none start, and one user's own settings.
       instance.db.prepare('INSERT INTO instance_settings (id, local_user_id, created_at) VALUES (1, ?, ?)').run(owner.id, stamp);
+      // T-067: that user has a custom theme and uses it; the owner has none.
       instance.db
-        .prepare("INSERT INTO user_setting (user_id, language, theme, key_bindings_json, updated_at) VALUES (?, 'en', 'dark', ?, ?)")
-        .run(viewer.id, JSON.stringify({ 'switch-workspace-1': 'Alt+Shift+1', 'Ö-toiminto': 'Ctrl+Ö' }), stamp);
+        .prepare(
+          `INSERT INTO custom_theme (id, user_id, name, base, background, panel, line, text, secondary_text, created_at, updated_at)
+           VALUES (?, ?, ?, 'dark', '#10201a', '#182b23', '#2f4a3e', '#e6f2ec', '#9db8ab', ?, ?)`,
+        )
+        .run(themeId, viewer.id, SEED_THEME, stamp, stamp);
+      instance.db
+        .prepare("INSERT INTO user_setting (user_id, language, theme, key_bindings_json, updated_at, custom_theme_id) VALUES (?, 'en', 'dark', ?, ?, ?)")
+        .run(viewer.id, JSON.stringify({ 'switch-workspace-1': 'Alt+Shift+1', 'Ö-toiminto': 'Ctrl+Ö' }), stamp, themeId);
       // T-016: the file root `onedrive` of every workspace, relative to the data directory, so the seed stays the same in any folder.
       const addRoot = instance.db.prepare('INSERT INTO file_root (workspace_id, name, path, updated_at) VALUES (?, ?, ?, ?)');
       for (const w of workspaces) addRoot.run(w.id, SEED_ATTACHMENTS.root, SEED_ATTACHMENTS.root, stamp);

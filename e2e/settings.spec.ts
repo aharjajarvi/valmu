@@ -16,7 +16,7 @@ import { type IsolatedInstance, SEED_ITEMS, SEED_LOCATIONS, SEED_SITES, SEED_TAG
 import { FEATURE_KEYS } from '@valmu/schema';
 import { listedSections, SETTINGS_SECTIONS } from '../apps/web/src/settings/sections.ts';
 import { expect, test } from './fixtures.ts';
-import { appReady, audit, MESSAGES, openApp as openShell, setLanguage } from './shell-helpers.ts';
+import { appReady, audit, MESSAGES, openApp as openShell, setLanguage, setTheme } from './shell-helpers.ts';
 
 const en = MESSAGES.en;
 
@@ -308,7 +308,7 @@ test('C5, T3, T5: theme and language in Appearance and language follow the top b
   const me = async () => UserSettings.parse(await (await instance.api('/api/me/settings')).json());
   expect((await me()).theme).toBe('dark');
   // The top-bar button changes the same setting.
-  await page.getByTestId('theme-button').click();
+  await setTheme(page, 'system');
   await expect(theme).toHaveValue('system');
   await expect.poll(async () => (await me()).theme).toBe('system');
   await page.reload();

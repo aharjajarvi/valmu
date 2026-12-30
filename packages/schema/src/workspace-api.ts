@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { isValidTimeZone } from './core/dates.ts';
 import { isUlid } from './core/ulid.ts';
 import { FEATURE_KEYS, FeatureKeySchema, PRESETS } from './features.ts';
+import { CustomTheme, CustomThemeId } from './theme-api.ts';
 
 /** Membership roles (spec § 3 "Multi-user later"). */
 export const WORKSPACE_ROLES = ['owner', 'editor', 'viewer'] as const;
@@ -164,17 +165,26 @@ export type MeResponse = z.infer<typeof MeResponse>;
 /** `UserSetting` (spec § 5). `language` null follows the browser (spec § 6.2). */
 export const UserSettings = z.object({
   language: z.enum(['fi', 'en']).nullable(),
+  /** The base of the custom theme while one is chosen (T-067). */
   theme: z.enum(['system', 'light', 'dark']),
+  /** The custom theme in use, one of `customThemes`; null with a built-in theme. */
+  customThemeId: CustomThemeId.nullable(),
+  /** The user's own themes, oldest first. They are changed with `/api/me/themes` (theme-api.ts). */
+  customThemes: z.array(CustomTheme),
   /** Action name → key combination; empty means the default bindings (spec § 6.1). */
   keyBindings: z.record(z.string(), z.string()),
 });
 export type UserSettings = z.infer<typeof UserSettings>;
 
-/** `PATCH /api/me/settings`. */
+/**
+ * `PATCH /api/me/settings`. A `customThemeId` sets `theme` to the base of that theme; a `theme`
+ * without one ends the use of a custom theme.
+ */
 export const UpdateUserSettingsRequest = z
   .strictObject({
     language: z.enum(['fi', 'en']).nullable().optional(),
     theme: z.enum(['system', 'light', 'dark']).optional(),
+    customThemeId: CustomThemeId.nullable().optional(),
     keyBindings: z.record(z.string().min(1).max(64), z.string().min(1).max(64)).optional(),
   })
   .refine((r) => Object.keys(r).length > 0, 'give at least one setting to change');
@@ -313,6 +323,10 @@ export const API_ERRORS = {
   'template-container': 409,
   // T-020: "turn into project" is for a standalone note or meeting only (spec UC31).
   'item-linked': 409,
+  // T-067: a custom theme name another theme of the user has (ignoring case); a theme whose text or
+  // secondary text is below 4.5:1 on one of its backgrounds.
+  'theme-name-taken': 409,
+  'theme-contrast': 400,
   internal: 500,
 } as const;
 export type ApiErrorCode = keyof typeof API_ERRORS;

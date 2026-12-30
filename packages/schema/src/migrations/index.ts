@@ -3,6 +3,7 @@
 import { migration as instance0001 } from './instance/0001-initial.ts';
 import { migration as instance0002 } from './instance/0002-local-user-and-user-settings.ts';
 import { migration as instance0003 } from './instance/0003-file-roots.ts';
+import { migration as instance0004 } from './instance/0004-custom-themes.ts';
 import type { DatabaseKind, MigrationSet } from './types.ts';
 import { migration as workspace0001 } from './workspace/0001-initial.ts';
 import { migration as workspace0002 } from './workspace/0002-entity-base.ts';
@@ -21,11 +22,12 @@ import { migration as workspace0014 } from './workspace/0014-attention-settings.
 import { migration as workspace0015 } from './workspace/0015-custom-fields-and-links.ts';
 import { migration as workspace0016 } from './workspace/0016-task-dependencies-and-recurring-tasks.ts';
 import { migration as workspace0017 } from './workspace/0017-note-meeting-type-switch.ts';
+import { migration as workspace0018 } from './workspace/0018-meeting-guests-and-location.ts';
 
 export type { DatabaseKind, DeclaredTableChange, Migration, MigrationSet } from './types.ts';
 
 export const MIGRATIONS: Readonly<Record<DatabaseKind, MigrationSet>> = {
-  instance: [instance0001, instance0002, instance0003],
+  instance: [instance0001, instance0002, instance0003, instance0004],
   workspace: [
     workspace0001,
     workspace0002,
@@ -44,5 +46,6 @@ export const MIGRATIONS: Readonly<Record<DatabaseKind, MigrationSet>> = {
     workspace0015,
     workspace0016,
     workspace0017,
+    workspace0018,
   ],
 };

@@ -39,6 +39,8 @@ const FIELD_LABELS: Readonly<Record<string, MessageKey>> = {
   date: msg('history.field.date'),
   series_id: msg('history.field.series'),
   attendee_ids_json: msg('history.field.attendees'),
+  guest_names_json: msg('history.field.guests'),
+  location: msg('history.field.location'),
   deleted_at: msg('history.field.trash'),
 };
 
@@ -130,5 +132,6 @@ export function formatValue(f: ValueFormat, entity: HistoryEntity, column: strin
     const ids = idList(value);
     return ids.length === 0 ? f.t('history.value.none') : ids.map((id) => f.names[id] ?? f.t('history.value.unknown')).join(', ');
   }
+  if (column === 'guest_names_json' && typeof value === 'string') return idList(value).join(', ') || f.t('history.value.none');
   return String(value);
 }

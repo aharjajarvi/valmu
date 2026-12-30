@@ -58,7 +58,7 @@ function ids(db: Db, sql: string, ...params: unknown[]): string[] {
     .all(...params) as string[];
 }
 
-/** A JSON array of person IDs as stored; a value that is not one reads as none (the invariant `meeting-attendees` reports it). */
+/** A JSON array of person IDs, or of the names of free-text attendees (T-066), as stored; a value that is not one reads as none (the invariant `meeting-attendees` reports it). */
 export function parseIds(json: string): string[] {
   try {
     const value: unknown = JSON.parse(json);
@@ -76,6 +76,7 @@ export function toSeries(row: SeriesRow): MeetingSeries {
     name: row.name,
     cadence: row.cadence ?? null,
     defaultAttendeeIds: parseIds(row.defaultAttendeeIdsJson),
+    defaultLocation: row.defaultLocation ?? null,
     version: row.version,
     deletedAt: row.deletedAt ?? null,
   };
@@ -91,6 +92,8 @@ export function toMeeting(db: Db, row: MeetingRow): Meeting {
     title: row.title,
     bodyMd: row.bodyMd,
     attendeeIds: parseIds(row.attendeeIdsJson),
+    guestNames: parseIds(row.guestNamesJson),
+    location: row.location ?? null,
     version: row.version,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

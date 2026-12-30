@@ -10,8 +10,9 @@
 // (`checkAccent`); the dark variant is always derived. A stored colour that fails (made through
 // the API, or copied in with a workspace folder) is still shown with derived variants that pass.
 import type { CSSProperties } from 'react';
-import { AA_TEXT, contrastRatio, parseHex, type Rgba } from './contrast.ts';
-import { BASE_TOKENS, FALLBACK_ACCENT, type Theme, THEMES } from './tokens.ts';
+import { AA_TEXT, contrastRatio, parseHex, type Rgba, toHex } from './contrast.ts';
+import { baseOf, type ThemeColours, tokensOf, towardReadable } from './custom.ts';
+import { FALLBACK_ACCENT, type Theme, THEMES } from './tokens.ts';
 
 /** The tokens the accent is drawn on as text. */
 export const ACCENT_SURFACES = ['canvas', 'surface', 'surface-2'] as const;
@@ -25,43 +26,29 @@ export interface AccentPair {
 
 export type AccentVariants = Readonly<Record<Theme, AccentPair>>;
 
-const STEPS = 50;
-
-function surfaces(theme: Theme): Rgba[] {
-  return ACCENT_SURFACES.map((name) => parseHex(BASE_TOKENS[theme][name]));
+function surfaces(theme: ThemeColours): Rgba[] {
+  const tokens = tokensOf(theme);
+  return ACCENT_SURFACES.map((name) => parseHex(tokens[name]));
 }
 
 /** The lowest contrast of `colour` against the accent surfaces of `theme`. */
-export function minContrast(colour: string, theme: Theme): number {
+export function minContrast(colour: string, theme: ThemeColours): number {
   const c = parseHex(colour);
   return Math.min(...surfaces(theme).map((s) => contrastRatio(c, s)));
-}
-
-function toHex(c: Rgba): string {
-  const part = (v: number): string => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0');
-  return `#${part(c.r)}${part(c.g)}${part(c.b)}`;
-}
-
-function mix(a: Rgba, b: Rgba, share: number): Rgba {
-  return { r: a.r + (b.r - a.r) * share, g: a.g + (b.g - a.g) * share, b: a.b + (b.b - a.b) * share, a: 1 };
 }
 
 /**
  * The variant of `colour` for `theme`: the colour itself when it meets 4.5:1 on every accent
  * surface, otherwise the first mix toward the theme's `fg` token (in steps of 2 %) that does.
- * `fg` meets 4.5:1 on those surfaces (theme unit test), so a variant always exists.
+ * `fg` meets 4.5:1 on those surfaces (theme unit test; an accepted custom theme, T-067), so a
+ * variant always exists.
  */
-export function accentVariant(colour: string, theme: Theme): AccentPair {
-  const base = parseHex(colour);
-  const target = parseHex(BASE_TOKENS[theme].fg);
-  let accent = toHex(base);
-  for (let step = 0; step <= STEPS; step++) {
-    accent = toHex(mix(base, target, step / STEPS));
-    if (minContrast(accent, theme) >= AA_TEXT) break;
-  }
+export function accentVariant(colour: string, theme: ThemeColours): AccentPair {
+  const tokens = tokensOf(theme);
+  const accent = towardReadable(toHex(parseHex(colour)), tokens.fg, ACCENT_SURFACES.map((name) => tokens[name]));
   // Text on the accent: the lightest surface in light, the darkest in dark. The accent meets
   // 4.5:1 against every surface, so it meets it against this one too.
-  const onAccent = theme === 'light' ? BASE_TOKENS.light.surface : BASE_TOKENS.dark.canvas;
+  const onAccent = baseOf(theme) === 'light' ? tokens.surface : tokens.canvas;
   return { accent, onAccent: onAccent.toLowerCase() };
 }
 
@@ -92,7 +79,7 @@ export function checkAccent(colour: string): AccentCheck {
 }
 
 /** CSS variables that make `accent` and `on-accent` the variant of `colour` inside one element. */
-export function accentStyle(colour: string, theme: Theme): CSSProperties {
+export function accentStyle(colour: string, theme: ThemeColours): CSSProperties {
   const v = accentVariant(safeColour(colour), theme);
   return { '--color-accent': v.accent, '--color-on-accent': v.onAccent } as CSSProperties;
 }

@@ -169,14 +169,17 @@ export function MeetingPrint({ meetingId }: { meetingId: string }) {
   const { meeting, series, agenda, decisions } = data;
   const project = itemName(meeting.containerId);
   const person = (id: string) => targetName(people, { kind: 'person', id }, t('person.inTrash'), t('person.me'));
+  // T-066: the people, then the free-text attendees.
+  const attendees = [...meeting.attendeeIds.map(person), ...meeting.guestNames];
   return (
     <PrintSheet kind="meeting" title={meeting.title} project={project}>
       <p className="valmu-print-meta">
         <span>{`${t('meeting.field.date')}: ${dateLabel(meeting.date)}`}</span>
         {series ? <span>{`${t('agenda.add.series')}: ${series.name}`}</span> : null}
         {project ? <span>{`${t('meeting.field.project')}: ${project}`}</span> : null}
+        {meeting.location ? <span data-testid="print-location">{`${t('meeting.field.location')}: ${meeting.location}`}</span> : null}
       </p>
-      <p data-testid="print-attendees">{`${t('meeting.attendees')}: ${meeting.attendeeIds.length > 0 ? meeting.attendeeIds.map(person).join(', ') : t('meeting.attendees.none')}`}</p>
+      <p data-testid="print-attendees">{`${t('meeting.attendees')}: ${attendees.length > 0 ? attendees.join(', ') : t('meeting.attendees.none')}`}</p>
       <h2>{t('agenda.title')}</h2>
       {agenda.length === 0 ? <p>{t('agenda.emptyRecord')}</p> : null}
       {agenda.length > 0 ? (

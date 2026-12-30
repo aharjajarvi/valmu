@@ -5,6 +5,11 @@
 > **Update when:** something ships ([AGENTS.md](../AGENTS.md) § 6).
 > **Length rule:** exempt — append-only register ([FORMATS.md](FORMATS.md) § 3).
 
+## 2026-12-30
+
+- Users make their own colour themes in Settings → Appearance and language (`T-067` `done`, `D-102`): a name, a light or dark base and five colours. The app derives the other colours and refuses a theme with unreadable text. The theme button of the top bar opens a list with the custom themes in it. Instance migration 4. Not in the released 0.0.1.
+- A meeting can have attendees who are not in People, typed as free text and shown only in that meeting, with "Add to People" (`T-066` `done`, `D-100`). A meeting has a location, and a series a default one (`D-101`). Both are in print, export and History. Workspace migration 18. Not in the released 0.0.1.
+
 ## 2026-12-29
 
 - Settings → Backups can check the backup passphrase against the newest backups, set one of your own (at least 12 characters, 6 different), change it and reset it (`T-069`, `D-104`). New backups are made at once, and the install keeps its old keys for the old backups. The user chooses where the key is kept; on Linux "Remember on this computer" is new. The Linux keyring is tried again after a failure, a locked one is recognised, and Settings says what to do. A changed Docker passphrase file can be used from Settings. Not in the released 0.0.1.

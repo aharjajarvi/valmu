@@ -69,6 +69,29 @@ export const BASE_TOKENS = {
 export type BaseToken = keyof (typeof BASE_TOKENS)['light'];
 
 /**
+ * Every text token with the backgrounds it is drawn on: each pair meets 4.5:1 in both built-in themes
+ * (theme unit test) and in every custom theme (T-067, `customPalette` of custom.ts).
+ */
+export const TEXT_PAIRS: readonly (readonly [text: BaseToken, on: readonly BaseToken[]])[] = [
+  ['fg', ['canvas', 'surface', 'surface-2']],
+  ['muted', ['canvas', 'surface', 'surface-2']],
+  ['danger', ['canvas', 'surface', 'surface-2', 'danger-bg']],
+  ['warn', ['canvas', 'surface', 'surface-2', 'warn-bg']],
+  ['ok', ['canvas', 'surface', 'surface-2']],
+  ['fg', ['danger-bg', 'warn-bg']],
+  // T-028: a matched range of a search result.
+  ['fg', ['mark']],
+  // T-027: the diff of the History panel.
+  ['fg', ['diff-del-line', 'diff-del-word', 'diff-add-line', 'diff-add-word']],
+  // T-015: code highlighting of the editor, on every surface a code block can sit on.
+  ['code-keyword', ['canvas', 'surface', 'surface-2']],
+  ['code-string', ['canvas', 'surface', 'surface-2']],
+  ['code-number', ['canvas', 'surface', 'surface-2']],
+  ['code-comment', ['canvas', 'surface', 'surface-2']],
+  ['code-title', ['canvas', 'surface', 'surface-2']],
+];
+
+/**
  * Workspace accent (spec § 3.1, § 6.2; T-033). `accent` is used as text and as a fill;
  * `on-accent` is text on an accent fill. Their values are not fixed here: `src/theme/accent.ts`
  * derives a light and a dark variant from the workspace's own colour and sets them as these two

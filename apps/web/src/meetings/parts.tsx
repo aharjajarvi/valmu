@@ -1,9 +1,9 @@
 // Small parts shared by the meeting screens (task T-017): the paths of a series and a meeting, the
 // outcome labels, the project picker of a meeting, a topic and a decision, and the attendee list.
 import { type MessageKey, msg } from '@valmu/i18n';
-import type { AgendaOutcome } from '@valmu/schema';
+import { type AgendaOutcome, GuestName, guestNameKey } from '@valmu/schema';
 import { useMemo } from 'react';
-import { X } from 'lucide-react';
+import { UserPlus, X } from 'lucide-react';
 import { IconButton } from '../components/ui/button.tsx';
 import { ApiFailure, useTree } from '../containers/data.ts';
 import { ERROR_MESSAGES } from '../workspace/errors.ts';
@@ -87,8 +87,32 @@ export function ProjectSelect({
   );
 }
 
-/** The attendees of a meeting or the default attendees of a series: names with a remove button, and the person picker to add one. */
-export function AttendeeList({ ids, onChange, disabled = false, testId }: { ids: readonly string[]; onChange(ids: string[]): void; disabled?: boolean; testId: string }) {
+/** The free-text attendees of one meeting (T-066, `D-100`): names that are not in People. */
+export interface Guests {
+  names: readonly string[];
+  onAdd(name: string): void;
+  onRemove(name: string): void;
+  /** "Add to People": the name becomes a person, who takes its place in the meeting. */
+  onAddToPeople(name: string): void;
+}
+
+/**
+ * The attendees of a meeting or the default attendees of a series: names with a remove button, and
+ * the person picker to add one. With `guests` the picker also adds the typed name as free text.
+ */
+export function AttendeeList({
+  ids,
+  onChange,
+  guests,
+  disabled = false,
+  testId,
+}: {
+  ids: readonly string[];
+  onChange(ids: string[]): void;
+  guests?: Guests;
+  disabled?: boolean;
+  testId: string;
+}) {
   const { t } = useI18n();
   const { data } = usePeople();
   return (
@@ -109,7 +133,26 @@ export function AttendeeList({ ids, onChange, disabled = false, testId }: { ids:
             )}
           </li>
         ))}
-        {ids.length === 0 ? <li className="text-[13px] text-muted">{t('meeting.attendees.none')}</li> : null}
+        {guests?.names.map((name) => (
+          <li key={`guest-${name}`} data-testid={`${testId}-guest`} className="flex items-center gap-1 rounded-md border border-dashed border-muted bg-surface px-2 py-0.5 text-[13px]">
+            <span>{name}</span>
+            <span className="text-xs text-muted">{t('meeting.guest.mark')}</span>
+            {disabled ? null : (
+              <>
+                <IconButton
+                  icon={UserPlus}
+                  iconSize={14}
+                  className="h-5 w-5"
+                  label={t('meeting.guest.addToPeople', { name })}
+                  data-testid={`${testId}-guest-to-person`}
+                  onClick={() => guests.onAddToPeople(name)}
+                />
+                <IconButton icon={X} iconSize={14} className="h-5 w-5" label={t('meeting.guest.remove', { name })} data-testid={`${testId}-guest-remove`} onClick={() => guests.onRemove(name)} />
+              </>
+            )}
+          </li>
+        ))}
+        {ids.length === 0 && !guests?.names.length ? <li className="text-[13px] text-muted">{t('meeting.attendees.none')}</li> : null}
       </ul>
       {disabled ? null : (
         <div className="w-64">
@@ -120,6 +163,15 @@ export function AttendeeList({ ids, onChange, disabled = false, testId }: { ids:
             onChange={(target) => {
               if (target?.kind === 'person' && !ids.includes(target.id)) onChange([...ids, target.id]);
             }}
+            {...(guests
+              ? {
+                  freeText: {
+                    label: (text: string) =>
+                      GuestName.safeParse(text).success && !guests.names.some((n) => guestNameKey(n) === guestNameKey(text)) ? t('meeting.guest.add', { name: text }) : null,
+                    onAdd: guests.onAdd,
+                  },
+                }
+              : {})}
           />
         </div>
       )}

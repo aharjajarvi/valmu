@@ -254,13 +254,13 @@ describe('T-029 backups and the backup key (spec § 3, § 3.3)', () => {
     expect(health.invariants.ok).toBe(true);
   });
 
-  it('a backup of the seed workspace with every feature, on the current schema (workspace 17), restores to an equal canonical dump: tags, saved views, sites, meetings, notes, attachments and rows in the trash', async () => {
+  it('a backup of the seed workspace with every feature, on the current schema (workspace 18), restores to an equal canonical dump: tags, saved views, sites, meetings, notes, attachments and rows in the trash', async () => {
     const i = await start();
     const { id, dir } = await workspaceId(i);
     await setUpKey(i);
     const dbFile = path.join(i.dataDir, dir, 'data.db');
     const atBackup = dumpDatabaseFile(dbFile);
-    expect(atBackup.schemaVersion).toBe(17);
+    expect(atBackup.schemaVersion).toBe(18);
     const tables = ['tag', 'tag_link', 'saved_view', 'site', 'location', 'meeting_series', 'meeting', 'agenda_topic', 'decision', 'note', 'link', 'attachment', 'task', 'container', 'folder', 'person', 'organization', 'pin', 'audit_log'];
     for (const t of tables) expect(atBackup.tables[t]?.rows.length ?? 0, t).toBeGreaterThan(0);
     // Rows in the trash: a value other than NULL in deleted_at, in several tables.

@@ -95,7 +95,7 @@ function noteToMeeting(ctx: WriteContext, id: string, expectedVersion: number, t
     base = createEntity(
       ctx,
       meetingEntity,
-      { seriesId: null, containerId: null, folderId: null, date, title: shown.title, bodyMd: '', attendeeIdsJson: '[]', switchedAwayAt: now },
+      { seriesId: null, containerId: null, folderId: null, date, title: shown.title, bodyMd: '', attendeeIdsJson: '[]', guestNamesJson: '[]', location: null, switchedAwayAt: now },
       { id },
     ).row;
     preparedCreate = { entity: 'meeting', id };

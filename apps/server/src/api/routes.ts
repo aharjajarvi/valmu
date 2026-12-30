@@ -24,7 +24,8 @@ import { countFeatureRows } from '../workspaces/feature-rows.ts';
 import { requireRole, WORKSPACE_ROUTE_PREFIX, workspaceMiddleware } from '../workspaces/routing.ts';
 import type { WorkspaceService } from '../workspaces/service.ts';
 import { localUserAuth, type AuthUser } from './auth.ts';
-import { parseBody } from './errors.ts';
+import { ApiError, parseBody } from './errors.ts';
+import { findCustomTheme, listCustomThemes, registerThemeRoutes } from './themes.ts';
 
 export interface ApiDeps {
   /** The local user every request acts as (`VALMU_AUTH=none`). */
@@ -43,11 +44,18 @@ export interface ApiDeps {
 export const WORKSPACE_ENTITY = 'workspace';
 
 function readUserSettings(db: Db, userId: string): UserSettings {
-  const row = db.prepare('SELECT language, theme, key_bindings_json FROM user_setting WHERE user_id = ?').get(userId) as
-    | { language: 'fi' | 'en' | null; theme: UserSettings['theme']; key_bindings_json: string }
+  const row = db.prepare('SELECT language, theme, custom_theme_id, key_bindings_json FROM user_setting WHERE user_id = ?').get(userId) as
+    | { language: 'fi' | 'en' | null; theme: UserSettings['theme']; custom_theme_id: string | null; key_bindings_json: string }
     | undefined;
-  if (!row) return { language: null, theme: 'system', keyBindings: {} };
-  return { language: row.language, theme: row.theme, keyBindings: JSON.parse(row.key_bindings_json) as Record<string, string> };
+  const customThemes = listCustomThemes(db, userId);
+  if (!row) return { language: null, theme: 'system', customThemeId: null, customThemes, keyBindings: {} };
+  return {
+    language: row.language,
+    theme: row.theme,
+    customThemeId: row.custom_theme_id,
+    customThemes,
+    keyBindings: JSON.parse(row.key_bindings_json) as Record<string, string>,
+  };
 }
 
 /** The authentication middleware on every `/api` route. Registered right after the security checks. */
@@ -73,14 +81,23 @@ export function registerApiRoutes(app: Hono, deps: ApiDeps): void {
     const userId = c.get('user').id;
     const db = workspaces.instanceDb;
     const next = { ...readUserSettings(db, userId), ...patch } as UserSettings;
+    if (patch.customThemeId) {
+      const chosen = findCustomTheme(db, userId, patch.customThemeId);
+      if (!chosen) throw new ApiError('not-found', 'no such theme of this user');
+      next.theme = chosen.base;
+    } else if (patch.theme !== undefined) {
+      next.customThemeId = null;
+    }
     db.prepare(
-      `INSERT INTO user_setting (user_id, language, theme, key_bindings_json, updated_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (user_id) DO UPDATE SET language = excluded.language, theme = excluded.theme,
+      `INSERT INTO user_setting (user_id, language, theme, custom_theme_id, key_bindings_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (user_id) DO UPDATE SET language = excluded.language, theme = excluded.theme, custom_theme_id = excluded.custom_theme_id,
          key_bindings_json = excluded.key_bindings_json, updated_at = excluded.updated_at`,
-    ).run(userId, next.language, next.theme, JSON.stringify(next.keyBindings), clock.now().toISOString());
+    ).run(userId, next.language, next.theme, next.customThemeId, JSON.stringify(next.keyBindings), clock.now().toISOString());
     bus.publish({ entity: 'user-setting', ids: [userId], op: 'update' });
     return c.json(readUserSettings(db, userId));
   });
+
+  registerThemeRoutes(app, deps);
 
   // --- features -------------------------------------------------------------------------------
   app.get('/api/features', (c) => {

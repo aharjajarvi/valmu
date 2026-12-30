@@ -6,7 +6,7 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { PagePath } from '../shell/breadcrumb.tsx';
 import { msg } from '@valmu/i18n';
-import type { AgendaTopic, MeetingSeries } from '@valmu/schema';
+import { type AgendaTopic, MEETING_LOCATION_MAX, type MeetingSeries } from '@valmu/schema';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { Button, IconButton } from '../components/ui/button.tsx';
@@ -27,15 +27,17 @@ function SeriesHeader({ series, onError }: { series: MeetingSeries; onError(text
   const { t } = useI18n();
   const writes = useMeetingWrites();
   const navigate = useNavigate();
-  const ids = { name: useId(), cadence: useId(), trash: useId() };
+  const ids = { name: useId(), cadence: useId(), location: useId(), trash: useId() };
   const [name, setName] = useState(series.name);
   const [cadence, setCadence] = useState(series.cadence ?? '');
+  const [location, setLocation] = useState(series.defaultLocation ?? '');
   const [confirm, setConfirm] = useState(false);
   const readOnly = series.deletedAt !== null;
   useEffect(() => setName(series.name), [series.name]);
   useEffect(() => setCadence(series.cadence ?? ''), [series.cadence]);
+  useEffect(() => setLocation(series.defaultLocation ?? ''), [series.defaultLocation]);
 
-  const patch = async (values: { name?: string; cadence?: string | null; defaultAttendeeIds?: string[] }) => {
+  const patch = async (values: { name?: string; cadence?: string | null; defaultLocation?: string | null; defaultAttendeeIds?: string[] }) => {
     onError(null);
     try {
       await writes.updateSeries(series, values);
@@ -63,6 +65,24 @@ function SeriesHeader({ series, onError }: { series: MeetingSeries; onError(text
           onChange={(e) => setCadence(e.target.value)}
           onBlur={() => {
             if (cadence.trim() !== (series.cadence ?? '')) void patch({ cadence: cadence.trim() === '' ? null : cadence.trim() });
+          }}
+        />
+        <label htmlFor={ids.location} className="text-muted">
+          {t('series.defaultLocation')}
+        </label>
+        <input
+          id={ids.location}
+          data-testid="series-location"
+          className={cn(fieldClass, 'w-56')}
+          maxLength={MEETING_LOCATION_MAX}
+          readOnly={readOnly}
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          onBlur={() => {
+            if (!readOnly && location.trim() !== (series.defaultLocation ?? '')) void patch({ defaultLocation: location.trim() === '' ? null : location.trim() });
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
           }}
         />
         {readOnly ? null : (

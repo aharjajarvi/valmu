@@ -3,10 +3,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ACCENT_COLOUR } from '@valmu/schema';
+import { type CustomThemeColours, DEFAULT_ACCENT_COLOUR, DEFAULT_TAG_COLOUR, themeContrastProblems } from '@valmu/schema';
 import { ACCENT_SURFACES, accentVariant, accentVariants, checkAccent, fallbackAccentCssRules, minContrast } from '../../src/theme/accent.ts';
-import { AA_TEXT, composite, contrastRatio, parseHex } from '../../src/theme/contrast.ts';
-import { ACCENT_SUGGESTIONS, BASE_TOKENS, FALLBACK_ACCENT, THEMES, themeCssRules, TOKEN_NAMES } from '../../src/theme/tokens.ts';
+import { AA_TEXT, composite, contrastRatio, mixHex, parseHex } from '../../src/theme/contrast.ts';
+import { customPalette, paletteVariables, startColours } from '../../src/theme/custom.ts';
+import { ACCENT_SUGGESTIONS, BASE_TOKENS, type BaseToken, FALLBACK_ACCENT, TEXT_PAIRS, THEMES, themeCssRules, TOKEN_NAMES } from '../../src/theme/tokens.ts';
 
 const SRC = path.resolve(import.meta.dirname, '..', '..', 'src');
 const TOKEN_FILE = path.join(SRC, 'theme', 'tokens.ts');
@@ -31,20 +32,7 @@ describe('the contrast calculation', () => {
 });
 
 describe('§ 6.2 text meets 4.5:1 in both themes', () => {
-  const textOn = (fg: string, bgs: string[]) => bgs.map((bg) => [fg, bg] as const);
-  const pairs = [
-    ...textOn('fg', ['canvas', 'surface', 'surface-2']),
-    ...textOn('muted', ['canvas', 'surface', 'surface-2']),
-    ...textOn('danger', ['canvas', 'surface', 'danger-bg']),
-    ...textOn('warn', ['canvas', 'surface', 'warn-bg']),
-    ...textOn('ok', ['canvas', 'surface']),
-    // T-028: a matched range of a search result.
-    ...textOn('fg', ['mark']),
-    // T-027: the diff of the History panel.
-    ...textOn('fg', ['diff-del-line', 'diff-del-word', 'diff-add-line', 'diff-add-word']),
-    // T-015: code highlighting of the editor, on every surface a code block can sit on.
-    ...['code-keyword', 'code-string', 'code-number', 'code-comment', 'code-title'].flatMap((token) => textOn(token, ['canvas', 'surface', 'surface-2'])),
-  ];
+  const pairs = TEXT_PAIRS.flatMap(([fg, bgs]) => bgs.map((bg) => [fg, bg] as const));
 
   for (const theme of THEMES) {
     const tokens: Record<string, string> = BASE_TOKENS[theme];
@@ -116,6 +104,67 @@ describe('§ 6.2 workspace accent colours (T-033)', () => {
 
   it('the fallback accent is the default accent colour of a new workspace', () => {
     expect(FALLBACK_ACCENT.toLowerCase()).toBe(DEFAULT_ACCENT_COLOUR);
+  });
+});
+
+describe('§ 6.2 custom themes (T-067)', () => {
+  // A grid of base colours, most of them far from the built-in themes (trap T1).
+  const COLOURS = ['#000000', '#ffffff', '#808080', '#101418', '#f5f0e0', '#002b36', '#fdf6e3', '#7a1f1f', '#ffd0d0', '#1f7a3a', '#c8ffd8', '#1f2f7a', '#d0d8ff', '#ffee00', '#5b2a86'];
+  const accepted: { base: 'light' | 'dark'; colours: CustomThemeColours }[] = [];
+  let refused = 0;
+  for (const base of THEMES) for (const background of COLOURS) for (const panel of COLOURS) for (const text of COLOURS) for (const share of [0, 0.25]) {
+    const colours = { background, panel, line: '#888888', text, secondaryText: mixHex(text, panel, share) };
+    if (themeContrastProblems(base, colours).length > 0) refused++;
+    else accepted.push({ base, colours });
+  }
+
+  it('C3: refuses a theme whose text or secondary text is below 4.5:1 on a background, and names the pair and its ratio', () => {
+    expect(refused).toBeGreaterThan(1000);
+    for (const base of THEMES) expect(themeContrastProblems(base, startColours(base))).toEqual([]);
+    const light = startColours('light');
+    expect(themeContrastProblems('light', { ...light, secondaryText: '#777777' }).map((p) => [p.text, p.on, Number(p.ratio.toFixed(2))])).toEqual([
+      ['secondaryText', 'background', 4.14],
+      ['secondaryText', 'panel', 4.48],
+      ['secondaryText', 'raisedPanel', 3.89],
+    ]);
+    const dark = themeContrastProblems('light', { ...light, background: '#14181f' });
+    expect(dark.map((p) => [p.text, p.on])).toEqual([['text', 'background'], ['secondaryText', 'background']]);
+  });
+
+  it('C4, T1: every accepted theme meets 4.5:1 on every text pair and for accent and tag variants, also where a derived colour had to change', () => {
+    expect(accepted.length).toBeGreaterThan(1000);
+    const low: string[] = [];
+    let changed = 0;
+    for (const theme of accepted) {
+      const palette = customPalette({ id: 'x', ...theme });
+      const ratio = (a: string, b: string) => contrastRatio(parseHex(a), parseHex(b));
+      for (const [text, on] of TEXT_PAIRS) {
+        for (const bg of on) if (ratio(palette.tokens[text], palette.tokens[bg]) < AA_TEXT) low.push(`${JSON.stringify(theme)}: ${text} on ${bg}`);
+      }
+      for (const colour of [...ACCENT_SUGGESTIONS, DEFAULT_TAG_COLOUR, '#f1c40f', '#ffffff', '#000000']) {
+        const v = accentVariant(colour, palette);
+        if (minContrast(v.accent, palette) < AA_TEXT || ratio(v.onAccent, v.accent) < AA_TEXT) low.push(`${JSON.stringify(theme)}: accent ${colour}`);
+      }
+      const derived = TEXT_PAIRS.flatMap(([text, on]) => [text, ...on]).filter((t) => !['canvas', 'surface', 'surface-2', 'fg', 'muted'].includes(t));
+      if (derived.some((t: BaseToken) => palette.tokens[t] !== BASE_TOKENS[theme.base][t])) changed++;
+    }
+    expect(low.slice(0, 10)).toEqual([]);
+    expect(changed).toBeGreaterThan(1000);
+  });
+
+  it('a new theme starts as its base: every derived text and background keeps the built-in value', () => {
+    for (const base of THEMES) {
+      const { tokens } = customPalette({ id: 'x', base, colours: startColours(base) });
+      for (const name of Object.keys(tokens) as BaseToken[]) {
+        // The raised panel is mixed from the chosen colours; the built-in one is a colour of its own.
+        if (name !== 'surface-2') expect(tokens[name].toLowerCase(), `${base} ${name}`).toBe(BASE_TOKENS[base][name].toLowerCase());
+      }
+    }
+  });
+
+  it('gives a CSS variable to every token except the accent', () => {
+    const names = Object.keys(paletteVariables(customPalette({ id: 'x', base: 'dark', colours: startColours('dark') })));
+    expect(names.sort()).toEqual(TOKEN_NAMES.filter((n) => n !== 'accent' && n !== 'on-accent').map((n) => `--color-${n}`).sort());
   });
 });
 

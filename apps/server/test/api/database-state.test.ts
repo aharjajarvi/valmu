@@ -22,13 +22,14 @@ afterEach(async () => {
 });
 
 /**
- * Makes the instance database fail its next update: back to schema 2 (without `file_root`), with a
+ * Makes the instance database fail its next update: back to schema 2 (without `file_root` and the custom themes), with a
  * registry row whose folder does not exist, so the rehearsal of migration 3 fails its invariants and
  * the file opens read-only (spec § 12.1 step 6).
  */
 function breakInstanceUpdate(dataDir: string): void {
   const db = new Database(path.join(dataDir, 'instance.db'));
-  db.exec(`DROP TABLE file_root; DELETE FROM schema_migration WHERE version = 3;
+  db.exec(`DROP TABLE file_root; ALTER TABLE user_setting DROP COLUMN custom_theme_id; DROP TABLE custom_theme;
+    DELETE FROM schema_migration WHERE version >= 3;
     INSERT INTO workspace (id, dir, registered_at) VALUES ('01KF0E44M0ZZZZZZZZZZZZZZZZ', 'gone', '${DEFAULT_TEST_CLOCK}');`);
   db.close();
 }

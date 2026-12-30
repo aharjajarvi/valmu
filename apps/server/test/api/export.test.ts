@@ -184,12 +184,15 @@ describe('T-029 C4: the export of the seed workspace, read back, equals the data
       }
 
       // Meetings (the feature is on in this workspace) with their decisions.
-      const meetings = db.prepare('SELECT id, title, date, container_id, body_md FROM meeting WHERE deleted_at IS NULL AND switched_away_at IS NULL').all() as { id: string; title: string; date: string; container_id: string | null; body_md: string }[];
+      const meetings = db.prepare('SELECT id, title, date, container_id, body_md, guest_names_json, location FROM meeting WHERE deleted_at IS NULL AND switched_away_at IS NULL').all() as { id: string; title: string; date: string; container_id: string | null; body_md: string; guest_names_json: string; location: string | null }[];
       expect(meetings.length).toBeGreaterThan(0);
+      // T-066: the seed has a meeting with a free-text attendee and a location.
+      expect(meetings.some((m) => m.guest_names_json !== '[]' && m.location !== null)).toBe(true);
       for (const m of meetings) {
         const file = md.get(m.id);
         expect(file?.path.startsWith('meetings/')).toBe(true);
-        expect(file?.fields).toMatchObject({ id: m.id, type: 'meeting', title: m.title, date: m.date, container: m.container_id });
+        expect(file?.fields).toMatchObject({ id: m.id, type: 'meeting', title: m.title, date: m.date, container: m.container_id, location: m.location });
+        expect(file?.fields['attendees']).toEqual(expect.arrayContaining(JSON.parse(m.guest_names_json) as string[]));
         expect(normalised(file?.body ?? '').startsWith(normalised(m.body_md))).toBe(true);
         for (const d of db.prepare('SELECT text FROM decision WHERE meeting_id = ? AND deleted_at IS NULL').pluck().all(m.id) as string[]) expect(file?.body).toContain(`- ${d}`);
       }

@@ -63,14 +63,11 @@ export async function setLanguage(page: Page, language: string): Promise<void> {
   await expect(page.getByTestId('language-button')).toHaveAttribute('data-setting', choice);
 }
 
-/** Moves the theme button of the top bar (system → light → dark) until it states `setting` (T-043). */
-export async function setTheme(page: Page, setting: 'system' | 'light' | 'dark'): Promise<void> {
+/** Chooses a theme in the list of the theme button (T-067): `system`, `light`, `dark` or the ID of a custom theme. */
+export async function setTheme(page: Page, setting: string): Promise<void> {
   const button = page.getByTestId('top-bar').getByTestId('theme-button');
-  for (let i = 0; i < 3 && (await button.getAttribute('data-setting')) !== setting; i++) {
-    const before = await button.getAttribute('data-setting');
-    await button.click();
-    await expect(button).not.toHaveAttribute('data-setting', before ?? '');
-  }
+  await button.click();
+  await page.getByTestId('theme-menu').getByTestId(`theme-option-${setting}`).click();
   await expect(button).toHaveAttribute('data-setting', setting);
 }
 

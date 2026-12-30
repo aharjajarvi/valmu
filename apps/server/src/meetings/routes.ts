@@ -13,8 +13,10 @@
 // | Hold the next meeting | `POST meetings`: today, the series' name and default attendees |
 // | Tick a topic discussed or carried over | `PUT meetings/:id/outcomes/:topicId` |
 // | Record a decision | `POST decisions` |
+// | "Add to People" on a free-text attendee (T-066) | `POST meetings/:id/guest-to-person`: the person and the attendee list in one batch |
 // | Notes and action items | `PATCH meetings/:id` (`bodyMd`, with its link rows); an action item is `POST tasks` with `sourceRef` |
 import {
+  ATTENDEES_MAX,
   type CalendarDate,
   CreateDecisionRequest,
   CreateMeetingRequest,
@@ -23,6 +25,8 @@ import {
   calendarDateIn,
   DeleteMeetingItemRequest,
   type DecisionResponse,
+  GuestToPersonRequest,
+  guestNameKey,
   isCalendarDate,
   type MeetingDetailResponse,
   type MeetingResponse,
@@ -49,6 +53,7 @@ import {
   getEntity,
   meetingEntity,
   meetingSeriesEntity,
+  personEntity,
   updateEntity,
   type WriteContext,
   writeBatch,
@@ -181,6 +186,7 @@ export function registerMeetingRoutes(app: Hono): void {
         name: request.name,
         cadence: request.cadence ?? null,
         defaultAttendeeIdsJson: JSON.stringify(attendees),
+        defaultLocation: request.defaultLocation ?? null,
       }).row;
       return seriesWritten(c, row, 201);
     });
@@ -205,7 +211,7 @@ export function registerMeetingRoutes(app: Hono): void {
         writeContext(c),
         meetingSeriesEntity,
         row.id,
-        withoutUndefined({ name: patch.name, cadence: patch.cadence, defaultAttendeeIdsJson: attendees }),
+        withoutUndefined({ name: patch.name, cadence: patch.cadence, defaultLocation: patch.defaultLocation, defaultAttendeeIdsJson: attendees }),
         { expectedVersion, merge: false },
       );
       return seriesWritten(c, updated);
@@ -289,6 +295,8 @@ export function registerMeetingRoutes(app: Hono): void {
         title: request.title ?? series?.name ?? '',
         bodyMd: '',
         attendeeIdsJson: JSON.stringify(attendees),
+        guestNamesJson: '[]',
+        location: series?.defaultLocation ?? null,
       }).row;
       return meetingWritten(c, row, 201);
     });
@@ -299,7 +307,7 @@ export function registerMeetingRoutes(app: Hono): void {
     });
 
     r.patch('/meetings/:meetingId', async (c) => {
-      const { expectedVersion, merge, attendeeIds, containerId, folderId, bodyMd, ...patch } = await parseBody(c, UpdateMeetingRequest);
+      const { expectedVersion, merge, attendeeIds, guestNames, containerId, folderId, bodyMd, ...patch } = await parseBody(c, UpdateMeetingRequest);
       const db = c.get('workspace').db;
       const row = requireCurrentMeeting(requireLive(requireMeeting(db, c.req.param('meetingId')), 'meeting'));
       // T-020 (spec UC31): link to a project or area, unlink (into the project's folder), or move between folders.
@@ -315,11 +323,52 @@ export function registerMeetingRoutes(app: Hono): void {
           ctx,
           meetingEntity,
           row.id,
-          withoutUndefined({ title: patch.title, date: patch.date, containerId: place?.containerId, folderId: place?.folderId, attendeeIdsJson: attendees, bodyMd: body }),
+          withoutUndefined({
+            title: patch.title,
+            date: patch.date,
+            containerId: place?.containerId,
+            folderId: place?.folderId,
+            attendeeIdsJson: attendees,
+            guestNamesJson: guestNames === undefined ? undefined : JSON.stringify(guestNames),
+            location: patch.location,
+            bodyMd: body,
+          }),
           { expectedVersion, merge: merge ?? false },
         );
         if (body !== undefined && result.changed) syncLinks(ctx, 'meeting', row.id, body);
         return result.row;
+      });
+      return meetingWritten(c, updated);
+    });
+
+    r.post('/meetings/:meetingId/guest-to-person', async (c) => {
+      const { expectedVersion, name } = await parseBody(c, GuestToPersonRequest);
+      const db = c.get('workspace').db;
+      const row = requireCurrentMeeting(requireLive(requireMeeting(db, c.req.param('meetingId')), 'meeting'));
+      const ctx = writeContext(c);
+      const updated = writeBatch(ctx, () => {
+        const guests = parseIds(row.guestNamesJson);
+        const guest = guests.find((g) => guestNameKey(g) === guestNameKey(name));
+        // An outdated version is a conflict (updateEntity below), also when the name is gone since.
+        if (guest === undefined && row.version === expectedVersion) throw new ApiError('not-found', 'no such free-text attendee in this meeting');
+        const attendees = parseIds(row.attendeeIdsJson);
+        if (attendees.length >= ATTENDEES_MAX) throw new ApiError('invalid-input', `a meeting has at most ${ATTENDEES_MAX} people as attendees`);
+        const person = createEntity(ctx, personEntity, {
+          name: guest ?? name,
+          organizationId: null,
+          role: null,
+          phone: null,
+          email: null,
+          notes: null,
+          userId: null,
+        }).row;
+        return updateEntity(
+          ctx,
+          meetingEntity,
+          row.id,
+          { attendeeIdsJson: JSON.stringify([...attendees, person.id]), guestNamesJson: JSON.stringify(guests.filter((g) => g !== guest)) },
+          { expectedVersion, merge: false },
+        ).row;
       });
       return meetingWritten(c, updated);
     });

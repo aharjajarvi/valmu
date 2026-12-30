@@ -93,7 +93,7 @@ test('T-043 C1: on every screen the top bar holds the switcher, capture line, se
 test.describe('T-043 C2', () => {
   test.use({ locale: 'en-US', colorScheme: 'light' });
 
-  test('the theme button moves system → light → dark, its icon and name state the setting, and the choice is kept after a reload', async ({ page, instance }) => {
+  test('T-067 C1: the theme button opens a list of system, light and dark, its icon and name state the setting, and the choice is kept after a reload', async ({ page, instance }) => {
     await openApp(page, instance, '/');
     const button = page.getByTestId('top-bar').getByTestId('theme-button');
     const html = page.locator('html');
@@ -102,8 +102,15 @@ test.describe('T-043 C2', () => {
       { setting: 'light', label: 'settings.theme.light', icon: 'lucide-sun', theme: 'light' },
       { setting: 'dark', label: 'settings.theme.dark', icon: 'lucide-moon', theme: 'dark' },
     ] as const;
+    const menu = page.getByTestId('theme-menu');
     for (const [i, step] of steps.entries()) {
-      if (i > 0) await button.click();
+      if (i > 0) {
+        await button.click();
+        await expect(menu.getByRole('menuitemradio')).toHaveText(steps.map((s) => en[s.label]));
+        await expect(menu.locator('[aria-checked="true"]')).toHaveText(en[steps[i - 1]?.label ?? 'settings.theme.system']);
+        await menu.getByTestId(`theme-option-${step.setting}`).click();
+        await expect(menu).toHaveCount(0);
+      }
       await expect(button).toHaveAttribute('data-setting', step.setting);
       const name = en['shell.theme'].replace('{setting}', en[step.label]);
       await expect(button).toHaveAccessibleName(name);
@@ -115,9 +122,24 @@ test.describe('T-043 C2', () => {
     await appReady(page);
     await expect(button).toHaveAttribute('data-setting', 'dark');
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    // The next click goes back to the system setting.
+    // With the keyboard: the list opens on the choice in use, Esc and a click outside close it without a change.
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu.getByTestId('theme-option-dark')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
     await button.click();
+    await page.getByRole('main').click({ position: { x: 5, y: 5 } });
+    await expect(menu).toHaveCount(0);
+    await expect(button).toHaveAttribute('data-setting', 'dark');
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Enter');
     await expect(button).toHaveAttribute('data-setting', 'system');
+    // After a choice the button does not keep the focus, so the keys of a list work at once.
+    await expect(button).not.toBeFocused();
     await expect(html).toHaveAttribute('data-theme', 'light');
   });
 

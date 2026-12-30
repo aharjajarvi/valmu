@@ -12,6 +12,9 @@ import {
   CAPTURE_CODE_PATTERN,
   CapturePrefix,
   CUSTOM_FIELD_TYPES,
+  CustomThemeName,
+  GuestName,
+  guestNameKey,
   isFeatureKey,
   isHttpUrl,
   isTimeOfDay,
@@ -23,6 +26,7 @@ import {
   pathRefusal,
   tagNameKey,
   tasksOnCycles,
+  themeNameKey,
   ViewDefinition,
 } from '@valmu/schema';
 import type { DatabaseKind } from '@valmu/schema/migrations';
@@ -243,6 +247,41 @@ export const INVARIANTS: readonly Invariant[] = [
           .pluck()
           .all() as string[]
       ).map((id) => `workspace ${id} has no owner`),
+  },
+  {
+    id: 'custom-themes',
+    text: 'a custom theme has a name that no other theme of its user has (ignoring case), the base light or dark and five #rrggbb colours; the custom theme in use is one of the user\'s own, and the stored theme is its base (spec § 5 CustomTheme, § 6.2)',
+    appliesTo: ['instance'],
+    tables: ['custom_theme', 'user_setting'],
+    check: ({ db }) => {
+      const problems: string[] = [];
+      const themes = db.prepare('SELECT id, user_id, name, base, background, panel, line, text, secondary_text FROM custom_theme ORDER BY id').all() as Record<string, string>[];
+      const names = new Set<string>();
+      for (const t of themes) {
+        const where = `custom_theme ${t['id']}`;
+        const name = t['name'] ?? '';
+        if (!CustomThemeName.safeParse(name).success || name !== name.trim()) problems.push(`${where}: the name is not valid`);
+        const key = `${t['user_id']} ${themeNameKey(name)}`;
+        if (names.has(key)) problems.push(`${where}: another theme of the user has the same name`);
+        names.add(key);
+        if (t['base'] !== 'light' && t['base'] !== 'dark') problems.push(`${where}: base ${t['base']} is not light or dark`);
+        for (const column of ['background', 'panel', 'line', 'text', 'secondary_text']) {
+          if (!/^#[0-9a-f]{6}$/.test(t[column] ?? '')) problems.push(`${where}: ${column} ${t[column]} is not a colour #rrggbb`);
+        }
+      }
+      const byId = new Map(themes.map((t) => [t['id'], t]));
+      const uses = db.prepare('SELECT user_id, theme, custom_theme_id FROM user_setting WHERE custom_theme_id IS NOT NULL ORDER BY user_id').all() as {
+        user_id: string;
+        theme: string;
+        custom_theme_id: string;
+      }[];
+      for (const u of uses) {
+        const theme = byId.get(u.custom_theme_id);
+        if (theme?.['user_id'] !== u.user_id) problems.push(`user_setting ${u.user_id}: ${u.custom_theme_id} is not a theme of the user`);
+        else if (theme['base'] !== u.theme) problems.push(`user_setting ${u.user_id}: theme ${u.theme} is not the base of the custom theme ${u.custom_theme_id}`);
+      }
+      return problems;
+    },
   },
   {
     id: 'workspace-settings',
@@ -730,6 +769,33 @@ export const INVARIANTS: readonly Invariant[] = [
         }
         if (new Set(value).size !== value.length) problems.push(`${where}: an attendee is named twice`);
         for (const id of value as string[]) if (!people.has(id)) problems.push(`${where}: attendee ${id} is not a person of the workspace`);
+      }
+      return problems;
+    },
+  },
+  {
+    id: 'meeting-guests',
+    text: 'the free-text attendees of a meeting are a JSON array of names, each one trimmed line and each once, ignoring case (spec UC13, § 5 Meeting)',
+    appliesTo: ['workspace'],
+    tables: [...MEETING_TABLES],
+    check: ({ db }) => {
+      // Workspace schema 18 adds the column.
+      if (!hasColumn(db, 'meeting', 'guest_names_json')) return [];
+      const problems: string[] = [];
+      for (const r of db.prepare("SELECT id, guest_names_json AS names FROM meeting WHERE guest_names_json <> '[]' ORDER BY id").all() as { id: string; names: string }[]) {
+        let value: unknown;
+        try {
+          value = JSON.parse(r.names);
+        } catch {
+          value = undefined;
+        }
+        if (!Array.isArray(value)) {
+          problems.push(`meeting ${r.id}: free-text attendees are not a JSON array`);
+          continue;
+        }
+        if (value.some((v) => GuestName.safeParse(v).data !== v)) problems.push(`meeting ${r.id}: a free-text attendee is not a name on one line`);
+        const keys = value.filter((v): v is string => typeof v === 'string').map(guestNameKey);
+        if (new Set(keys).size !== keys.length) problems.push(`meeting ${r.id}: a free-text attendee is named twice`);
       }
       return problems;
     },

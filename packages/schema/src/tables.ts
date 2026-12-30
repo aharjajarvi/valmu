@@ -51,6 +51,27 @@ export const instanceSettings = sqliteTable('instance_settings', {
   createdAt: text('created_at').notNull(),
 });
 
+/** `CustomTheme` (spec § 5, `D-102`; instance migration 4, T-067): a user's own colour theme, its five base colours only. */
+export const customTheme = sqliteTable(
+  'custom_theme',
+  {
+    id: text('id').primaryKey().notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id),
+    name: text('name').notNull(),
+    base: text('base', { enum: ['light', 'dark'] }).notNull(),
+    background: text('background').notNull(),
+    panel: text('panel').notNull(),
+    line: text('line').notNull(),
+    text: text('text').notNull(),
+    secondaryText: text('secondary_text').notNull(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [uniqueIndex('custom_theme_name').on(t.userId, t.name)],
+);
+
 /** `UserSetting` (spec § 5). `language` null follows the browser (spec § 6.2). */
 export const userSetting = sqliteTable('user_setting', {
   userId: text('user_id')
@@ -61,6 +82,8 @@ export const userSetting = sqliteTable('user_setting', {
   theme: text('theme', { enum: ['system', 'light', 'dark'] }).notNull(),
   keyBindingsJson: text('key_bindings_json').notNull(),
   updatedAt: text('updated_at').notNull(),
+  /** The custom theme in use (T-067); `theme` is then its base. */
+  customThemeId: text('custom_theme_id').references(() => customTheme.id, { onDelete: 'set null' }),
 });
 
 /**
@@ -81,7 +104,7 @@ export const fileRoot = sqliteTable(
   (t) => [primaryKey({ columns: [t.workspaceId, t.name] })],
 );
 
-export const instanceTables = { user, workspace, membership, instanceSettings, userSetting, fileRoot } as const;
+export const instanceTables = { user, workspace, membership, instanceSettings, customTheme, userSetting, fileRoot } as const;
 
 // --- workspace database (`<data dir>/<workspace dir>/data.db`, spec § 3.1) ------------------
 
@@ -365,6 +388,8 @@ export const meetingSeries = sqliteTable('meeting_series', {
   name: text('name').notNull(),
   cadence: text('cadence'),
   defaultAttendeeIdsJson: text('default_attendee_ids_json').notNull().default('[]'),
+  /** T-066 (workspace migration 18): the location a new meeting of the series starts with. */
+  defaultLocation: text('default_location'),
 });
 
 /**
@@ -385,6 +410,10 @@ export const meeting = sqliteTable(
     attendeeIdsJson: text('attendee_ids_json').notNull().default('[]'),
     /** T-020 (workspace migration 17): set while the item is a note; the row then keeps only the meeting's own fields, hidden. */
     switchedAwayAt: text('switched_away_at'),
+    /** T-066 (workspace migration 18): the free-text attendees of this meeting, a JSON array of names. */
+    guestNamesJson: text('guest_names_json').notNull().default('[]'),
+    /** T-066: one line of free text; not a site or location of UC32. */
+    location: text('location'),
   },
   (t) => [
     index('meeting_series_date').on(t.seriesId, t.date),

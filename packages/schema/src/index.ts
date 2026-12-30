@@ -78,6 +78,7 @@ export type HealthResponse = z.infer<typeof HealthResponse>;
 export * from './local-api.ts';
 export * from './features.ts';
 export * from './workspace-api.ts';
+export * from './theme-api.ts';
 export * from './container-api.ts';
 export * from './task-api.ts';
 export * from './people-api.ts';

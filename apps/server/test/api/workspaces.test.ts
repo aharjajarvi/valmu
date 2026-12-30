@@ -323,11 +323,17 @@ describe('workspace requests with invalid input', () => {
 describe('user settings (UserSetting, spec § 5)', () => {
   it('reads the defaults, changes theme, language and key bindings, and keeps them over a restart', async () => {
     const instance = await start({ dataDir: tempDataDir() });
-    expect(UserSettings.parse((await call(instance, 'GET', '/api/me/settings')).body)).toEqual({ language: null, theme: 'system', keyBindings: {} });
+    expect(UserSettings.parse((await call(instance, 'GET', '/api/me/settings')).body)).toEqual({
+      language: null,
+      theme: 'system',
+      customThemeId: null,
+      customThemes: [],
+      keyBindings: {},
+    });
     const res = await call(instance, 'PATCH', '/api/me/settings', { theme: 'dark', language: 'fi', keyBindings: { 'switch-workspace-1': 'Alt+Shift+1' } });
     expect(res.status).toBe(200);
     const changed = UserSettings.parse(res.body);
-    expect(changed).toEqual({ language: 'fi', theme: 'dark', keyBindings: { 'switch-workspace-1': 'Alt+Shift+1' } });
+    expect(changed).toEqual({ language: 'fi', theme: 'dark', customThemeId: null, customThemes: [], keyBindings: { 'switch-workspace-1': 'Alt+Shift+1' } });
     expect(UserSettings.parse((await call(instance, 'PATCH', '/api/me/settings', { language: null })).body).language).toBeNull();
     await instance.stop();
     instances.splice(instances.indexOf(instance), 1);

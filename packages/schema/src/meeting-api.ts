@@ -8,6 +8,7 @@ import { EntityId, ItemName } from './container-api.ts';
 import { CalendarDateSchema } from './core/dates.ts';
 import { RANK_PATTERN } from './core/rank.ts';
 import { NoteBody } from './note-api.ts';
+import { PERSON_NAME_MAX } from './people-api.ts';
 
 /** The path prefix of the meeting routes under `/api/w/:workspaceId`. */
 export const MEETINGS_PATH = '/meetings';
@@ -48,12 +49,31 @@ export const AttendeeIds = z
   .max(ATTENDEES_MAX)
   .refine((ids) => new Set(ids).size === ids.length, 'each person once');
 
+export const MEETING_LOCATION_MAX = 200;
+/** T-066 (`D-101`): where a meeting is held, one line of free text; null for none. */
+export const MeetingLocation = oneLine(MEETING_LOCATION_MAX);
+
+/** T-066 (`D-100`): the name of an attendee who is not in People; it can become a person's name as it is. */
+export const GuestName = oneLine(PERSON_NAME_MAX);
+
+/** Two free-text attendees of one meeting never have the same key: lower case in every script. */
+export function guestNameKey(name: string): string {
+  return name.trim().toLocaleLowerCase('fi');
+}
+
+export const GuestNames = z
+  .array(GuestName)
+  .max(ATTENDEES_MAX)
+  .refine((names) => new Set(names.map(guestNameKey)).size === names.length, 'each name once');
+
 /** A meeting series as the API returns it. */
 export const MeetingSeries = z.object({
   id: EntityId,
   name: z.string(),
   cadence: z.string().nullable(),
   defaultAttendeeIds: z.array(EntityId),
+  /** T-066: the location a new meeting of the series starts with. */
+  defaultLocation: z.string().nullable(),
   version: z.number().int().positive(),
   deletedAt: z.string().nullable(),
 });
@@ -86,6 +106,9 @@ export const Meeting = z.object({
   title: z.string(),
   bodyMd: z.string(),
   attendeeIds: z.array(EntityId),
+  /** T-066: the attendees of this meeting who are not in People, by name. */
+  guestNames: z.array(z.string()),
+  location: z.string().nullable(),
   version: z.number().int().positive(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -182,16 +205,18 @@ export const CreateSeriesRequest = z.strictObject({
   name: ItemName,
   cadence: Cadence.nullable().optional(),
   defaultAttendeeIds: AttendeeIds.optional(),
+  defaultLocation: MeetingLocation.nullable().optional(),
 });
 export type CreateSeriesRequest = z.infer<typeof CreateSeriesRequest>;
 
-/** `PATCH /api/w/:id/meetings/series/:seriesId`: name, cadence (`null` clears it), default attendees. */
+/** `PATCH /api/w/:id/meetings/series/:seriesId`: name, cadence and default location (`null` clears them), default attendees. */
 export const UpdateSeriesRequest = z
   .strictObject({
     expectedVersion: ExpectedVersion,
     name: ItemName.optional(),
     cadence: Cadence.nullable().optional(),
     defaultAttendeeIds: AttendeeIds.optional(),
+    defaultLocation: MeetingLocation.nullable().optional(),
   })
   .refine((r) => Object.keys(r).length > 1, 'give at least one value to change');
 export type UpdateSeriesRequest = z.infer<typeof UpdateSeriesRequest>;
@@ -225,7 +250,7 @@ export type MoveTopicRequest = z.infer<typeof MoveTopicRequest>;
 
 /**
  * `POST /api/w/:id/meetings/meetings`: the next meeting of a series. Left out: the date is today in
- * the workspace time zone, the title the series' name, the attendees the series' default attendees.
+ * the workspace time zone, the title the series' name, the attendees and the location the series' defaults (never the free-text attendees of an earlier meeting, T-066).
  * T-020 (spec UC31): without a series it is a single meeting with a title, linked to a project or
  * area (`containerId`) or standing alone in a folder (`folderId`, null: the top level).
  */
@@ -250,6 +275,9 @@ export const UpdateMeetingRequest = z
     date: CalendarDateSchema.optional(),
     containerId: EntityId.nullable().optional(),
     attendeeIds: AttendeeIds.optional(),
+    guestNames: GuestNames.optional(),
+    /** `null` clears it. */
+    location: MeetingLocation.nullable().optional(),
     bodyMd: NoteBody.optional(),
     /** T-020: the folder of a standalone meeting (null: the top level). A linked meeting has no folder; unlinked, it goes to the folder of its project unless this names another. */
     folderId: EntityId.nullable().optional(),
@@ -257,6 +285,13 @@ export const UpdateMeetingRequest = z
   .refine((r) => Object.keys(r).some((k) => !['expectedVersion', 'merge'].includes(k)), 'give at least one value to change')
   .refine((r) => !(r.containerId && r.folderId), 'a meeting is linked to a project or area, or in a folder, not both');
 export type UpdateMeetingRequest = z.infer<typeof UpdateMeetingRequest>;
+
+/**
+ * `POST /api/w/:id/meetings/meetings/:meetingId/guest-to-person` ("Add to People", T-066): creates a
+ * person with the name of a free-text attendee and puts them in its place, as one action (one undo).
+ */
+export const GuestToPersonRequest = z.strictObject({ expectedVersion: ExpectedVersion, name: GuestName });
+export type GuestToPersonRequest = z.infer<typeof GuestToPersonRequest>;
 
 /**
  * `PUT /api/w/:id/meetings/meetings/:meetingId/outcomes/:topicId` (UC5, spec § 6.1 `d` / `c`): the

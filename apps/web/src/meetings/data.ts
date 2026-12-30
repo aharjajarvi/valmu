@@ -89,7 +89,7 @@ type Row = { id: string; version: number };
 
 export interface MeetingWrites {
   createSeries(body: { name: string; cadence?: string | null; defaultAttendeeIds?: string[] }): Promise<MeetingSeries>;
-  updateSeries(series: Row, patch: { name?: string; cadence?: string | null; defaultAttendeeIds?: string[] }): Promise<MeetingSeries>;
+  updateSeries(series: Row, patch: { name?: string; cadence?: string | null; defaultLocation?: string | null; defaultAttendeeIds?: string[] }): Promise<MeetingSeries>;
   deleteSeries(series: Row): Promise<MeetingSeries>;
   createTopic(body: { seriesId: string; text: string; containerId?: string | null }): Promise<AgendaTopic>;
   updateTopic(topic: Row, patch: { text?: string; containerId?: string | null }): Promise<AgendaTopic>;
@@ -99,9 +99,11 @@ export interface MeetingWrites {
   createMeeting(body: { seriesId?: string; date?: string; title?: string; containerId?: string | null; folderId?: string | null }): Promise<Meeting>;
   updateMeeting(
     meeting: Row,
-    patch: { title?: string; date?: string; containerId?: string | null; folderId?: string | null; attendeeIds?: string[]; bodyMd?: string },
+    patch: { title?: string; date?: string; containerId?: string | null; folderId?: string | null; attendeeIds?: string[]; guestNames?: string[]; location?: string | null; bodyMd?: string },
     merge?: boolean,
   ): Promise<Meeting>;
+  /** T-066 "Add to People": the free-text attendee becomes a new person, in one action. */
+  guestToPerson(meeting: Row, name: string): Promise<Meeting>;
   deleteMeeting(meeting: Row): Promise<Meeting>;
   fetchMeeting(meetingId: string): Promise<Meeting>;
   setOutcome(meetingId: string, topicId: string, outcome: AgendaOutcome | null): Promise<MeetingDetailResponse>;
@@ -138,6 +140,7 @@ export function useMeetingWrites(): MeetingWrites {
       deleteTopic: (t) => topic(write('DELETE', `/topics/${t.id}`, { expectedVersion: t.version })),
       createMeeting: (body) => meeting(write('POST', '/meetings', body)),
       updateMeeting: (m, patch, merge) => meeting(write('PATCH', `/meetings/${m.id}`, { expectedVersion: m.version, ...patch, ...(merge === undefined ? {} : { merge }) })),
+      guestToPerson: (m, name) => meeting(write('POST', `/meetings/${m.id}/guest-to-person`, { expectedVersion: m.version, name })),
       deleteMeeting: (m) => meeting(write('DELETE', `/meetings/${m.id}`, { expectedVersion: m.version })),
       fetchMeeting: async (id) => MeetingDetailResponse.parse(await request('GET', workspacePath(workspaceId, `/meetings/meetings/${encodeURIComponent(id)}`))).meeting,
       setOutcome: async (meetingId, topicId, outcome) => MeetingDetailResponse.parse(await write('PUT', `/meetings/${meetingId}/outcomes/${topicId}`, { outcome })),

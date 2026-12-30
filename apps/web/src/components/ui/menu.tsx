@@ -27,13 +27,20 @@ export interface MenuButtonProps {
   testId: string;
   menuTestId: string;
   disabled?: boolean;
+  /** The `data-setting` of the button: the ID of the choice in use (the theme and language buttons). */
+  setting?: string;
+  /**
+   * False: after a choice the focus goes back to the page, not to the button, so the keys of a list
+   * (`j`, `↓`) work at once (the theme and language buttons). `Esc` always returns to the button.
+   */
+  focusAfterChoice?: boolean;
 }
 
 function rowsOf(menu: HTMLElement | null): HTMLButtonElement[] {
   return Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)') ?? []);
 }
 
-export function MenuButton({ label, entries, children, buttonLabel, buttonClassName, testId, menuTestId, disabled = false }: MenuButtonProps) {
+export function MenuButton({ label, entries, children, buttonLabel, buttonClassName, testId, menuTestId, disabled = false, setting, focusAfterChoice = true }: MenuButtonProps) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -81,6 +88,7 @@ export function MenuButton({ label, entries, children, buttonLabel, buttonClassN
         ref={button}
         type="button"
         data-testid={testId}
+        data-setting={setting}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -106,7 +114,7 @@ export function MenuButton({ label, entries, children, buttonLabel, buttonClassN
           aria-label={label}
           data-testid={menuTestId}
           onKeyDown={onKeyDown}
-          className="absolute right-0 top-full z-30 mt-1 flex min-w-48 flex-col rounded-md border border-line bg-surface p-1 shadow-lg"
+          className="absolute right-0 top-full z-30 mt-1 flex max-h-[min(70vh,480px)] min-w-48 max-w-80 flex-col overflow-y-auto rounded-md border border-line bg-surface p-1 shadow-lg"
         >
           {entries.map((entry) => {
             const common = {
@@ -115,21 +123,21 @@ export function MenuButton({ label, entries, children, buttonLabel, buttonClassN
               disabled: entry.disabled,
               tabIndex: -1,
               onClick: () => {
-                close(true);
+                close(focusAfterChoice);
                 entry.onSelect();
               },
               className: cn(
-                'flex min-h-8 items-center whitespace-nowrap rounded-[5px] px-2.5 text-left text-[13px] text-fg hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:text-muted',
+                'flex min-h-8 flex-none items-center whitespace-nowrap rounded-[5px] px-2.5 text-left text-[13px] text-fg hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:text-muted',
                 entry.checked && 'font-semibold text-accent',
               ),
             };
             return entry.checked === undefined ? (
               <button key={entry.id} role="menuitem" {...common}>
-                {entry.label}
+                <span className="truncate">{entry.label}</span>
               </button>
             ) : (
               <button key={entry.id} role="menuitemradio" aria-checked={entry.checked} {...common}>
-                {entry.label}
+                <span className="truncate">{entry.label}</span>
               </button>
             );
           })}

@@ -18,7 +18,7 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { msg } from '@valmu/i18n';
 import type { AgendaItem, AgendaOutcome, Decision, Meeting, MeetingDetailResponse } from '@valmu/schema';
-import { isCalendarDate } from '@valmu/schema';
+import { isCalendarDate, MEETING_LOCATION_MAX } from '@valmu/schema';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button, IconButton } from '../components/ui/button.tsx';
@@ -47,21 +47,26 @@ import { useStandaloneWrites } from '../standalone/data.ts';
 import { FolderSelect, TurnIntoProjectButton } from '../standalone/parts.tsx';
 import { type Crumb, itemTabPath, PagePath, useContainerCrumbs, useFolderCrumbs } from '../shell/breadcrumb.tsx';
 
+/** A write that starts from the meeting as stored now. */
+type MeetingWrite = (current: Meeting) => Promise<unknown>;
+
 function Header({ meeting, seriesName, onError }: { meeting: Meeting; seriesName: string | null; onError(text: string | null): void }) {
   const { t } = useI18n();
   const writes = useMeetingWrites();
   const navigate = useNavigate();
   const items = useLinkableItems();
-  const ids = { title: useId(), date: useId(), project: useId(), trash: useId(), type: useId() };
+  const ids = { title: useId(), date: useId(), location: useId(), project: useId(), trash: useId(), type: useId() };
   const standalone = useStandaloneWrites();
   const [title, setTitle] = useState(meeting.title);
   const [confirm, setConfirm] = useState(false);
   const readOnly = meeting.deletedAt !== null;
   const linked = items.find((i) => i.id === meeting.containerId);
   useEffect(() => setTitle(meeting.title), [meeting.title]);
+  const [location, setLocation] = useState(meeting.location ?? '');
+  useEffect(() => setLocation(meeting.location ?? ''), [meeting.location]);
 
   // Each change is one write on the current version (read again, since the notes may have saved meanwhile).
-  const patch = async (values: { title?: string; date?: string; containerId?: string | null; folderId?: string | null; attendeeIds?: string[] }) => {
+  const patch = async (values: { title?: string; date?: string; containerId?: string | null; folderId?: string | null; attendeeIds?: string[]; location?: string | null }) => {
     onError(null);
     try {
       const current = await writes.fetchMeeting(meeting.id);
@@ -69,6 +74,20 @@ function Header({ meeting, seriesName, onError }: { meeting: Meeting; seriesName
     } catch (err) {
       onError(t(errorMessage(err)));
     }
+  };
+
+  // T-066: a change of the free-text attendees starts from the stored list, after the change before it
+  // is answered, so two names typed one after the other are both kept.
+  const guestTail = useRef(Promise.resolve());
+  const changeGuests = (write: MeetingWrite) => {
+    onError(null);
+    guestTail.current = guestTail.current.then(async () => {
+      try {
+        await write(await writes.fetchMeeting(meeting.id));
+      } catch (err) {
+        onError(t(errorMessage(err)));
+      }
+    });
   };
 
   // T-020: meeting → note under the same ID; the note page opens.
@@ -121,10 +140,32 @@ function Header({ meeting, seriesName, onError }: { meeting: Meeting; seriesName
             if (isCalendarDate(e.target.value)) void patch({ date: e.target.value });
           }}
         />
-        <label htmlFor={ids.project} className="text-muted">
-          {t('meeting.field.project')}
-        </label>
-        <ProjectSelect id={ids.project} value={meeting.containerId} disabled={readOnly} label={t('meeting.field.project')} testId="meeting-project" onChange={(containerId) => void patch({ containerId })} />
+        <span className="flex items-center gap-2">
+          <label htmlFor={ids.location} className="text-muted">
+            {t('meeting.field.location')}
+          </label>
+          <input
+            id={ids.location}
+            data-testid="meeting-location"
+            className={cn(fieldClass, 'w-56')}
+            maxLength={MEETING_LOCATION_MAX}
+            readOnly={readOnly}
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            onBlur={() => {
+              if (!readOnly && location.trim() !== (meeting.location ?? '')) void patch({ location: location.trim() === '' ? null : location.trim() });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
+          />
+        </span>
+        <span className="flex items-center gap-2">
+          <label htmlFor={ids.project} className="text-muted">
+            {t('meeting.field.project')}
+          </label>
+          <ProjectSelect id={ids.project} value={meeting.containerId} disabled={readOnly} label={t('meeting.field.project')} testId="meeting-project" onChange={(containerId) => void patch({ containerId })} />
+        </span>
         {linked ? (
           <Link data-testid="meeting-project-link" to={itemPath({ id: linked.id, kind: linked.kind === 'area' ? 'area' : 'project' })} className="text-muted underline">
             {linked.name}
@@ -166,7 +207,18 @@ function Header({ meeting, seriesName, onError }: { meeting: Meeting; seriesName
         </p>
       ) : null}
       <h2 className="text-sm font-semibold">{t('meeting.attendees')}</h2>
-      <AttendeeList ids={meeting.attendeeIds} disabled={readOnly} testId="meeting-attendees" onChange={(attendeeIds) => void patch({ attendeeIds })} />
+      <AttendeeList
+        ids={meeting.attendeeIds}
+        disabled={readOnly}
+        testId="meeting-attendees"
+        onChange={(attendeeIds) => void patch({ attendeeIds })}
+        guests={{
+          names: meeting.guestNames,
+          onAdd: (name) => changeGuests((m) => writes.updateMeeting(m, { guestNames: [...m.guestNames, name] }, false)),
+          onRemove: (name) => changeGuests((m) => writes.updateMeeting(m, { guestNames: m.guestNames.filter((n) => n !== name) }, false)),
+          onAddToPeople: (name) => changeGuests((m) => writes.guestToPerson(m, name)),
+        }}
+      />
       <Dialog open={confirm} onClose={() => setConfirm(false)} labelledBy={ids.trash} testId="meeting-trash-confirm" className="w-[min(480px,calc(100vw-32px))]">
         <div className="flex flex-col gap-3 p-4">
           <h2 id={ids.trash} className="font-bold">

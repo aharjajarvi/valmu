@@ -34,7 +34,7 @@ test('T-033 C6: language, theme and key bindings survive a new browser profile',
   // Stored on the server.
   await expect
     .poll(async () => UserSettings.parse(await (await instance.api('/api/me/settings')).json()))
-    .toEqual({ language: 'fi', theme: 'dark', keyBindings: { 'goto.tasks': 'q', 'single-key-shortcuts': 'off' } });
+    .toEqual({ language: 'fi', theme: 'dark', customThemeId: null, customThemes: [], keyBindings: { 'goto.tasks': 'q', 'single-key-shortcuts': 'off' } });
   // And not in this browser's storage.
   const stored = await page.evaluate(() => Object.keys(window.localStorage).map((k) => `${k}=${window.localStorage.getItem(k)}`));
   expect(stored.filter((entry) => /theme|language|bindings|goto\.tasks|single/i.test(entry))).toEqual([]);

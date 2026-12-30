@@ -288,6 +288,9 @@ test.describe('T-031 print layouts', () => {
       detail.meeting.title,
       `${WORKSPACE_NAMES[0]} · ${SEED_ITEMS.heating}`,
       SEED_PEOPLE.supplierContact,
+      // T-066: the free-text attendee and the location.
+      SEED_MEETINGS.guest,
+      `${en['meeting.field.location']}: ${SEED_MEETINGS.location}`,
       `${en['agenda.outcome.discussed']} ${SEED_MEETINGS.carriedTwice}`,
       `${en['agenda.outcome.carried']} ${SEED_MEETINGS.carriedLast}`,
       `${en['agenda.outcome.open']} ${SEED_MEETINGS.queued}`,

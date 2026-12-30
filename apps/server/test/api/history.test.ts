@@ -184,7 +184,7 @@ describe('history of an item (UC23)', () => {
     if (!meetingId) throw new Error('no seeded meeting');
     const meeting = await history(ctx, 'meeting', meetingId);
     expect(meeting.versions.at(-1)?.summaryCode).toBe('create');
-    expect(meeting.restorable).toEqual(['title', 'body_md', 'date', 'attendee_ids_json']);
+    expect(meeting.restorable).toEqual(['title', 'body_md', 'date', 'attendee_ids_json', 'guest_names_json', 'location']);
   });
 });
 

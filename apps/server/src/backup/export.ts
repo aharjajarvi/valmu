@@ -97,6 +97,8 @@ interface MeetingRow {
   title: string;
   body_md: string;
   attendee_ids_json: string;
+  guest_names_json: string;
+  location: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -380,6 +382,8 @@ export function exportWorkspace(db: Db, dataDir: string, workspaceDir: string, w
       let attendees: string[] = [];
       try {
         attendees = (JSON.parse(m.attendee_ids_json) as string[]).map((id) => people.get(id) ?? id);
+        // T-066: the free-text attendees of the meeting, after the people.
+        attendees.push(...(JSON.parse(m.guest_names_json) as string[]));
       } catch {
         attendees = [];
       }
@@ -392,6 +396,7 @@ export function exportWorkspace(db: Db, dataDir: string, workspaceDir: string, w
         container: m.container_id,
         ...(m.container_id === null && m.folder_id !== null ? { folder: folderPath(m.folder_id) } : {}),
         attendees,
+        location: m.location,
         created: m.created_at,
         updated: m.updated_at,
       };

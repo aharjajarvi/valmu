@@ -70,7 +70,7 @@ export const HISTORY_ITEMS: Readonly<Record<HistoryEntity, HistoryItem>> = {
     links: 'task',
   },
   note: { def: noteEntity as unknown as AnyDef, restorable: ['title', 'body_md', 'date'], links: 'note' },
-  meeting: { def: meetingEntity as unknown as AnyDef, restorable: ['title', 'body_md', 'date', 'attendee_ids_json'], links: 'meeting' },
+  meeting: { def: meetingEntity as unknown as AnyDef, restorable: ['title', 'body_md', 'date', 'attendee_ids_json', 'guest_names_json', 'location'], links: 'meeting' },
   container: { def: containerEntity as unknown as AnyDef, restorable: ['name', 'status', 'status_line', 'review_date', 'site_id'] },
 };
 

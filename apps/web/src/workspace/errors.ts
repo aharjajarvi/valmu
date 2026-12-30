@@ -22,6 +22,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, MessageKey>> = {
   'workspace-missing': msg('workspace.error.workspace-missing'),
   'already-registered': msg('workspace.error.already-registered'),
   'capture-prefix-taken': msg('workspace.error.capture-prefix-taken'),
+  // T-067: custom themes.
+  'theme-name-taken': msg('customTheme.error.nameTaken'),
+  'theme-contrast': msg('customTheme.error.contrast'),
   // T-010: projects, areas, the Inbox and folders.
   'inbox-protected': msg('project.error.inboxProtected'),
   'folder-not-empty': msg('folder.notEmpty'),

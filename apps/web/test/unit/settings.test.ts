@@ -1,5 +1,5 @@
 // The settings store of the shell: kept in `UserSetting` on the server (T-033 O6, T-009 O5).
-import { UpdateUserSettingsRequest } from '@valmu/schema';
+import { type CustomTheme, UpdateUserSettingsRequest } from '@valmu/schema';
 import { describe, expect, it } from 'vitest';
 import {
   createServerSettingsStore,
@@ -13,7 +13,15 @@ import {
 } from '../../src/settings/store.ts';
 
 /** A stand-in for the server routes: one stored `UserSettings`, PATCH merges like the server. */
-function fakeServer(initial = { language: null as 'fi' | 'en' | null, theme: 'system', keyBindings: {} as Record<string, string> }) {
+const THEME: CustomTheme = {
+  id: '01KF0E44M0WSRANDQMPARTXYZ7',
+  name: 'Metsä',
+  base: 'dark',
+  colours: { background: '#10201a', panel: '#182b23', line: '#2f4a3e', text: '#e6f2ec', secondaryText: '#9db8ab' },
+};
+const NO_THEMES = { customThemeId: null, customThemes: [] };
+
+function fakeServer(initial = { language: null as 'fi' | 'en' | null, theme: 'system', customThemeId: null as string | null, customThemes: [THEME], keyBindings: {} as Record<string, string> }) {
   let stored = { ...initial };
   const calls: { method: string; path: string }[] = [];
   const fetchFn = async (input: string, init: RequestInit = {}): Promise<Response> => {
@@ -31,7 +39,7 @@ function fakeServer(initial = { language: null as 'fi' | 'en' | null, theme: 'sy
 
 describe('shell settings', () => {
   it('defaults to the browser language, the system theme, default keys and single-key shortcuts on', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ language: null, theme: 'system', bindings: {}, singleKeyShortcuts: true });
+    expect(DEFAULT_SETTINGS).toEqual({ language: null, theme: 'system', ...NO_THEMES, bindings: {}, singleKeyShortcuts: true });
   });
 
   it('turns broken values into defaults, part by part', () => {
@@ -46,17 +54,28 @@ describe('shell settings', () => {
     const settings: ShellSettings = {
       language: 'en',
       theme: 'dark',
+      customThemeId: THEME.id,
+      customThemes: [THEME],
       bindings: { 'goto.tasks': ['q'], 'list.up': ['ArrowUp', 'Shift+K'], 'goto.inbox': ['g x'] },
       singleKeyShortcuts: false,
     };
     const body = UpdateUserSettingsRequest.parse(toUserSettings(settings));
     expect(body.keyBindings?.[SINGLE_KEY_SETTING]).toBe('off');
-    expect(fromUserSettings({ language: body.language ?? null, theme: body.theme ?? 'system', keyBindings: body.keyBindings ?? {} })).toEqual(settings);
-    expect(toUserSettings(DEFAULT_SETTINGS)).toEqual({ language: null, theme: 'system', keyBindings: {} });
+    expect(fromUserSettings({ language: body.language ?? null, theme: body.theme ?? 'system', customThemeId: body.customThemeId ?? null, customThemes: [THEME], keyBindings: body.keyBindings ?? {} })).toEqual(settings);
+    expect(toUserSettings(DEFAULT_SETTINGS)).toEqual({ language: null, theme: 'system', customThemeId: null, keyBindings: {} });
+  });
+
+  it('T-067: sends only the changed settings, and a custom theme that is not in the list is not in use', () => {
+    const settings: ShellSettings = { ...DEFAULT_SETTINGS, theme: 'dark', customThemeId: THEME.id, customThemes: [THEME] };
+    expect(toUserSettings(settings, ['language'])).toEqual({ language: null });
+    expect(toUserSettings(settings, ['theme', 'customThemeId'])).toEqual({ theme: 'dark', customThemeId: THEME.id });
+    expect(toUserSettings(settings, ['singleKeyShortcuts'])).toEqual({ keyBindings: {} });
+    expect(parseSettings({ ...settings, customThemes: [] }).customThemeId).toBeNull();
+    expect(parseSettings({ ...settings, customThemes: [{ ...THEME, base: 'blue' }] })).toMatchObject({ customThemeId: null, customThemes: [] });
   });
 
   it('ignores unknown or empty values from the server', () => {
-    expect(fromUserSettings({ language: null, theme: 'light', keyBindings: { a: '', [SINGLE_KEY_SETTING]: 'on' } })).toEqual({
+    expect(fromUserSettings({ language: null, theme: 'light', ...NO_THEMES, keyBindings: { a: '', [SINGLE_KEY_SETTING]: 'on' } })).toEqual({
       ...DEFAULT_SETTINGS,
       theme: 'light',
     });
@@ -65,7 +84,7 @@ describe('shell settings', () => {
   it('saves through PATCH and loads through GET of /api/me/settings', async () => {
     const server = fakeServer();
     const store = createServerSettingsStore(server.fetchFn);
-    const settings = { language: 'en', theme: 'dark', bindings: { 'goto.tasks': ['q'] }, singleKeyShortcuts: false } as const;
+    const settings = { language: 'en', theme: 'dark', customThemeId: THEME.id, customThemes: [THEME], bindings: { 'goto.tasks': ['q'] }, singleKeyShortcuts: false } as const;
     await store.save(settings);
     expect(server.calls).toEqual([{ method: 'PATCH', path: USER_SETTINGS_PATH }]);
     expect(await createServerSettingsStore(server.fetchFn).load()).toEqual(settings);
