@@ -11,12 +11,12 @@
 | [`T-025`](tasks/T-025.md) | Add deadline reminders and the daily summary | todo | should | UC27, § 3.2 | `T-011` |
 | [`T-024`](tasks/T-024.md) | Add the asset hierarchy | todo | should | UC10, § 5 | `T-013` |
 | [`T-057`](tasks/T-057.md) | Expand the README and add screenshots of the main screens | review | should | — | — |
-| [`T-069`](tasks/T-069.md) | Check, change and reset the backup passphrase, and keep the key on Linux | todo | later | § 3.3, § 6, § 12.5 | — |
 | [`T-067`](tasks/T-067.md) | Add custom themes and a theme list in the top bar | todo | later | § 5, § 6, § 6.2 | — |
 | [`T-066`](tasks/T-066.md) | Add free-text attendees and a location to meetings | todo | later | UC5, UC13, UC31, § 5, § 6 | — |
 | [`T-065`](tasks/T-065.md) | Make one task when Line to task is used on the same line in two tabs | todo | later | UC2, UC14 | — |
 | [`T-038`](tasks/T-038.md) | Make check faster on the CI runners | todo | later | § 12.8 | — |
 | [`T-068`](tasks/T-068.md) | Run Valmu without a console window on Windows, with start at login in the tray menu | review | later | § 3.2, § 12.8 | — |
+| [`T-069`](tasks/T-069.md) | Check, change and reset the backup passphrase, and keep the key on Linux | done | later | § 3.3, § 6, § 12.5 | — |
 | [`T-064`](tasks/T-064.md) | Show the site and the waiting person in the cells of the tasks grid | done | should | UC24, § 6 | — |
 | [`T-061`](tasks/T-061.md) | Make verify.sh resolve its log path and never print a stale check report | done | later | — | — |
 | [`T-060`](tasks/T-060.md) | Document how a user loads and runs the released Docker image | done | should | § 3.2 | — |

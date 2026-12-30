@@ -239,7 +239,9 @@ Vite page gets the token and the Vite proxy presents the page's requests with th
 | `logs/valmu-YYYY-MM-DD.log` | The running server: every log line, JSON, a new file per UTC day of the server clock, 14 days kept |
 | `<workspace dir>/files/<sha256>` | An upload (`T-016`): each copied attachment file once, named by its SHA-256; `.upload-*.tmp` while it is written (removed at the next start if a stop cut it off) |
 | `backup-key.json` | Setting up backup encryption (`T-029`), or a restore on the first-start screen (`T-039`), which takes them from the restored instance backup: the KDF parameters, salt and key check; no secret |
-| `backup-key.dpapi` | Windows, `VALMU_KEYSTORE=system`: the backup key protected by DPAPI for the user |
+| `backup-key.dpapi` | Windows, `VALMU_KEYSTORE=system`: the backup keys, the one in use and earlier ones, protected by DPAPI for the user |
+| `backup-key.local` | Linux, "Remember on this computer" (`T-069`): the backup keys, not encrypted, mode 0600; also `VALMU_KEYSTORE=file` of the tests. In no backup and no export |
+| `backup-key.dpapi.unreadable`, `backup-key.local.unreadable` | A key file that could not be read when the passphrase was typed (`T-069`): moved aside, never overwritten |
 | `backup.log` | Every backup, export and restore run, JSON lines, IDs only |
 | `backups/<workspace id>/`, `backups/instance/` | The default backup targets: `valmu-<id>-<time>.vbak` (encrypted; the newest 30 kept) and `files/<keyed hash>.venc` (each attachment once) |
 | `<workspace dir>/pre-restore-<time>.db`, `pre-restore-instance-<time>.db` | A restore: the state before it (the newest 10 kept) |
@@ -273,7 +275,7 @@ Stop with Ctrl+C; that removes the temporary data directory. A killed process tr
 | `VALMU_BROWSER_OPENER` | `system` | How a second start opens the browser, and how "Open" opens a referenced file (`T-016`): `system` (the default browser or program) or `log` (a log line with the attachment ID only, the test stand-in) |
 | `VALMU_ATTACHMENT_MAX_BYTES` | `104857600` (100 MB) | The largest file an upload may have (spec § 11); a larger one is refused with 413 `file-too-large` |
 | `VALMU_STOP_ON_STDIN_END` | Unset | `1`: the server stops cleanly when its stdin closes. The launcher of the package sets it (§ Package) |
-| `VALMU_KEYSTORE` | `system` | Where the backup key is kept (`T-029`): `system` (Windows: DPAPI of the user, file `backup-key.dpapi`; Linux: the passphrase file below; else the user's keyring through `secret-tool` of libsecret-tools when it is on the `PATH`; else, or when the keyring cannot be reached, memory until the stop, with a warning in the log; `T-018` O12) or `memory` (the test stand-in; the test kit and the packaged-build test set it) |
+| `VALMU_KEYSTORE` | `system` | Where the backup key is kept (`T-029`): `system` (Windows: DPAPI of the user, file `backup-key.dpapi`; Linux: the passphrase file below; else the user's keyring through `secret-tool` of libsecret-tools; while that cannot be used, memory, with a warning in the log, and another attempt before a backup, with a typed passphrase and on "Try again"; `T-018` O12, `T-069`), `memory` (the test stand-in; the test kit and the packaged-build test set it) or `file` (a test stand-in that survives a restart, `backup-key.local`; development build only) |
 | `VALMU_BACKUP_DIR` | `<data dir>/backups` | Parent of the default backup targets: `<it>/<workspace id>/` and `<it>/instance/`. A workspace's own backup folder (Settings → Backups & status) replaces its default. The Docker install sets a bind mount (spec § 3) |
 | `VALMU_BACKUP_PASSPHRASE_FILE` | `/run/secrets/valmu_backup_passphrase` | Linux and Docker: a file with the backup passphrase (a Docker secret). Used when it exists |
 | `VALMU_SCHEDULE` | `on` | `off`: no nightly backup and export (02:00 in each workspace's time zone, first check 1 minute after the start, then every 10 minutes). The test kit sets `off` |
@@ -322,7 +324,7 @@ PowerShell or Bash. Output goes to `dist/` (not committed). The throwaway spike 
 | Packaged-build test of the image (Linux host) | `npm run test:package -- --docker valmu:<version>` | `PACKAGED-BUILD TEST PASSED`. Passed in CI on 2026-11-13 (`T-018` L38). It ends with the check of the Docker passphrase file (`T-018` O12) |
 | Docker passphrase file only (any host with Docker) | `npm run test:package -- --docker valmu:<version> --passphrase-file-only` | `DOCKER PASSPHRASE FILE CHECK PASSED`: the image with a passphrase file at `/run/secrets/valmu_backup_passphrase` sets up the key from it, writes a backup, has the key again after a restart, and has none with another file |
 | Every suite in the check image, a Debian container (`T-018` O7, `T-052`) | `npm run check:docker` (`-- --suites <list>` as in § Check) | Exit code 0 and `check: PASS`. See *Docker check* below |
-| Real backup keystore (`T-029`, `T-018` O12) | `npm run smoke:keystore` | `KEYSTORE SMOKE TEST PASSED`: on Windows DPAPI protects and unprotects 32 random bytes in a temporary folder; on Linux `secret-tool` stores, reads back and clears them in the keyring of the desktop session (fails when the keyring cannot be reached); `SKIPPED` on Linux without `secret-tool`. Not in `check` |
+| Real backup keystore (`T-029`, `T-018` O12) | `npm run smoke:keystore` | `KEYSTORE SMOKE TEST PASSED`: on Windows DPAPI protects and unprotects 32 random bytes in a temporary folder; on Linux `secret-tool` stores, reads back and clears them in the keyring of the desktop session (fails with the reason when the keyring cannot be used); `SKIPPED` on Linux without `secret-tool`. Not in `check` |
 | Real tray icon (Windows desktop session) | `powershell -NoProfile -ExecutionPolicy Bypass -File dist/package/valmu-<version>-win-x64/app/tray.ps1 -SelfTest` | `TRAY SELF-TEST OK` |
 
 **Docker check** (`npm run check:docker`, [`scripts/docker-check.ts`](../scripts/docker-check.ts), `D-082`).
@@ -433,6 +435,32 @@ Use the exact version tag, never `latest` (spec § 12.7).
 virtual machine, **not from Windows**. On Windows, use the Windows package. The steps were not run by hand on a Linux host;
 there, the packaged-build test of CI runs the image with `--network host` and reaches it from the host
 ([`package-test.ts`](../scripts/package-test.ts), `T-018` L38).
+
+### Backup key on a Linux desktop
+
+The passphrase is typed once when the desktop has a keyring (GNOME Keyring, KWallet) and the program `secret-tool`
+(package `libsecret-tools` on Debian and Ubuntu, `libsecret` on Fedora and Arch). Settings → Backups says why the keyring
+cannot be used and has "Try again". Without a keyring, use one of these (`T-069`, `D-104`):
+
+| Way | What to do | What is on the disk |
+|---|---|---|
+| "Remember on this computer" (simplest) | Settings → Backups → Where the key is kept. Or tick it when the app asks for the passphrase | `backup-key.local` in the data directory: the derived keys, not encrypted, mode 0600 |
+| A passphrase file for the systemd user service | The commands below, as the user who runs Valmu | The passphrase itself, not encrypted, mode 0600 |
+
+With a passphrase file the app does not change or reset the passphrase and offers no key storage. For an install that has
+a key, write its current passphrase into the file. When the file gets another passphrase, Settings → Backups says so and
+has "Use the passphrase of the file".
+
+```
+mkdir -p ~/.config/valmu ~/.config/systemd/user/valmu.service.d
+chmod 700 ~/.config/valmu
+(umask 077; read -rsp 'Passphrase: ' p; printf '%s\n' "$p" > ~/.config/valmu/backup-passphrase)
+printf '[Service]\nEnvironment=VALMU_BACKUP_PASSPHRASE_FILE=%%h/.config/valmu/backup-passphrase\n' > ~/.config/systemd/user/valmu.service.d/passphrase.conf
+systemctl --user daemon-reload
+systemctl --user restart valmu.service
+```
+
+Pass: Settings → Status shows "Backup key kept in: the passphrase file", and "Back up now" works.
 
 ## Task files
 

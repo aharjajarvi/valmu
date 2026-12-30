@@ -4,7 +4,7 @@ import path from 'node:path';
 import { BACKUP_ENTITY, FIRST_START_ENTITY } from '@valmu/schema';
 import { FirstStartRestore, restoreRunUnderWay } from './backup/first-start.ts';
 import { KeyManager } from './backup/key.ts';
-import { createKeystore } from './backup/keystore.ts';
+import { createKeystore, createLocalKeystore } from './backup/keystore.ts';
 import { createScheduler } from './backup/scheduler.ts';
 import { applyPendingRestore, BackupService } from './backup/service.ts';
 import { errorFields } from './logger.ts';
@@ -117,10 +117,15 @@ export async function startServer(config: ServerConfig, logger?: Logger, hooks: 
       keystore: config.keystore ?? 'system',
       dataDir: config.dataDir,
       passphraseFile: config.backupPassphraseFile ?? '',
-      // T-018 O12: the keyring of a Linux desktop cannot be used; the key stays in memory until the stop.
-      onFallback: (reason) => log.warn('backup key: the keyring cannot be used, the key is kept in memory until the stop', { reason }),
     }),
     () => clock.now(),
+    undefined,
+    {
+      localStore: createLocalKeystore({ keystore: config.keystore ?? 'system', dataDir: config.dataDir }),
+      // T-069: for example the keyring of a Linux desktop is locked; the key is in memory until an attempt works.
+      onProblem: (problem, reason) => log.warn('backup key: the key store cannot be used', { problem, reason }),
+      onChange: () => bus.publish({ entity: BACKUP_ENTITY, ids: ['instance'], op: 'update' }),
+    },
   );
   const backups = new BackupService({
     dataDir: config.dataDir,

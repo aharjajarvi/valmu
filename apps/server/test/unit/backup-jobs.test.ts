@@ -36,7 +36,7 @@ function service(dataDir: string): BackupService {
     workspaces: {} as WorkspaceService,
     clock,
     logger: createLogger(clock, () => undefined),
-    keys: { meta: () => null } as unknown as KeyManager,
+    keys: { meta: () => null, opens: () => false } as unknown as KeyManager,
   });
 }
 
@@ -163,20 +163,20 @@ describe('T-029 the export warns about a synced folder (spec § 3.3)', () => {
 describe('T-029 the keystore behind one interface (stand-ins only)', () => {
   it('the test stand-in keeps the key in memory only; a new one starts empty', async () => {
     const store = memoryKeystore();
-    expect(await store.load()).toBeNull();
-    await store.save(Buffer.from('k'.repeat(32)));
-    expect((await store.load())?.toString()).toBe('k'.repeat(32));
-    expect(await memoryKeystore().load()).toBeNull();
+    expect(await store.load()).toEqual([]);
+    await store.save([Buffer.from('k'.repeat(32))]);
+    expect((await store.load()).map(String)).toEqual(['k'.repeat(32)]);
+    expect(await memoryKeystore().load()).toEqual([]);
     expect(createKeystore({ keystore: 'memory', dataDir: dir, passphraseFile: '' }).kind).toBe('memory');
   });
 
-  it('the platform keystore is DPAPI on Windows, the secret file in Docker, the session store on Linux without one', () => {
+  it('the platform keystore is DPAPI on Windows, the secret file in Docker, the keyring on Linux without one', () => {
     expect(createKeystore({ keystore: 'system', dataDir: dir, passphraseFile: '', platform: 'win32' }).kind).toBe('dpapi');
     const secret = path.join(dir, 'secret');
     writeFileSync(secret, 'from the secret file\n');
     const docker = createKeystore({ keystore: 'system', dataDir: dir, passphraseFile: secret, platform: 'linux' });
     expect([docker.kind, docker.passphrase?.()]).toEqual(['secret-file', 'from the secret file']);
-    expect(createKeystore({ keystore: 'system', dataDir: dir, passphraseFile: path.join(dir, 'none'), platform: 'linux', findSecretTool: () => null }).kind).toBe('session');
+    expect(createKeystore({ keystore: 'system', dataDir: dir, passphraseFile: path.join(dir, 'none'), platform: 'linux', findSecretTool: () => null }).kind).toBe('libsecret');
   });
 
   it('DPAPI: the key goes to PowerShell on standard input only, never in the script; the file holds only the protected blob', async () => {
@@ -189,8 +189,8 @@ describe('T-029 the keystore behind one interface (stand-ins only)', () => {
     const data = mkdtempSync(path.join(dir, 'dpapi-'));
     const store = dpapiKeystore(data, fake);
     const secret = Buffer.from('0123456789abcdef0123456789abcdef');
-    await store.save(secret);
-    expect((await store.load())?.equals(secret)).toBe(true);
+    await store.save([secret]);
+    expect(await store.load()).toEqual([secret]);
     for (const c of calls) {
       expect(c.script.includes(secret.toString('base64'))).toBe(false);
       expect(c.script).toContain('DataProtectionScope]::CurrentUser');

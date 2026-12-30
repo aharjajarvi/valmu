@@ -91,6 +91,11 @@ export const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, MessageKey>> = {
   // T-020: "turn into project" on a linked note or meeting.
   'item-linked': msg('items.convert.error.linked'),
   'backup-key-file-differs': msg('firstStart.restore.error.keyFileDiffers'),
+  // T-069: a new passphrase, the passphrase file, the key storage.
+  'passphrase-too-weak': msg('backup.error.tooWeak'),
+  'backup-key-from-file': msg('backup.key.changeInFile'),
+  'key-storage-unavailable': msg('backup.error.storageUnavailable'),
+  'key-change-expired': msg('backup.error.changeExpired'),
   internal: msg('workspace.error.internal'),
 };
 

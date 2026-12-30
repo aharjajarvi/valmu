@@ -6,7 +6,7 @@
 // | Platform | What it does |
 // |---|---|
 // | Windows | Protects the bytes with DPAPI for the current user into the temporary folder and reads them back |
-// | Linux with `secret-tool` (T-018 O12) | Stores them in the user's keyring through `secret-tool`, reads them back, clears the item; fails when the store falls back to memory (no D-Bus session, a locked keyring) |
+// | Linux with `secret-tool` (T-018 O12) | Stores them in the user's keyring through `secret-tool`, reads them back, clears the item; fails with the reason when the keyring cannot be used (no D-Bus session, a locked keyring) |
 // | Linux without `secret-tool` | Says that the key is kept in memory until the stop, and exits 0 |
 //
 // The script imports only `keystore.ts`, which uses Node.js built-ins only, so Node.js 22.18 or later
@@ -15,7 +15,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { dpapiKeystore, findOnPath, libsecretKeystore, secretToolRunner } from '../apps/server/src/backup/keystore.ts';
+import { dpapiKeystore, findOnPath, KeystoreError, libsecretKeystore, secretToolRunner } from '../apps/server/src/backup/keystore.ts';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'valmu-keystore-smoke-'));
 try {
@@ -23,12 +23,12 @@ try {
   const started = Date.now();
   if (process.platform === 'win32') {
     const store = dpapiKeystore(dir);
-    await store.save(secret);
+    await store.save([secret]);
     const files = readdirSync(dir);
     const blob = readFileSync(path.join(dir, 'backup-key.dpapi'), 'utf8');
     if (files.join() !== 'backup-key.dpapi') throw new Error(`unexpected files ${files.join(', ')}`);
     if (blob.includes(secret.toString('base64')) || blob.includes(secret.toString('hex'))) throw new Error('the protected file holds the secret in plain form');
-    const back = await store.load();
+    const [back] = await store.load();
     if (!back?.equals(secret)) throw new Error('the key read back differs');
     await store.clear();
     console.log(`KEYSTORE SMOKE TEST PASSED: DPAPI protect and unprotect of 32 random bytes in ${Date.now() - started} ms; the file held only the protected blob`);
@@ -37,15 +37,19 @@ try {
     if (!tool) {
       console.log('KEYSTORE SMOKE TEST SKIPPED: secret-tool is not on the PATH; the app keeps the backup key in memory until the stop (keystore "session")');
     } else {
-      const reasons: string[] = [];
-      const store = libsecretKeystore(dir, secretToolRunner(tool), (r) => reasons.push(r));
-      if ((await store.load()) !== null) throw new Error('the keyring has an item for a new temporary folder');
-      await store.save(secret);
-      if (store.kind !== 'libsecret') throw new Error(`the keyring cannot be used, the store fell back to "${store.kind}": ${reasons.join('; ')}`);
-      const back = await libsecretKeystore(dir, secretToolRunner(tool), (r) => reasons.push(r)).load();
-      if (!back?.equals(secret)) throw new Error(`a new store read back ${back ? 'another key' : 'no key'}${reasons.length ? `: ${reasons.join('; ')}` : ''}`);
+      const open = () => libsecretKeystore(dir, () => secretToolRunner(tool));
+      const store = open();
+      try {
+        if ((await store.load()).length > 0) throw new Error('the keyring has an item for a new temporary folder');
+        await store.save([secret]);
+      } catch (err) {
+        if (err instanceof KeystoreError) throw new Error(`the keyring cannot be used (${err.problem}): ${err.message}`);
+        throw err;
+      }
+      const [back] = await open().load();
+      if (!back?.equals(secret)) throw new Error(`a new store read back ${back ? 'another key' : 'no key'}`);
       await store.clear();
-      if ((await store.load()) !== null || store.kind !== 'libsecret') throw new Error(`the item is still there after clear, or the store fell back: ${reasons.join('; ')}`);
+      if ((await store.load()).length > 0) throw new Error('the item is still there after clear');
       if (readdirSync(dir).length !== 0) throw new Error(`files written to the data directory: ${readdirSync(dir).join(', ')}`);
       console.log(`KEYSTORE SMOKE TEST PASSED: ${tool} stored 32 random bytes in the keyring, a new store read them back, clear removed them, in ${Date.now() - started} ms; no file was written`);
     }

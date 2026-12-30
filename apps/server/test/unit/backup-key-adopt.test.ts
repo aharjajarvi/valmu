@@ -64,7 +64,7 @@ describe('T-039 O5: the backup key from the restore passphrase', () => {
     const writing = await keys.writingKey();
     expect(writing.key.equals(set.key)).toBe(true);
     expect(writing.kdf).toEqual(set.kdf);
-    expect((await store.load())?.equals(set.key)).toBe(true);
+    expect(await store.load()).toEqual([set.key]);
     // A new KeyManager (a restart) on a keystore that kept the key finds the same key.
     expect((await new KeyManager(dataDir, store, () => NOW, 0).key())?.equals(set.key)).toBe(true);
     // No secret in the metadata file.
@@ -79,7 +79,7 @@ describe('T-039 O5: the backup key from the restore passphrase', () => {
     const set = await backupSetKey();
     for (let n = 0; n < PASSPHRASE_ATTEMPTS; n++) expect(await code(keys.adopt(`WRONG-${n}`, set.kdf, set.keyCheck))).toBe(`wrong-passphrase: ${WRONG_PASSPHRASE}`);
     expect(existsSync(path.join(dataDir, KEY_META_FILE))).toBe(false);
-    expect(await store.load()).toBeNull();
+    expect(await store.load()).toEqual([]);
     expect(await code(keys.adopt(PASSPHRASE, set.kdf, set.keyCheck))).toMatch(/^too-many-attempts/);
     expect(existsSync(path.join(dataDir, KEY_META_FILE))).toBe(false);
   });
@@ -97,7 +97,7 @@ describe('T-039 O5: the backup key from the restore passphrase', () => {
     const other = temp();
     const otherKeys = new KeyManager(other, memoryKeystore(), () => NOW, 0);
     await otherKeys.setUp();
-    otherKeys.confirm();
+    await otherKeys.confirm();
     const before = meta(other);
     expect(await code(otherKeys.adopt(PASSPHRASE, set.kdf, set.keyCheck))).toMatch(/^backup-key-exists/);
     expect(meta(other)).toEqual(before);
@@ -115,7 +115,7 @@ describe('T-039 O5: the backup key from the restore passphrase', () => {
     const set = await backupSetKey();
     mkdirSync(path.join(dataDir, `${KEY_META_FILE}.tmp`));
     expect(await code(keys.adopt(PASSPHRASE, set.kdf, set.keyCheck))).toMatch(/^other: /);
-    expect(await store.load()).toBeNull();
+    expect(await store.load()).toEqual([]);
     expect(await keys.status()).toMatchObject({ configured: false, available: false });
   });
 

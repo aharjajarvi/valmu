@@ -40,7 +40,7 @@ export const BackupFile = z.object({
   appVersion: z.string(),
   /** The checks the copy passed before it was encrypted. */
   verification: BackupVerification.nullable(),
-  /** True when the file was written with this install's key (a restore then needs no passphrase while the keystore has it). */
+  /** True when the file was written with a key this install keeps, in use or earlier (a restore then needs no passphrase while the keystore has it). */
   ownKey: z.boolean(),
 });
 export type BackupFile = z.infer<typeof BackupFile>;
@@ -83,15 +83,30 @@ export const JobResult = z.object({
 });
 export type JobResult = z.infer<typeof JobResult>;
 
+/** Where the user chose to keep the backup keys (`D-104`): the system's store, "Remember on this computer" (Linux), or "Ask after every start". */
+export const KeyStorage = z.enum(['system', 'file', 'ask']);
+export type KeyStorage = z.infer<typeof KeyStorage>;
+
+/** Why the key store cannot be used: `KeystoreProblem` of the server's keystore.ts. */
+export const KEYSTORE_PROBLEMS = ['no-tool', 'no-session', 'locked', 'no-answer', 'failed'] as const;
+
 export const KeyStatus = z.object({
   configured: z.boolean(),
   /** The user confirmed that the passphrase shown once is stored; no backup is written before. */
   confirmed: z.boolean(),
   available: z.boolean(),
-  keystore: z.enum(['dpapi', 'secret-file', 'libsecret', 'session', 'memory']),
+  /** Where the key is now; `session` also while the chosen keyring cannot be used. */
+  keystore: z.enum(['dpapi', 'secret-file', 'libsecret', 'key-file', 'session', 'memory']),
   persistent: z.boolean(),
   external: z.boolean(),
   createdAt: z.string().nullable(),
+  storage: KeyStorage,
+  /** What the user can choose on this computer; empty when the passphrase comes from a file. */
+  storageChoices: z.array(KeyStorage),
+  /** Why the last attempt at the key store failed; null when it worked. */
+  problem: z.enum(KEYSTORE_PROBLEMS).nullable(),
+  /** Docker: the passphrase file holds another passphrase than the key in use. */
+  fileDiffers: z.boolean(),
 });
 export type KeyStatus = z.infer<typeof KeyStatus>;
 
@@ -161,6 +176,8 @@ export type WorkspaceBackupsResponse = z.infer<typeof WorkspaceBackupsResponse>;
 /** `GET /api/backup/status`: the instance part of Backups & status (spec § 6 "Status"). */
 export const InstanceBackupStatus = z.object({
   key: KeyStatus,
+  /** True when the user owns every workspace of the install, and so may use the actions of the key (`D-104`). */
+  keyActions: z.boolean(),
   backupRoot: z.string(),
   target: FolderState,
   backups: z.array(BackupFile),
@@ -198,8 +215,77 @@ export type SetUpKeyResponse = z.infer<typeof SetUpKeyResponse>;
 
 export const Passphrase = z.string().min(1).max(1000);
 
+/** The least a new passphrase of the user's own needs (`D-104`). */
+export const OWN_PASSPHRASE_MIN_LENGTH = 12;
+export const OWN_PASSPHRASE_MIN_DIFFERENT = 6;
+
+/** What a new passphrase of the user's own lacks, or null. Counted in characters, in the form the key is derived from (NFC, trimmed). */
+export function newPassphraseProblem(passphrase: string): 'too-short' | 'too-few-different' | null {
+  const characters = [...passphrase.normalize('NFC').trim()];
+  if (characters.length < OWN_PASSPHRASE_MIN_LENGTH) return 'too-short';
+  return new Set(characters).size < OWN_PASSPHRASE_MIN_DIFFERENT ? 'too-few-different' : null;
+}
+
+/** `POST /api/backup/key`: with `passphrase`, the user's own; without, the app generates one. */
+export const SetUpKeyRequest = z.strictObject({ passphrase: Passphrase.optional() });
+
+/** `POST /api/backup/key/confirm`: `change` names the change or reset whose passphrase was shown. */
+export const ConfirmKeyRequest = z.strictObject({ change: z.string().regex(/^[a-f0-9]{32}$/).optional() });
+
+/** `POST /api/backup/key/change`. */
+export const ChangeKeyRequest = z.strictObject({ current: Passphrase, passphrase: Passphrase.optional() });
+export type ChangeKeyRequest = z.infer<typeof ChangeKeyRequest>;
+
+/** `POST /api/backup/key/reset`: `understood` is the user's confirmation of what it means for old backups. */
+export const ResetKeyRequest = z.strictObject({ understood: z.literal(true), passphrase: Passphrase.optional() });
+export type ResetKeyRequest = z.infer<typeof ResetKeyRequest>;
+
+/** The backup of one database after a change of the key; `error` is an API error code. */
+export const KeyBackupResult = z.object({ scope: z.string(), ok: z.boolean(), error: z.string().nullable() });
+export type KeyBackupResult = z.infer<typeof KeyBackupResult>;
+
+/**
+ * The answer of a change, a reset and a confirmation. A generated passphrase is in `passphrase`, and
+ * `change` is the ID to confirm it with: the key in use changes then. `backups` is there once the new
+ * key is in use: one result for each database.
+ */
+export const KeyChangeResponse = z.object({
+  passphrase: z.string().nullable(),
+  change: z.string().nullable(),
+  backups: z.array(KeyBackupResult).nullable(),
+  key: KeyStatus,
+});
+export type KeyChangeResponse = z.infer<typeof KeyChangeResponse>;
+
+/** `POST /api/backup/key/check`. */
+export const CheckPassphraseRequest = z.strictObject({ passphrase: Passphrase });
+
+/**
+ * The answer of a check. A passphrase that fits no key of this install and no backup is the error
+ * `wrong-passphrase`. `passphrase`: it is the one in use, or one of an older key. `backups`: the newest
+ * backup of each database, decrypted completely with the typed passphrase.
+ */
+export const CheckPassphraseResponse = z.object({
+  passphrase: z.enum(['current', 'older']),
+  backups: z.array(
+    z.object({
+      scope: z.string(),
+      createdAt: z.string().nullable(),
+      result: z.enum(['ok', 'damaged', 'other-passphrase', 'none']),
+    }),
+  ),
+});
+export type CheckPassphraseResponse = z.infer<typeof CheckPassphraseResponse>;
+
+/** `POST /api/backup/key/storage`. */
+export const KeyStorageRequest = z.strictObject({ storage: KeyStorage });
+
 /** `POST /api/backup/key/unlock`. */
-export const UnlockKeyRequest = z.strictObject({ passphrase: Passphrase });
+export const UnlockKeyRequest = z.strictObject({
+  passphrase: Passphrase,
+  /** Linux: keep the key with "Remember on this computer" from now on. */
+  remember: z.boolean().optional(),
+});
 export type UnlockKeyRequest = z.infer<typeof UnlockKeyRequest>;
 
 /** `POST /api/backup/uploads` (raw body): the uploaded file, checked by its header. */

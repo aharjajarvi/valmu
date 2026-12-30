@@ -2,7 +2,7 @@
 // fixed query key; a workspace's backups have a key of that workspace (`workspaceQueryKey`, T-033).
 // Both refetch on the change events `backup` and `workspace` (live refresh, spec § 3.3).
 //
-// A passphrase lives only in component state while its field is open: it is sent in a JSON body,
+// A passphrase lives only in its field while that is open: it is sent in a JSON body,
 // never in a URL, never written to browser storage and never logged.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -12,10 +12,15 @@ import {
   BackupFileResponse,
   type BackupRestoreRequest,
   BackupRestoreResponse,
+  type ChangeKeyRequest,
+  CheckPassphraseResponse,
   ExportResponse,
   InstanceBackupStatus,
   INVARIANT_CHECK_PATH,
   InvariantCheckResponse,
+  KeyChangeResponse,
+  type KeyStorage,
+  type ResetKeyRequest,
   SetUpKeyResponse,
   type UpdateBackupSettingsRequest,
   UploadResponse,
@@ -78,9 +83,15 @@ export function useBackupActions(workspaceId: string) {
     [refresh],
   );
   return {
-    setUpKey: () => after(request(SetUpKeyResponse, '/api/backup/key', post())),
-    confirmKey: () => after(request({ parse: (v) => v }, '/api/backup/key/confirm', post())),
-    unlock: (passphrase: string) => after(request({ parse: (v) => v }, '/api/backup/key/unlock', post({ passphrase }))),
+    setUpKey: (own?: string) => after(request(SetUpKeyResponse, '/api/backup/key', post(own === undefined ? {} : { passphrase: own }))),
+    confirmKey: (change?: string) => after(request(KeyChangeResponse, '/api/backup/key/confirm', post(change === undefined ? {} : { change }))),
+    unlock: (passphrase: string, remember: boolean) => after(request({ parse: (v) => v }, '/api/backup/key/unlock', post({ passphrase, ...(remember ? { remember } : {}) }))),
+    checkPassphrase: (passphrase: string) => request(CheckPassphraseResponse, '/api/backup/key/check', post({ passphrase })),
+    changeKey: (body: ChangeKeyRequest) => after(request(KeyChangeResponse, '/api/backup/key/change', post(body))),
+    resetKey: (body: ResetKeyRequest) => after(request(KeyChangeResponse, '/api/backup/key/reset', post(body))),
+    applyPassphraseFile: () => after(request(KeyChangeResponse, '/api/backup/key/use-file', post())),
+    setKeyStorage: (storage: KeyStorage) => after(request({ parse: (v) => v }, '/api/backup/key/storage', post({ storage }))),
+    retryKeystore: () => after(request({ parse: (v) => v }, '/api/backup/key/retry', post())),
     backUp: (scope: string) => after(request(BackupFileResponse, '/api/backup/run', post({ scope }))),
     exportNow: () => after(request(ExportResponse, '/api/backup/export', post({ workspaceId }))),
     restore: (body: BackupRestoreRequest) => after(request(BackupRestoreResponse, '/api/backup/restore', post(body))),

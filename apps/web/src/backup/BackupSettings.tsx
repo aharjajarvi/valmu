@@ -4,14 +4,14 @@
 // time, or "Never", with "Back up now"). While a tile warns, Backups is marked in the section list
 // (`useBackupWarning`). Then the backups and pre-update snapshots with date, size and verification
 // result, the download of any backup, the backup and export folders (one Save), "Export every night"
-// (saved at once), and the block of destructive actions: restore from a listed backup or from an
+// (saved at once), the passphrase and the key (KeySettings.tsx, T-069), and the block of destructive actions: restore from a listed backup or from an
 // uploaded file (a snapshot of the current state first, then verified).
 // Status is its own section: app and schema version, database sizes, last backup, export and restore,
 // invariants with "Check now", log folder. The row "last restore check" is not shown until that check
 // exists (`D-050`). Backups are core (spec § 3.1); the backups of a workspace are its owner's.
 import { msg } from '@valmu/i18n';
 import type { ApiErrorCode, BackupFile, InstanceBackupStatus, JobResult, UploadResponse, WorkspaceBackupsResponse } from '@valmu/schema';
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react';
 import { Button } from '../components/ui/button.tsx';
 import { useI18n } from '../i18n/context.tsx';
 import { cn } from '../lib/utils.ts';
@@ -20,14 +20,13 @@ import { useActiveWorkspace, useActiveWorkspaceId } from '../workspace/active.ts
 import { workspacePath } from '../workspace/api.ts';
 import { ERROR_MESSAGES, useErrorText } from '../workspace/errors.ts';
 import { downloadBackup, useBackupActions, useInstanceStatus, useWorkspaceBackups } from './data.ts';
+import { KeyPanel, KeyReset, KeySection, KEYSTORE_NAMES, type Run } from './KeySettings.tsx';
 
 const inputClass =
   'min-h-[30px] min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-[13px] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 /** The absolute folder paths the server accepts (`UpdateBackupSettingsRequest`); empty means none. */
 const ABSOLUTE_PATH = /^(?:[A-Za-z]:[\\/]|\\\\|\/)/;
-
-type Run = (action: () => Promise<unknown>) => Promise<boolean>;
 
 function useFormat() {
   const { language, formatDate, formatNumber } = useI18n();
@@ -91,99 +90,6 @@ function PassphraseField({ value, onChange, testId }: { value: string; onChange(
         onChange={(e) => onChange(e.target.value)}
       />
     </span>
-  );
-}
-
-const KEYSTORE_NAMES = {
-  dpapi: msg('backup.keystore.dpapi'),
-  'secret-file': msg('backup.keystore.secretFile'),
-  libsecret: msg('backup.keystore.libsecret'),
-  session: msg('backup.keystore.session'),
-  memory: msg('backup.keystore.memory'),
-} as const;
-
-/** The content of the encryption tile: set up, show the passphrase once, unlock, or ready. */
-function KeyPanel({ status, run }: { status: InstanceBackupStatus; run: Run }) {
-  const { t } = useI18n();
-  const actions = useBackupActions(useActiveWorkspaceId());
-  // The passphrase shown once is kept out of React state: in a ref, written into the page as the text
-  // of one node, and dropped from both when the dialog closes. React's state keeps old values in the
-  // previous render tree, where a heap search still found the passphrase after the dialog closed.
-  const shown = useRef<string | null>(null);
-  const code = useRef<HTMLElement>(null);
-  const [showing, setShowing] = useState(false);
-  const [passphrase, setPassphrase] = useState('');
-  const key = status.key;
-  useEffect(() => {
-    if (showing && code.current) code.current.textContent = shown.current;
-  }, [showing]);
-  if (showing) {
-    const close = () => {
-      if (code.current) code.current.textContent = '';
-      shown.current = null;
-      setShowing(false);
-    };
-    return (
-      <div data-testid="backup-passphrase-once" className="flex flex-col gap-2 rounded-md border border-warn bg-surface p-3">
-        <p className="font-semibold">{t('backup.key.shownOnce')}</p>
-        <code ref={code} data-testid="backup-passphrase" className="select-all rounded bg-surface-2 px-2 py-1 font-mono text-base" />
-        <p className="text-xs text-muted">{t('backup.key.storeIt')}</p>
-        <div>
-          {/* The confirmation is required: no backup is written before it (the server refuses with backup-key-unconfirmed). */}
-          <Button variant="primary" size="sm" onClick={() => void run(() => actions.confirmKey()).then((ok) => ok && close())}>
-            {t('backup.key.stored')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-  if (!key.configured || !key.confirmed) {
-    return (
-      <div data-testid="backup-key-missing" className="flex flex-col gap-2">
-        <p>{key.configured ? t('backup.key.unconfirmed') : t('backup.key.none')}</p>
-        <div>
-          <Button
-            variant="primary"
-            size="sm"
-            data-testid="backup-key-set-up"
-            onClick={() =>
-              void run(async () => {
-                const r = await actions.setUpKey();
-                if (r.passphrase) {
-                  shown.current = r.passphrase;
-                  setShowing(true);
-                }
-              })
-            }
-          >
-            {key.configured ? t('backup.key.setUpAgain') : t('backup.key.setUp')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-  if (!key.available) {
-    const unlock = (e: FormEvent) => {
-      e.preventDefault();
-      void run(() => actions.unlock(passphrase)).then((ok) => ok && setPassphrase(''));
-    };
-    return (
-      <form onSubmit={unlock} data-testid="backup-key-locked" className="flex flex-col gap-2">
-        <p>{t('backup.key.locked')}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <PassphraseField value={passphrase} onChange={setPassphrase} testId="backup-unlock-passphrase" />
-          <Button type="submit" size="sm" disabled={passphrase.trim() === ''}>
-            {t('backup.key.unlock')}
-          </Button>
-        </div>
-      </form>
-    );
-  }
-  const keystore = t(KEYSTORE_NAMES[key.keystore]);
-  return (
-    <p data-testid="backup-key-ready" className="text-muted">
-      {key.persistent ? t('backup.key.ready', { keystore }) : t('backup.key.readySession', { keystore })}
-    </p>
   );
 }
 
@@ -598,6 +504,7 @@ export function BackupSettings() {
           <BackupList data={data} run={run} />
           <SettingsSubheading>{t('backup.foldersTitle')}</SettingsSubheading>
           <FolderSettings key={data.settings.version} data={data} run={run} backupInputId={backupInputId} saved={folderSaved} setSaved={setFolderSaved} />
+          <KeySection status={s} run={run} />
           {s.restartRequired ? (
             <p role="status" className="text-[13px] text-warn">
               {t('backup.restartRequired')}
@@ -608,6 +515,7 @@ export function BackupSettings() {
               <ListedRestore data={data} status={s} run={run} />
               <UploadRestore status={s} run={run} />
             </DangerAction>
+            <KeyReset status={s} run={run} />
           </DangerBlock>
         </>
       ) : null}

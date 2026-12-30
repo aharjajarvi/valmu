@@ -11,7 +11,8 @@
 //   4. the copy encrypted into `<target>/.<name>.partial`, flushed, then renamed to its name, so the
 //      target never holds a plain copy and never a half-written backup under a backup's name;
 //   5. the temporary copy removed (always), and the backups of that database beyond the newest 30
-//      removed, never the newest verified one.
+//      removed, never the newest verified one; then the attachment copies of an earlier key of this
+//      install that no backup in the folder uses any more (T-069).
 // A target that is missing, not a folder, read-only or full fails the job with its own error code;
 // the app keeps working, and the next nightly tick tries again.
 //
@@ -44,9 +45,11 @@ import {
   type BackupFile,
   type BackupSettings,
   type BackupWarning,
+  type CheckPassphraseResponse,
   DEFAULT_TIME_ZONE,
   type FolderState,
   type JobResult,
+  type KeyBackupResult,
   type BackupRestoreRequest,
   type BackupRestoreResponse,
   SCHEMA_VERSION,
@@ -69,7 +72,7 @@ import type { WorkspaceService } from '../workspaces/service.ts';
 import { readSettings } from '../workspaces/settings.ts';
 import { exportWorkspace, isSyncedFolder } from './export.ts';
 import { attachmentObjectName, type BackupHeader, BackupFormatError, decryptFile, encryptFile, readBackupHeader } from './format.ts';
-import { type KeyManager, WRONG_PASSPHRASE } from './key.ts';
+import { type KeyManager, type KeyParams, WRONG_PASSPHRASE } from './key.ts';
 import type { ScheduledJob } from './scheduler.ts';
 
 export const BACKUP_TMP_DIR = '.backup-tmp';
@@ -81,6 +84,10 @@ export const RESTORE_SNAPSHOTS_KEPT = 10;
 /** The largest backup file an upload may have. */
 export const UPLOAD_MAX_BYTES = 8 * 1024 * 1024 * 1024;
 const ATTACHMENT_EXTENSION = '.venc';
+/** How long the backup after a change of the key waits for a job of the same database that runs. */
+const BUSY_WAIT_MS = 60_000;
+/** Keys of the backup folders that a passphrase check tries besides the install's own; each costs one scrypt run. */
+const CHECK_FOREIGN_KEYS = 10;
 
 /** The name of a backup file (the contract's `BACKUP_FILE_NAME`). */
 export const BACKUP_NAME = BACKUP_FILE_NAME;
@@ -204,6 +211,7 @@ export class BackupService {
   private readonly uploads = new Map<string, Upload>();
   private readonly last = new Map<string, JobResult>();
   private readonly jobLog: string;
+  private checking = false;
 
   constructor(options: BackupServiceOptions) {
     this.dataDir = options.dataDir;
@@ -336,7 +344,6 @@ export class BackupService {
   /** The backups of `scope` in `dir`, newest first. Files whose header cannot be read are left out. */
   async listBackups(scope: string, dir = this.target(scope).dir): Promise<BackupFile[]> {
     if (!existsSync(dir)) return [];
-    const ownCheck = this.keys.meta()?.keyCheck ?? null;
     const out: BackupFile[] = [];
     let names: string[];
     try {
@@ -360,7 +367,7 @@ export class BackupService {
           schemaVersion: h.meta.schemaVersion ?? 0,
           appVersion: h.meta.appVersion ?? '',
           verification: h.meta.verification ?? null,
-          ownKey: ownCheck !== null && h.keyCheck === ownCheck,
+          ownKey: this.keys.opens(h.keyCheck),
         });
       } catch {
         // Not a readable backup: not listed, and never removed by the retention.
@@ -415,7 +422,7 @@ export class BackupService {
     const startedAt = this.clock.now();
     let tmp: string | undefined;
     try {
-      const { key, kdf } = await this.keys.writingKey();
+      const { key, kdf } = await this.keys.writingKey(trigger);
       const target = this.target(scope);
       this.prepareTarget(target);
       const instance = scope === 'instance';
@@ -512,7 +519,8 @@ export class BackupService {
 
       // 5. Retention.
       const pruned = await this.prune(scope, target.dir);
-      this.logger.info('backup written', { scope, file: name, bytes: fileSize(final), attachments: hashes.length, pruned: pruned.length });
+      const oldCopies = await this.removeOldAttachmentCopies(scope, target.dir, new Set(hashes.map((sha) => `${attachmentObjectName(key, sha)}${ATTACHMENT_EXTENSION}`)));
+      this.logger.info('backup written', { scope, file: name, bytes: fileSize(final), attachments: hashes.length, pruned: pruned.length, oldCopies });
       this.record({ job: 'backup', scope, trigger, startedAt: startedAt.toISOString(), finishedAt: this.clock.now().toISOString(), ok: true, error: null, file: name });
       const listed = (await this.listBackups(scope, target.dir)).find((b) => b.name === name);
       if (!listed) throw new Error('the new backup cannot be read back');
@@ -539,6 +547,149 @@ export class BackupService {
     const remove = all.slice(BACKUPS_KEPT).filter((b) => b.name !== newestVerified);
     for (const b of remove) rmSync(path.join(dir, b.name), { force: true });
     return remove.map((b) => b.name);
+  }
+
+  /**
+   * Removes the attachment copies in `dir` that were written with an earlier key of this install, once
+   * no backup in the folder names that key (T-069 O4). Nothing is removed when the header of any
+   * backup there cannot be read, or while another database is backed up: its backup may name the key
+   * only when it is finished. A key this install never had is another install's: not touched.
+   * `current`: names written with the key in use, not read again. Returns the number removed.
+   */
+  private async removeOldAttachmentCopies(scope: string, dir: string, current: ReadonlySet<string>): Promise<number> {
+    const meta = this.keys.meta();
+    const filesDir = path.join(dir, 'files');
+    const old = new Set((meta?.previous ?? []).map((k) => k.keyCheck).filter((k) => k !== meta?.keyCheck));
+    const othersRun = () => [...this.busy].some((s) => s !== scope);
+    if (old.size === 0 || !existsSync(filesDir) || othersRun()) return 0;
+    let removed = 0;
+    try {
+      const candidates: { file: string; keyCheck: string }[] = [];
+      for (const name of readdirSync(filesDir)) {
+        if (!name.endsWith(ATTACHMENT_EXTENSION) || name.startsWith('.') || current.has(name)) continue;
+        const file = path.join(filesDir, name);
+        const header = await readBackupHeader(file).catch(() => null);
+        if (header?.meta.kind === 'attachment' && old.has(header.keyCheck)) candidates.push({ file, keyCheck: header.keyCheck });
+      }
+      if (candidates.length === 0) return 0;
+      const used = new Set<string>();
+      for (const name of readdirSync(dir)) {
+        // Any backup file, also a renamed copy.
+        if (name.toLowerCase().endsWith(BACKUP_EXTENSION)) used.add((await readBackupHeader(path.join(dir, name))).keyCheck);
+      }
+      if (othersRun()) return 0;
+      for (const c of candidates) {
+        if (used.has(c.keyCheck)) continue;
+        rmSync(c.file, { force: true });
+        removed++;
+      }
+    } catch (err) {
+      // The backup itself is written; the copies stay until a later run.
+      this.logger.warn('old attachment copies not removed', { scope, ...errorFields(err) });
+    }
+    return removed;
+  }
+
+  // --- the passphrase (T-069) --------------------------------------------------------------------
+
+  /** `instance` and every registered workspace. */
+  private scopes(): string[] {
+    return this.workspaces.databaseStates().map((d) => d.id);
+  }
+
+  /** The newest backup file of `scope` by its name, so that one with an unreadable header is found too. */
+  private newestBackup(scope: string): { file: string; createdAt: string } | null {
+    const { dir } = this.target(scope);
+    let names: string[] = [];
+    try {
+      names = readdirSync(dir);
+    } catch {
+      return null;
+    }
+    const found = names
+      .flatMap((name) => {
+        const m = BACKUP_NAME.exec(name);
+        return m && m[1] === scope ? [{ file: path.join(dir, name), createdAt: fromStamp(m[2] ?? ''), seq: Number(m[3] ?? '1') }] : [];
+      })
+      .sort((a, b) => (a.createdAt !== b.createdAt ? (a.createdAt < b.createdAt ? 1 : -1) : b.seq - a.seq))[0];
+    return found ?? null;
+  }
+
+  /** The keys named by the backups of `scope`, newest first. */
+  private async keysInFolder(scope: string): Promise<KeyParams[]> {
+    const { dir } = this.target(scope);
+    const out: KeyParams[] = [];
+    for (const b of await this.listBackups(scope, dir)) {
+      const header = await readBackupHeader(path.join(dir, b.name)).catch(() => null);
+      if (header) out.push({ kdf: header.kdf, keyCheck: header.keyCheck });
+    }
+    return out;
+  }
+
+  /**
+   * Checks `passphrase` against the newest backup of every database: the key is derived from what was
+   * typed, never taken from memory, and the whole file is decrypted into `.backup-tmp/`, so every
+   * authentication tag is verified; the copy is removed at once. Changes no key, backup or database.
+   */
+  async checkPassphrase(passphrase: string): Promise<CheckPassphraseResponse> {
+    if (this.checking) throw new ApiError('backup-busy', 'a check of the passphrase runs already');
+    this.checking = true;
+    const tmpDir = path.join(this.dataDir, BACKUP_TMP_DIR);
+    const tmp = path.join(tmpDir, `check-${randomBytes(8).toString('hex')}.db`);
+    try {
+      const meta = this.keys.meta();
+      const scopes = this.scopes();
+      const own: KeyParams[] = meta ? [meta, ...(meta.previous ?? [])] : [];
+      const foreign: KeyParams[] = [];
+      for (const scope of scopes) {
+        for (const k of await this.keysInFolder(scope)) {
+          if (foreign.length < CHECK_FOREIGN_KEYS && ![...own, ...foreign].some((x) => x.keyCheck === k.keyCheck)) foreign.push(k);
+        }
+      }
+      const fits = new Map((await this.keys.match(passphrase, [...own, ...foreign])).map((f) => [f.keyCheck, f.key]));
+      const backups: CheckPassphraseResponse['backups'] = [];
+      for (const scope of scopes) {
+        const newest = this.newestBackup(scope);
+        if (!newest) {
+          backups.push({ scope, createdAt: null, result: 'none' });
+          continue;
+        }
+        let result: CheckPassphraseResponse['backups'][number]['result'] = 'ok';
+        try {
+          mkdirSync(tmpDir, { recursive: true });
+          await decryptFile(newest.file, tmp, (header) => {
+            const key = fits.get(header.keyCheck);
+            if (!key) throw new BackupFormatError('wrong-key', 'the backup has another passphrase');
+            return key;
+          });
+        } catch (err) {
+          if (!(err instanceof BackupFormatError)) throw targetError(err, 'backup') ?? err;
+          result = err.code === 'wrong-key' ? 'other-passphrase' : 'damaged';
+        } finally {
+          rmSync(tmp, { force: true, maxRetries: 3, retryDelay: 50 });
+        }
+        backups.push({ scope, createdAt: newest.createdAt, result });
+      }
+      return { passphrase: meta && fits.has(meta.keyCheck) ? 'current' : 'older', backups };
+    } finally {
+      this.checking = false;
+    }
+  }
+
+  /** After a change of the key: a new backup of every database that is open. Never throws; a failure is in its result and in the job log. */
+  async backupAll(): Promise<KeyBackupResult[]> {
+    const out: KeyBackupResult[] = [];
+    for (const scope of ['instance', ...this.workspaces.openWorkspaces().map((w) => w.id)]) {
+      // A job that started before the change finishes with the old key first.
+      for (let waited = 0; this.busy.has(scope) && waited < BUSY_WAIT_MS; waited += 100) await new Promise((r) => setTimeout(r, 100));
+      try {
+        await this.backup(scope, 'manual');
+        out.push({ scope, ok: true, error: null });
+      } catch (err) {
+        out.push({ scope, ok: false, error: err instanceof ApiError ? err.code : 'internal' });
+      }
+    }
+    return out;
   }
 
   // --- uploads ---------------------------------------------------------------------------------
@@ -568,7 +719,7 @@ export class BackupService {
   }
 
   ownKey(header: BackupHeader): boolean {
-    return this.keys.meta()?.keyCheck === header.keyCheck;
+    return this.keys.opens(header.keyCheck);
   }
 
   // --- restore ---------------------------------------------------------------------------------

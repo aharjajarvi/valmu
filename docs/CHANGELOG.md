@@ -7,7 +7,7 @@
 
 ## 2026-12-29
 
-- New task `T-069` (`later`, `D-104`): check, choose, change and reset the backup passphrase, choose where the key is kept, and on Linux try the keyring again or remember the key on the computer; spec § 3.3, § 6 and § 12.5. No code changed.
+- Settings → Backups can check the backup passphrase against the newest backups, set one of your own (at least 12 characters, 6 different), change it and reset it (`T-069`, `D-104`). New backups are made at once, and the install keeps its old keys for the old backups. The user chooses where the key is kept; on Linux "Remember on this computer" is new. The Linux keyring is tried again after a failure, a locked one is recognised, and Settings says what to do. A changed Docker passphrase file can be used from Settings. Not in the released 0.0.1.
 - On Windows `start.cmd` runs Valmu without a console window (`T-068`, `D-103`): the window closes when Valmu runs and stays open when the start fails. The tray menu has "Show console" (follows the log) and "Start at login". `--foreground` keeps Valmu in the window. Start at login also works from a folder with letters such as "ä" in its path; before, the Startup file did nothing there. Not in the released 0.0.1.
 
 ## 2026-12-28

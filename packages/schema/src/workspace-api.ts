@@ -291,6 +291,13 @@ export const API_ERRORS = {
   // T-039 O5: the backup key from the restore passphrase, while the passphrase file of the install
   // (a Docker secret) holds another passphrase than the restored backups.
   'backup-key-file-differs': 409,
+  // T-069: a new passphrase of the user's own below the minimum; a change of an install whose
+  // passphrase comes from a file; a key storage that this computer does not have or whose keyring
+  // cannot be used; the confirmation of a change that is not waiting any more.
+  'passphrase-too-weak': 400,
+  'backup-key-from-file': 409,
+  'key-storage-unavailable': 409,
+  'key-change-expired': 409,
   // T-027: an undo whose item changed since the action; a restore or undo that would break a data
   // rule (spec § 12.3), for example a task back in a project that is in the trash.
   'history-changed': 409,

@@ -23,8 +23,8 @@ export interface ServerConfig {
   browserOpener?: 'system' | 'log';
   /** The largest upload in bytes (`VALMU_ATTACHMENT_MAX_BYTES`, spec § 11: 100 MB by default). */
   attachmentMaxBytes?: number;
-  /** T-029: where the backup key is kept: `system` (the platform's keystore) or the test stand-in `memory` (`VALMU_KEYSTORE`). */
-  keystore?: 'system' | 'memory';
+  /** T-029: where the backup key is kept: `system` (the platform's keystore) or a test stand-in: `memory`, or `file`, which survives a restart (T-069; development build only) (`VALMU_KEYSTORE`). */
+  keystore?: 'system' | 'memory' | 'file';
   /** T-029: the default parent of every backup target (`VALMU_BACKUP_DIR`, default `<data dir>/backups`). */
   backupDir?: string;
   /** T-029: the passphrase file of the `secret-file` keystore (Docker secret, `VALMU_BACKUP_PASSPHRASE_FILE`). */
@@ -154,7 +154,8 @@ export function resolveConfig(
   // T-029: backups. The keystore stand-in `memory` is accepted by a production build too (like the
   // browser opener `log`): the packaged-build test uses it, and it only means "not kept after a restart".
   const keystore = env['VALMU_KEYSTORE'] || 'system';
-  if (keystore !== 'system' && keystore !== 'memory') throw new ConfigError(`VALMU_KEYSTORE must be "system" or "memory", got "${keystore}"`);
+  if (keystore !== 'system' && keystore !== 'memory' && keystore !== 'file') throw new ConfigError(`VALMU_KEYSTORE must be "system" or "memory", got "${keystore}"`);
+  if (keystore === 'file' && buildKind === 'production') throw new ConfigError('VALMU_KEYSTORE=file is only accepted by a development build');
   const backupDir = path.resolve(env['VALMU_BACKUP_DIR'] || path.join(dataDir, 'backups'));
   const backupPassphraseFile = env['VALMU_BACKUP_PASSPHRASE_FILE'] || '/run/secrets/valmu_backup_passphrase';
   const schedule = env['VALMU_SCHEDULE'] || 'on';

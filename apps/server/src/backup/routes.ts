@@ -19,9 +19,16 @@ import {
   type InvariantCheckResponse,
   type BackupRestoreResponse,
   BackupRestoreRequest,
+  ChangeKeyRequest,
+  CheckPassphraseRequest,
+  ConfirmKeyRequest,
+  type KeyChangeResponse,
+  KeyStorageRequest,
+  ResetKeyRequest,
   RunBackupRequest,
   RunExportRequest,
   SCHEMA_VERSION,
+  SetUpKeyRequest,
   type SetUpKeyResponse,
   UnlockKeyRequest,
   UpdateBackupSettingsRequest,
@@ -133,12 +140,20 @@ export function registerBackupRoutes(app: Hono, deps: BackupRouteDeps): void {
     if (role !== 'owner') throw new ApiError('forbidden-role', `this needs the role owner; the user is ${role}`);
   };
 
+  /** The key belongs to the install (`D-104`): its actions are for a user who owns every workspace of it. */
+  const ownsInstall = (c: Context): boolean =>
+    workspaces.databaseStates().every((d) => d.id === 'instance' || workspaces.membership(c.get('user').id, d.id) === 'owner');
+  const assertOwnsInstall = (c: Context): void => {
+    if (!ownsInstall(c)) throw new ApiError('forbidden-role', 'this needs the owner of every workspace of the install');
+  };
+
   // --- the instance -----------------------------------------------------------------------------
 
   app.get('/api/backup/status', async (c) => {
     const health = workspaces.invariants();
     const body: InstanceBackupStatus = {
       key: await backups.keys.status(),
+      keyActions: ownsInstall(c),
       backupRoot: backups.backupRoot,
       target: backups.target('instance'),
       backups: await backups.listBackups('instance'),
@@ -160,24 +175,90 @@ export function registerBackupRoutes(app: Hono, deps: BackupRouteDeps): void {
   });
 
   app.post('/api/backup/key', async (c) => {
-    const { passphrase } = await backups.keys.setUp();
+    assertOwnsInstall(c);
+    // The body is optional.
+    const { passphrase: own } = (await c.req.text()) === '' ? {} : await parseBody(c, SetUpKeyRequest);
+    const { passphrase } = await backups.keys.setUp(own);
     logger.info('backup key set up', { keystore: (await backups.keys.status()).keystore });
     changed(['instance']);
     const body: SetUpKeyResponse = { passphrase, key: await backups.keys.status() };
     return c.json(body, 201);
   });
 
-  // The user stored the passphrase shown once: backups may be written from now on.
+  /** The answer once a new key is in use: every database is backed up with it now. */
+  const keyReplaced = async (how: 'changed' | 'reset' | 'confirmed' | 'from-file'): Promise<KeyChangeResponse> => {
+    logger.info('backup key replaced', { how });
+    changed(['instance']);
+    const results = await backups.backupAll();
+    return { passphrase: null, change: null, backups: results, key: await backups.keys.status() };
+  };
+
+  // The user stored the passphrase shown once: backups may be written with it from now on.
   app.post('/api/backup/key/confirm', async (c) => {
-    backups.keys.confirm();
+    assertOwnsInstall(c);
+    const { change } = (await c.req.text()) === '' ? {} : await parseBody(c, ConfirmKeyRequest);
+    if (await backups.keys.confirm(change)) return c.json(await keyReplaced('confirmed'));
     logger.info('backup key confirmed');
+    changed(['instance']);
+    const body: KeyChangeResponse = { passphrase: null, change: null, backups: null, key: await backups.keys.status() };
+    return c.json(body);
+  });
+
+  app.post('/api/backup/key/check', async (c) => {
+    assertOwnsInstall(c);
+    const { passphrase } = await parseBody(c, CheckPassphraseRequest);
+    const result = await backups.checkPassphrase(passphrase);
+    logger.info('backup passphrase checked', { fits: result.passphrase, results: result.backups.map((b) => b.result) });
+    return c.json(result);
+  });
+
+  const replace = async (current: string | null, own: string | undefined): Promise<KeyChangeResponse> => {
+    const { passphrase, change } = await backups.keys.replace(current, own);
+    if (change === null) return keyReplaced(current === null ? 'reset' : 'changed');
+    return { passphrase, change, backups: null, key: await backups.keys.status() };
+  };
+
+  app.post('/api/backup/key/change', async (c) => {
+    assertOwnsInstall(c);
+    const { current, passphrase } = await parseBody(c, ChangeKeyRequest);
+    return c.json(await replace(current, passphrase));
+  });
+
+  app.post('/api/backup/key/reset', async (c) => {
+    assertOwnsInstall(c);
+    const { passphrase } = await parseBody(c, ResetKeyRequest);
+    return c.json(await replace(null, passphrase));
+  });
+
+  // Docker: the passphrase file holds another passphrase than before.
+  app.post('/api/backup/key/use-file', async (c) => {
+    assertOwnsInstall(c);
+    if (await backups.keys.useFile()) return c.json(await keyReplaced('from-file'));
+    const body: KeyChangeResponse = { passphrase: null, change: null, backups: null, key: await backups.keys.status() };
+    return c.json(body);
+  });
+
+  app.post('/api/backup/key/storage', async (c) => {
+    assertOwnsInstall(c);
+    const { storage } = await parseBody(c, KeyStorageRequest);
+    await backups.keys.setStorage(storage);
+    logger.info('backup key storage chosen', { storage });
+    changed(['instance']);
+    return c.json({ key: await backups.keys.status() });
+  });
+
+  // "Try again": one attempt at the keyring now.
+  app.post('/api/backup/key/retry', async (c) => {
+    assertOwnsInstall(c);
+    await backups.keys.retry();
     changed(['instance']);
     return c.json({ key: await backups.keys.status() });
   });
 
   app.post('/api/backup/key/unlock', async (c) => {
-    const { passphrase } = await parseBody(c, UnlockKeyRequest);
-    await backups.keys.unlock(passphrase);
+    assertOwnsInstall(c);
+    const { passphrase, remember } = await parseBody(c, UnlockKeyRequest);
+    await backups.keys.unlock(passphrase, remember);
     logger.info('backup key unlocked');
     changed(['instance']);
     return c.json({ key: await backups.keys.status() });
@@ -210,6 +291,7 @@ export function registerBackupRoutes(app: Hono, deps: BackupRouteDeps): void {
     const file = path.join(backups.uploadDir(), `upload-${randomBytes(12).toString('hex')}.vbak`);
     const bytes = await saveBody(c.req.raw.body, file, UPLOAD_MAX_BYTES);
     const { id, header } = await backups.acceptUpload(file);
+    await backups.keys.ready();
     const meta = header.meta;
     logger.info('backup uploaded', { kind: meta.kind, workspace: meta.workspaceId ?? null, bytes });
     const response: UploadResponse = {
@@ -250,6 +332,8 @@ export function registerBackupRoutes(app: Hono, deps: BackupRouteDeps): void {
 
   app.get(`${WORKSPACE_ROUTE_PREFIX}/backups`, requireRole('owner'), async (c) => {
     const w = c.get('workspace');
+    // The list says which backups open without a passphrase.
+    await backups.keys.ready();
     const state = workspaces.databaseStates().find((d) => d.id === w.id);
     const body: WorkspaceBackupsResponse = {
       settings: readBackupSettings(w.db),

@@ -1634,10 +1634,10 @@ Shell conventions:
 | Old backups | Are not encrypted again; they keep their old passphrase. The install keeps its old keys, so it can still restore them without a passphrase |
 | Old attachment copies | Are removed when no backup in the folder uses their key |
 | Key storage | The user chooses: the system's store (default), "Remember on this computer" on Linux, or "Ask after every start" |
-| Linux keyring | A failed attempt is repeated later, in place of memory only until the stop. Settings shows the reason |
+| Linux keyring | A failed attempt is repeated later, in place of memory only until the stop. Settings shows the reason. A locked keyring is told from a missing key with `secret-tool search` (`T-069` L3) |
 | Who | A user who owns every workspace of the install, because the key belongs to the install |
 
 **Why:** the owner asked for these options on 2026-12-29 and chose "all 5 as recommended with linux: Retry and remember". A key file that only the user can read adds little risk: the live database in the same directory is not encrypted by the app.
 **The agent's reading:** "as recommended" keeps the cipher and adds the choice of key storage. Keeping old keys was chosen over encrypting old backups again, which would rewrite up to 30 good backups of each database in the target. The rule on who may do it is the agent's proposal.
 **Alternatives not taken:** a choice of ciphers (more to test, no gain); storing the passphrase itself in the key file; an encrypted systemd credential as the default (user credentials need systemd 256 and setup by hand).
-**Changes:** spec § 3.3, § 6 and § 12.5; task `T-069` (created).
+**Changes:** spec § 3.3, § 6 and § 12.5; built in `T-069`, whose L4 lists the details chosen while building.
